@@ -4521,6 +4521,8 @@ Ext.editHistoryAp = (statusx) => {
                 Ext.booking_store.setBaseParam("dc_cost_id", Ext.selectRow.data.dc_cost_id);
                 Ext.booking_store.setBaseParam("i_yyyy_overlap", Ext.selectRow.data.i_yyyy_overlap);
                 Ext.booking_store.setBaseParam("dc_expense_budget_type_id", Ext.selectRow.data.dc_expense_budget_type_id);
+    // กรองใบกันให้ตรงกับรายจ่ายย่อยของรายการ (ไม่ให้เลือกใบกันของรายจ่ายย่อยอื่น)
+    Ext.booking_store.setBaseParam("bg_expense_id", Ext.selectRow.data.pr_expense_id || Ext.selectRow.data.po_expense_id || 0);
                 console.log("at line setep ", Ext.stempDbClickRow, "booking_store load start", "dc_cost_id =", Ext.selectRow.data.dc_cost_id);
                 Ext.stempDbClickRow++;
                 Ext.booking_store.load();
@@ -4651,7 +4653,7 @@ Ext.editHistoryAp = (statusx) => {
                                                         console.log("at line setep ", Ext.stempDbClickRow, "booking_store Edit_bg load start", "dc_cost_id =", Ext.selectRow.data.dc_cost_id);
                                                         Ext.stempDbClickRow++;
                                                         Ext.booking_store.load({
-                                                                params: { dc_cost_id: Ext.selectRow.data.dc_cost_id, i_yyyy_overlap: Ext.selectRow.data.i_yyyy_overlap, dc_expense_budget_type_id: Ext.selectRow.data.dc_expense_budget_type_id },
+                                                                params: { dc_cost_id: Ext.selectRow.data.dc_cost_id, i_yyyy_overlap: Ext.selectRow.data.i_yyyy_overlap, dc_expense_budget_type_id: Ext.selectRow.data.dc_expense_budget_type_id, bg_expense_id: Ext.selectRow.data.pr_expense_id || Ext.selectRow.data.po_expense_id || 0 },
                                                                 callback: function (record, operation, success) {
                                                                         console.log("at line setep ", Ext.stempDbClickRow, "booking_store Edit_bg callback", "success =", success, "count =", record ? record.length : 0);
                                                                         Ext.stempDbClickRow++;
@@ -6482,8 +6484,160 @@ Ext.genLink_type_bg = function (rec, getlink, type) {
         return link;
 };
 //----------------------------------------------------------------
+// ตรวจก่อนตัดเงินใบกัน/ออกเลข AP ว่ารายจ่ายย่อยตรงกันทั้ง 3 ที่: ใบกัน = PR (ที่จองเงินไว้) = รายการตรวจรับ
+// คืนข้อความ html ถ้าไม่ผ่าน (พร้อมสาเหตุ + วิธีแก้/รายการใบกันที่ถูกต้อง) / คืน "" ถ้าผ่านหรือตรวจไม่ได้ (ไม่บล็อกเพราะระบบขัดข้อง)
+Ext.overlapExpenseFix = null; // ตั้งค่าเมื่อไม่ผ่านกรณี 2 (รายการตรวจรับไม่ตรง PR) เพื่อแสดงปุ่ม "แก้รายการย่อยให้ตรงกับ PR"
+Ext.checkOverlapExpense = function (rec, event) {
+    Ext.overlapExpenseFix = null;
+    try {
+        var dtlExp = Number(rec.po_expense_id || 0); // รายจ่ายย่อยของรายการตรวจรับ (ที่ใช้ส่งไปตัดเงิน)
+        var prExp = Number(rec.pr_expense_id || 0) || dtlExp; // รายจ่ายย่อยของ PR (ที่จองเงินไว้)
+        if (!(prExp > 0)) {
+            return "";
+        }
+        var code = event == "c_overlap_close" ? rec.c_contract_overlap || "" : Ext.overlapBookCode(rec);
+        code = String(code || "").trim();
+        if (!code) {
+            return "";
+        }
+        var esc = Ext.util.Format.htmlEncode;
+        var fmt = function (v) {
+            return Ext.util.Format.number(Number(v) || 0, "0,000.00");
+        };
+        var expLabel = function (id) {
+            try {
+                var i = Ext.po_expense ? Ext.po_expense.findExact("id", String(id)) : -1;
+                if (i < 0 && Ext.po_expense) {
+                    i = Ext.po_expense.findExact("id", Number(id));
+                }
+                if (i >= 0) {
+                    var r = Ext.po_expense.getAt(i);
+                    return (r.get("c_code") ? r.get("c_code") + " : " : "") + (r.get("c_name") || "");
+                }
+            } catch (e) {}
+            return "รหัส " + id;
+        };
+        var getJson = function (query) {
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "api/All_PoWorkingImpHdr.php?type=booking_store&" + query, false);
+            xhr.send(null);
+            return (Ext.util.JSON.decode(xhr.responseText).data || []);
+        };
+        // รายจ่ายย่อยของใบกันที่เลือก: ดูจากรายการที่โหลดไว้ ถ้าไม่มี (เช่น ใบกันเดิมของสัญญา) ถามจากระบบโดยรวมใบกันที่ใช้หมดแล้วด้วย
+        var ovExp = 0, ovName = "", ovYear = 0;
+        var idx = Ext.booking_store ? Ext.booking_store.findExact("c_booking", code) : -1;
+        if (idx >= 0) {
+            var r0 = Ext.booking_store.getAt(idx);
+            ovExp = Number(r0.get("bg_expense_id") || 0);
+            ovName = r0.get("bg_expense_name") || "";
+            ovYear = Number(r0.get("i_year") || 0);
+        }
+        if (!(ovExp > 0)) {
+            var yr = parseInt(rec.i_yyyy_overlap, 10) || 0;
+            var rows = getJson("b_include_all=1&dc_cost_id=" + encodeURIComponent(rec.dc_cost_id) + "&i_yyyy_overlap=" + yr + "&c_booking=" + encodeURIComponent(code));
+            if (rows.length) {
+                ovExp = Number(rows[0].bg_expense_id || 0);
+                ovName = rows[0].bg_expense_name || "";
+                ovYear = Number(rows[0].i_year || 0) || yr;
+            }
+        }
+        if (!(ovExp > 0)) {
+            return "";
+        }
+        var prName = rec.expense_name || expLabel(prExp);
+        var head = "<b>ไม่ผ่าน</b> ระบบจึงไม่ตัดเงินและไม่ออกเลข AP<br><br>";
+        // กรณี 1: ใบกันไม่ตรงกับ PR -> หาใบกันที่ตรงกับรายจ่ายย่อยของ PR (หน่วยงาน/ปี/แหล่งเงินเดียวกัน)
+        if (ovExp !== prExp) {
+            var amt = Ext.getCmp("f_totalID") ? parseFloat(String(Ext.getCmp("f_totalID").getValue()).replace(/,/g, "")) || 0 : 0;
+            var year = ovYear || parseInt(rec.i_yyyy_overlap, 10) || 0;
+            var good = getJson("dc_cost_id=" + encodeURIComponent(rec.dc_cost_id) + "&i_yyyy_overlap=" + year + "&dc_expense_budget_type_id=" + encodeURIComponent(rec.dc_expense_budget_type_id) + "&bg_expense_id=" + prExp + "&own_po_working_hdr_id=" + (rec.po_working_hdr_id || 0));
+            var msg = head + "<b>สาเหตุ: รายจ่ายย่อยของใบกันไม่ตรงกับ PR ที่จองเงินไว้</b><br>" +
+                "ใบกันที่เลือก : <b>" + esc(code) + "</b><br>&nbsp;&nbsp;รายจ่ายย่อยของใบกัน : " + esc(ovName || expLabel(ovExp)) + "<br>" +
+                "PR ใช้รายจ่ายย่อย : " + esc(prName) + "<br><br>";
+            if (good.length) {
+                msg += "ใบกันที่ตรงกับรายจ่ายย่อยของ PR (เลือกได้) :<br>";
+                for (var i = 0; i < good.length && i < 10; i++) {
+                    var enough = amt > 0 ? (Number(good[i].f_total) + 0.004 >= amt ? " - เงินพอ" : " - เงินไม่พอกับยอด " + fmt(amt) + " บาท") : "";
+                    msg += "&nbsp;&nbsp;" + (i + 1) + ") <b>" + esc(good[i].c_booking) + "</b> คงเหลือ " + fmt(good[i].f_total) + " บาท" + enough + "<br>";
+                }
+                msg += "<br>กรุณาเลือกเลขที่ใบกันใหม่จากรายการข้างต้น";
+            } else {
+                msg += "ไม่มีใบกันของรายจ่ายย่อยนี้ที่ยังมีเงินเหลือ (หน่วยงาน/ปี/แหล่งเงินเดียวกัน)<br>กรุณาติดต่อฝ่ายการคลัง/งบประมาณ";
+            }
+            return msg;
+        }
+        // กรณี 2: ใบกันตรงกับ PR แต่รายการตรวจรับตั้งรายจ่ายย่อยต่างออกไป -> ให้แก้รายการตรวจรับ (ไม่ใช่เปลี่ยนใบกัน)
+        if (dtlExp > 0 && dtlExp !== prExp) {
+            Ext.overlapExpenseFix = { chk: rec.sp_check_period_hdr_id || rec.id, code: code };
+            return head + "<b>สาเหตุ: รายจ่ายย่อยของรายการตรวจรับไม่ตรงกับ PR และใบกัน</b><br>" +
+                "รายการตรวจรับตั้งไว้ : " + esc(expLabel(dtlExp)) + "<br>" +
+                "PR และใบกัน <b>" + esc(code) + "</b> ใช้ : " + esc(prName) + "<br><br>" +
+                "ใบกันที่เลือกถูกต้องแล้ว ไม่ต้องเปลี่ยนใบกัน<br><br>กด <b>\"ตกลง\"</b> ระบบจะแก้ \"รายการย่อย\" ของรายการตรวจรับเป็น <b>" + esc(prName) + "</b> ให้อัตโนมัติ (รวมถึงงวดและรายการของ PR ที่ผิดตามกัน) แล้วบันทึกรายการหลักต่อให้เลย ไม่ต้องปิดฟอร์ม<br>กด <b>\"ยกเลิก\"</b> ระบบจะไม่แก้อะไร ให้แจ้งผู้ดูแลระบบ (admin) เป็นผู้แก้ไข";
+        }
+        return "";
+    } catch (e) {
+        if (window.console) {
+            console.log("checkOverlapExpense error", e);
+        }
+        return "";
+    }
+};
+// เรียกเซิร์ฟเวอร์แก้รายการย่อยของรายการตรวจรับให้ตรงกับ PR (ตัวตรวจกรณี 2)
+Ext.fixCheckExpenseToPr = function (fix) {
+    Ext.Ajax.request({
+        url: "tor/api/mnCheckingController.php",
+        method: "POST",
+        params: { mode: "FIX_CHECK_EXPENSE_TO_PR", sp_check_period_hdr_id: fix.chk, c_overlap: fix.code },
+        success: function (result) {
+            var j = {};
+            try { j = Ext.util.JSON.decode(result.responseText); } catch (e) { j = { success: false, msg: result.responseText }; }
+            if (j.success) {
+                // อัปเดตข้อมูลที่ค้างในหน้าจอให้ตรงกับ PR แล้วบันทึกรายการหลักต่อให้เลย (ไม่ต้องปิดฟอร์ม)
+                var newExp = Number(j.pr_expense_id || 0);
+                try { Ext.getCmp("po_expense_idID").setValue(newExp); } catch (e) {}
+                try { if (Ext.perioidHdr && Ext.perioidHdr.data) { Ext.perioidHdr.data.po_expense_id = newExp; } } catch (e) {}
+                try { if (Ext.selectRow && Ext.selectRow.data) { Ext.selectRow.data.po_expense_id = newExp; } } catch (e) {}
+                var saveBtn = Ext.getCmp("buSaveSub3ID");
+                if (saveBtn && saveBtn.handler) {
+                    // ผ่านหน้าต่างตรวจสอบการรับของมาแล้วก่อนหน้านี้ ไม่ต้องเปิดซ้ำ
+                    saveBtn.receiveValidationPassed = true;
+                    saveBtn.handler.call(saveBtn.scope || saveBtn, saveBtn);
+                } else {
+                    Ext.MessageBox.alert("สำเร็จ", "แก้รายการย่อยของรายการตรวจรับให้ตรงกับ PR แล้ว กรุณากด \"บันทึกรายการหลัก\" อีกครั้ง");
+                }
+            } else {
+                Ext.MessageBox.alert("แก้ไม่ได้", Ext.util.Format.htmlEncode(j.msg || "ไม่สามารถแก้ได้"));
+            }
+        },
+        failure: function (result) {
+            Ext.MessageBox.alert("Failed", result.responseText);
+        },
+    });
+};
 Ext.c_overlap_close = function (rec, event, edit) {
         var i_yyyy_overlap = rec.i_yyyy_overlap;
+        var overlapMsg = Ext.checkOverlapExpense(rec, event);
+        if (overlapMsg) {
+            try { Ext.getCmp("winPeriodHdrID").getEl().unmask(); } catch (e) {}
+            var overlapFix = Ext.overlapExpenseFix;
+            if (overlapFix && overlapFix.chk) {
+                Ext.MessageBox.show({
+                    title: "ไม่ผ่าน - ใบกันไม่ตรงกับรายจ่ายย่อย",
+                    msg: overlapMsg,
+                    width: 520,
+                    buttons: { yes: "ตกลง", cancel: "ยกเลิก" },
+                    icon: Ext.MessageBox.WARNING,
+                    fn: function (btn) {
+                        if (btn === "yes") {
+                            Ext.fixCheckExpenseToPr(overlapFix);
+                        }
+                    },
+                });
+            } else {
+                Ext.MessageBox.alert("ไม่ผ่าน - ใบกันไม่ตรงกับรายจ่ายย่อย", overlapMsg);
+            }
+            return false;
+        }
         var link = genLinkBg(event, rec);
         Ext.Ajax.request({
                 url: link, //record,linkGetMoney
@@ -11527,6 +11681,9 @@ Ext.AppUx = function (app, menu) {
                                 name: "po_expense_id",
                         },
                         {
+                                name: "pr_expense_id",
+                        },
+                        {
                                 name: "expense_name",
                         },
                         {
@@ -11794,7 +11951,7 @@ Ext.AppUx = function (app, menu) {
                 baseParams: { type: "booking_store" },
                 root: "data",
                 idProperty: "id",
-                fields: ["id", "c_booking", "dc_expense_budget_type_id", "i_year", "dc_cost_id", "bg_expense_id"],
+                fields: ["id", "c_booking", "dc_expense_budget_type_id", "i_year", "dc_cost_id", "bg_expense_id", "bg_expense_name", "f_total"],
         });
         Ext.storeCreditor = new Ext.data.JsonStore({
                 //autoLoad: true,
@@ -11907,6 +12064,7 @@ Ext.AppUx = function (app, menu) {
                         { name: "bg_budget_dtl_overlap_id" },
                         { name: "dc_expense_budget_type_id" },
                         { name: "po_expense_id" },
+                        { name: "pr_expense_id" },
                         { name: "c_name_dtl" },
                         { name: "i_is_last" },
                         { name: "i_overlap" },
@@ -15429,7 +15587,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                 Ext.getCmp("c_bookingID").setReadOnly(false);
                                                                                                                                 Ext.getCmp("winPeriodHdrID").getEl().mask("Please wait...", "x-mask-loading");
                                                                                                                                 Ext.booking_store.load({
-                                                                                                                                        params: { dc_cost_id: Ext.getCmp("dc_cost_idID").getValue(), i_yyyy_overlap: Ext.getCmp("i_yyyy_overlapID").getValue() },
+                                                                                                                                        params: { dc_cost_id: Ext.getCmp("dc_cost_idID").getValue(), i_yyyy_overlap: Ext.getCmp("i_yyyy_overlapID").getValue(), bg_expense_id: Ext.selectRow.data.pr_expense_id || Ext.selectRow.data.po_expense_id || 0 },
                                                                                                                                         callback: function (record, success) {
                                                                                                                                                 if (success) {
                                                                                                                                                         Ext.getCmp("winPeriodHdrID").getEl().unmask();

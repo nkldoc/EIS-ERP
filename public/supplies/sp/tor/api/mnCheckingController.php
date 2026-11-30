@@ -265,6 +265,104 @@ function runOverlapSync($db, $chkId, $apply) {
 }
 
 switch ($mode) {
+    case "FIX_CHECK_EXPENSE_TO_PR":
+        // แก้ "รายการย่อย" (รายจ่ายย่อย) ของรายการตรวจรับให้ตรงกับ PR - ใช้เมื่อตัวตรวจก่อนออกเลข AP แจ้งว่ารายการตรวจรับไม่ตรงกับ PR/ใบกัน
+        // (ไม่แก้ PR/สัญญา และไม่เปลี่ยนใบกัน) ทำได้เฉพาะรายการที่ยังไม่ออกเลข AP และใบกันที่ใช้ตรงกับรายจ่ายย่อยของ PR อยู่แล้ว
+        header("Content-Type: application/json; charset=utf-8");
+        $fixId = filter_var($_POST['sp_check_period_hdr_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$fixId || $fixId < 1) {
+            echo json_encode(array("success" => false, "msg" => "กรุณาเลือกรายการตรวจรับ"));
+            exit;
+        }
+        if (empty($_SESSION['user_id'])) {
+            echo json_encode(array("success" => false, "msg" => "Session หมดอายุ กรุณาเข้าสู่ระบบใหม่"));
+            exit;
+        }
+        $fixFail = function ($msg) use ($db) {
+            $db->RollBackTran();
+            echo json_encode(array("success" => false, "msg" => $msg));
+            exit;
+        };
+        $stFix = $db->QueryParam(
+            "select k.c_checking_code, k.c_overlap, c.c_overlap as contract_overlap, t.po_expense_id as pr_exp, t.dc_department_id, t.sp_emp_id, t.tor_id as fix_tor_id,
+                    (select max(sp_tor_dtl_period_id) from dbo.sp_check_period_dtl where sp_check_period_hdr_id = k.sp_check_period_hdr_id) as fix_dtl_period_id,
+                    (select count(*) from dbo.sp_check_period_dtl where sp_check_period_hdr_id = k.sp_check_period_hdr_id) as n_dtl,
+                    (select max(po_expense_id) from dbo.sp_check_period_dtl where sp_check_period_hdr_id = k.sp_check_period_hdr_id) as dtl_exp
+               from dbo.sp_check_period_hdr k
+              inner join dbo.sp_tor_contract c on c.sp_tor_contract_id = k.sp_tor_contract_id
+              inner join dbo.sp_tor t on t.tor_id = c.sp_tor_id
+              where k.sp_check_period_hdr_id = ? and k.i_enabled = 1",
+            array($fixId)
+        );
+        $fixRow = $stFix ? $db->Fetch($stFix) : false;
+        if (!$fixRow) {
+            $fixFail("ไม่พบรายการตรวจรับนี้");
+        }
+        // สิทธิ์เดียวกับการซ่อมข้อมูลตรวจรับอื่นๆ: ระดับ 1 = ทุกรายการ / 2 = ฝ่ายเดียวกับ PR / 3 = พนักงานเจ้าของ PR
+        $fixLevel = intval($_SESSION['i_level'] ?? 0);
+        $fixAllowed = ($fixLevel === 1)
+            || ($fixLevel === 2 && intval($fixRow["dc_department_id"]) === intval($_SESSION['dc_department_id'] ?? 0))
+            || ($fixLevel === 3 && intval($fixRow["sp_emp_id"]) === intval($_SESSION['sp_emp_id'] ?? 0));
+        if (!$fixAllowed) {
+            $fixFail("ไม่มีสิทธิ์แก้รายการตรวจรับนี้ (แก้ได้เฉพาะเจ้าของรายการหรือผู้ดูแลระบบ)");
+        }
+        if (trim((string) $fixRow["c_checking_code"]) !== "") {
+            $fixFail("รายการนี้ออกเลขตรวจรับ/AP แล้ว แก้รายการย่อยไม่ได้ กรุณาติดต่อผู้ดูแลระบบ");
+        }
+        $prExp = intval($fixRow["pr_exp"]);
+        if ($prExp <= 0) {
+            $fixFail("PR ไม่ได้ระบุรายจ่ายย่อย แก้ไม่ได้");
+        }
+        if (intval($fixRow["n_dtl"]) !== 1) {
+            $fixFail("รายการตรวจรับนี้มีหลายรายการย่อย (" . intval($fixRow["n_dtl"]) . " แถว) ระบบไม่แก้ให้อัตโนมัติ กรุณาติดต่อผู้ดูแลระบบ");
+        }
+        if (intval($fixRow["dtl_exp"]) === $prExp) {
+            $fixFail("รายการย่อยตรงกับ PR อยู่แล้ว ไม่ต้องแก้");
+        }
+        // ใบกันที่ใช้ต้องเป็นรายจ่ายย่อยเดียวกับ PR (ถ้าใบกันไม่ตรง ต้องเปลี่ยนใบกัน ไม่ใช่แก้รายการย่อย)
+        $fixCodes = array_unique(array_filter(array(
+            trim((string) ($_POST['c_overlap'] ?? "")), trim((string) $fixRow["c_overlap"]), trim((string) $fixRow["contract_overlap"])
+        ), function ($v) { return $v !== ""; }));
+        foreach ($fixCodes as $fixCode) {
+            $stOv = $db->QueryParam("select max(bg_expense_id) as exp_id from NMU_EIS.dbo.vw_bg_budget_overlap where c_code_ref = ?", array($fixCode));
+            $ovRow = $stOv ? $db->Fetch($stOv) : false;
+            if ($ovRow && intval($ovRow["exp_id"]) > 0 && intval($ovRow["exp_id"]) !== $prExp) {
+                $fixFail("ใบกัน " . $fixCode . " เป็นคนละรายจ่ายย่อยกับ PR แก้รายการย่อยให้ไม่ได้ กรุณาเปลี่ยนเลขที่ใบกันให้ตรงกับ PR แทน");
+            }
+        }
+        $upFix = $db->QueryParam(
+            "update dbo.sp_check_period_dtl set po_expense_id = ?, dc_user_update_id = ?, dc_user_update_cost_id = ?, d_update = getdate()
+              where sp_check_period_hdr_id = ? and po_expense_id <> ?",
+            array($prExp, $_SESSION['user_id'], $_SESSION['dc_cost_id'] ?? null, $fixId, $prExp)
+        );
+        if (!$upFix) {
+            $fixFail("บันทึกไม่สำเร็จ");
+        }
+        // ย้อนแก้ต้นทางของรายจ่ายย่อยที่ผิด (รายการตรวจรับดึงค่ามาจากงวด -> รายการของ PR) ไม่งั้นรายการตรวจรับถัดไปของ PR เดียวกันจะผิดซ้ำ
+        //   - งวดของรายการตรวจรับนี้ + งวดอื่นของ PR เดียวกันที่ยังไม่มีรายการตรวจรับ (งวดที่ตรวจรับแล้วไม่แตะ เพราะเป็นประวัติ)
+        //   - รายการของ PR (sp_tor_dtl)
+        $fixTor = intval($fixRow["fix_tor_id"]);
+        $fixPeriod = intval($fixRow["fix_dtl_period_id"]);
+        if ($fixTor > 0) {
+            $upPeriod = $db->QueryParam(
+                "update dbo.sp_tor_dtl_period set po_expense_id = ?, dc_user_update_id = ?, dc_user_update_cost_id = ?, d_update = getdate()
+                  where sp_tor_id = ? and isnull(po_expense_id, 0) <> ?
+                    and (sp_tor_dtl_period_id = ? or not exists (select 1 from dbo.sp_check_period_dtl kd where kd.sp_tor_dtl_period_id = dbo.sp_tor_dtl_period.sp_tor_dtl_period_id))",
+                array($prExp, $_SESSION['user_id'], $_SESSION['dc_cost_id'] ?? null, $fixTor, $prExp, $fixPeriod)
+            );
+            $upTorDtl = $db->QueryParam(
+                "update dbo.sp_tor_dtl set po_expense_id = ?, dc_user_update_id = ?, dc_user_update_cost_id = ?, d_update = getdate()
+                  where sp_tor_id = ? and isnull(po_expense_id, 0) <> ?",
+                array($prExp, $_SESSION['user_id'], $_SESSION['dc_cost_id'] ?? null, $fixTor, $prExp)
+            );
+            if (!$upPeriod || !$upTorDtl) {
+                $fixFail("แก้งวด/รายการของ PR ไม่สำเร็จ");
+            }
+        }
+        $db->CommitTran();
+        echo json_encode(array("success" => true, "msg" => "แก้รายการย่อยของรายการตรวจรับให้ตรงกับ PR แล้ว", "pr_expense_id" => $prExp, "old_expense_id" => intval($fixRow["dtl_exp"])));
+        exit;
+
     case "UPDATE_MISSING_WITHDRAW_EMP":
         header("Content-Type: application/json; charset=utf-8");
         $checkId = filter_var($_POST['sp_check_period_hdr_id'] ?? null, FILTER_VALIDATE_INT);
@@ -1629,6 +1727,7 @@ switch ($mode) {
         , bb.i_type_bg
       --  , (select top 1  po_expense_id from sp_tor where tor_id = b.sp_tor_id) as po_expense_id
       , f.po_expense_id
+      , bb.po_expense_id as pr_expense_id
         , (select top 1  c_code from  nmu..bg_expense cc where bb.po_expense_id = cc.bg_expense_id)
 		+' : '
         + (select top 1  c_name from nmu..bg_expense ee where bb.po_expense_id = ee.bg_expense_id ) as expense_name
@@ -1939,6 +2038,7 @@ switch ($mode) {
                 "expense_name" => $row["expense_name"],
                 "budget_type" => $row["budget_type"],
                 "po_expense_id" => $row["po_expense_id"],
+                "pr_expense_id" => $row["pr_expense_id"],
                 "dc_expense_budget_type_id" => $row["dc_expense_budget_type_id"],
                 "sp_tor_contract_id" => intVal($row["sp_tor_contract_id"]),
                 "dc_cost_id" => intVal($row["dc_cost_id"]),
@@ -2065,6 +2165,7 @@ switch ($mode) {
                         , (SELECT TOP 1 c_name FROM dc_expense_budget_type WHERE dc_expense_budget_type_id=b.dc_bg_budget_type_id) AS dc_bg_budget_type_idTxt
                         , (SELECT TOP 1 c_name FROM NMU.dbo.bg_expense WHERE bg_expense_id = b.po_expense_id) AS po_expense_idTxt
                         ,  b.po_expense_id
+                        ,  e.po_expense_id as pr_expense_id
                         ,  b.c_name
                         ,  b.dc_bg_budget_type_id as dc_expense_budget_type_id
                         , (select CONVERT(VARCHAR, d_period_date, 120) from dbo.sp_tor_hdr_period where sp_tor_hdr_period_id=b.sp_tor_hdr_period_id) AS d_period_date
@@ -2171,6 +2272,7 @@ switch ($mode) {
                 "c_name_dtl" => $row["c_name"] . ((intval($row["i_period"]) == 1 && intval($row["i_is_last"]) == 1) || strpos($row["c_name"], 'งวด') !== false ? "" : " งวดที่ : " . intval($row["i_period"])),
                 "c_i_perod" => (intval($row["i_period"]) == 1 && intval($row["i_is_last"]) == 1) ? "" : " งวดที่ : " . intval($row["i_period"]),
                 "po_expense_id" => intval($row["po_expense_id"]),
+                "pr_expense_id" => intval($row["pr_expense_id"]),
                 "c_overlap" => $row["c_overlap"], //c_overlap	i_overlap	bg_reserve_overlap_id
                 "dc_creditor_name" => $row["dc_creditor_name"], //c_overlap	i_overlap	bg_reserve_overlap_id
                 "dc_creditor_id" => intval($row["dc_creditor_id"]),

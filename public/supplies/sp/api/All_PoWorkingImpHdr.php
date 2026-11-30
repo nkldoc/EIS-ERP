@@ -426,6 +426,7 @@ if ($_REQUEST["type"] == "dc_cost_all") {
                 "i_year" => intval($row["i_year"]),
                 "dc_cost_id" => $row["dc_cost_id"],
                 "bg_expense_id" => $row["bg_expense_id"],
+                "bg_expense_name" => $row["bg_expense_name"],
                 "dc_expense_budget_type_id" => $row["dc_expense_budget_type_id"],
                 // จำนวนเงินคงเหลือของใบกันเหลื่อม - ใช้เติม "จำนวนเงิน" ให้อัตโนมัติตอน
                 // เลือกใบกันเหลื่อมในหน้าเวชภัณฑ์ (ไม่ต้องให้ผู้ใช้พิมพ์เอง)
