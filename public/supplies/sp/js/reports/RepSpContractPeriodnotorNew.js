@@ -254,25 +254,6 @@ Ext.dc_cost = new Ext.data.JsonStore({
     var url = Ext.urlReportHTML + '?' + qs.join('&');
     window.open(url, '_blank');
 }
-  // เปิดรายงาน HTML แบบเดียวกัน แต่สั่ง auto export เป็น Excel ทันที
-  // (ใช้คิวรี่ชุดเดียวกับรายงาน HTML ผ่าน RepSpContract_registrationGL_data.php)
-  function frmExcelReport() {
-    getTitleReport("excel");
-    var form   = Ext.getCmp(Ext.idRep).getForm();
-    var values = form.getValues();
-    // ข้อมูลซื้อจ้าง (i_sys) ถูกแทนที่ด้วยฟิลด์ "ส่วนงาน" (dc_cost_acc_id) แล้ว
-    var checkedRep = document.querySelector('input[name="i_type_Rep"]:checked');
-    values['i_type_Rep'] = checkedRep ? checkedRep.value : '1';
-    values['auto'] = 'excel'; // บอกหน้า HTML report ให้ดาวน์โหลด Excel อัตโนมัติหลังโหลดข้อมูลเสร็จ
-    var qs = [];
-    for (var k in values) {
-        if (values.hasOwnProperty(k)) {
-            qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(values[k]));
-        }
-    }
-    var url = Ext.urlReportHTML + '?' + qs.join('&');
-    window.open(url, '_blank');
-  }
   function setButtonReport() {
     var htmlReport = {
       text: "\u0e41\u0e2a\u0e14\u0e07\u0e23\u0e32\u0e22\u0e07\u0e32\u0e19", // แสดงรายงาน
@@ -282,16 +263,7 @@ Ext.dc_cost = new Ext.data.JsonStore({
         frmHtmlReport();
       },
     };
-    var excelReport = {
-      text: Ext.GLOBAL_BU_EXCEL_TH,
-      scale: "small",
-      id: "rep-excel",
-      iconCls: "icon-excel",
-      handler: function () {
-        frmExcelReport();
-      },
-    };
-    return [htmlReport, excelReport];
+    return [htmlReport];
   }
   var panelForm = new Ext.Panel({
     region: "center",
