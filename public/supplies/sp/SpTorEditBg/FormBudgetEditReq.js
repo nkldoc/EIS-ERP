@@ -66,7 +66,7 @@ Ext.onReady(function () {
 
     // อนุมัติ: ผู้อนุมัติเลือกเองว่าจะเปลี่ยนประเภท PR และ/หรือยกเลิกก้อนแหล่งเงิน (แยกกันได้ หรือไม่ทำเลยก็ได้)
     // row = แถวคำขอ, overrideType = ประเภทที่ผู้อนุมัติเลือกไว้ในฟอร์ม (ถ้ามี)
-    function approveDialog(row, overrideType) {
+    function approveDialog(row, overrideType, extra) {
         var d = row;
         var typeCombo = new Ext.form.ComboBox({
             fieldLabel: "ประเภท PR",
@@ -122,7 +122,9 @@ Ext.onReady(function () {
                     sendDecision({
                         mode: "APPROVE", id: d.sp_tor_budget_edit_req_id,
                         approve_type: t, approve_new_type: t ? typeCombo.getValue() : 0,
-                        approve_cancel: c, comment: note.getValue() || ""
+                        approve_cancel: c, comment: note.getValue() || "",
+                        approve_fund: (extra && extra.fund) || 0, approve_expense: (extra && extra.expense) || 0,
+                        approve_amount: (extra && extra.amount) || 0, approve_year: (extra && extra.year) || 0
                     }, win);
                 }},
                 {text: "ปิด", handler: function () { win.close(); }},
@@ -147,7 +149,7 @@ Ext.onReady(function () {
     };
 
     // เปิดจากฟอร์มแก้ไขเงิน (FormAdd): ดึงคำขอที่รออนุมัติของ PR นี้ แล้วเปิดหน้าอนุมัติ
-    Ext.openApproveBudgetReq = function (torId, overrideType) {
+    Ext.openApproveBudgetReq = function (torId, overrideType, extra) {
         Ext.Ajax.request({
             url: reqUrl,
             method: "POST",
@@ -162,7 +164,7 @@ Ext.onReady(function () {
                     Ext.MessageBox.alert("แจ้งเตือน", "PR นี้ยังไม่มีคำขอแก้ไขที่รออนุมัติ");
                     return;
                 }
-                approveDialog(res.data[0], overrideType);
+                approveDialog(res.data[0], overrideType, extra);
             },
             failure: function (response) {
                 Ext.MessageBox.alert("ผิดพลาด", response.responseText);
@@ -270,7 +272,7 @@ Ext.onReady(function () {
     // เพิ่มเป็นแท็บใหม่ข้างแท็บเดิมของหน้า (contenterCenter)
     var tabs = Ext.getCmp("contenterCenter");
     if (tabs) {
-        tabs.add(reqGrid);
+        // ไม่เพิ่มแท็บ "คำขอแก้ไข PR/แหล่งเงิน" แล้ว: คำขอจะแสดงที่แท็บแก้ไขเงิน และอนุมัติจากหน้าแก้ไขเงินเลย
         tabs.on("tabchange", function (panel, tab) {
             if (tab && tab.id === "budgetEditReqGridID") reqStore.reload();
         });

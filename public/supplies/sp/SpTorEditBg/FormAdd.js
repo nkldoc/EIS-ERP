@@ -1126,7 +1126,7 @@ formAdd = function (args) {
                                         typeAhead: false,
                                         emptyText: "กรุณาเลือก...",
                                         width: 300,
-                                        readOnly: true,
+                                        readOnly: false,
                                         listeners: {
                                             change: function (combo, newValue) {
                                                 if (newValue == "") {
@@ -1190,7 +1190,7 @@ formAdd = function (args) {
                                                 text: "อนุมัติ / ยกเลิกแหล่งเงิน",
                                                 tooltip: "อนุมัติคำขอแก้ไขประเภท PR / ยกเลิกก้อนแหล่งเงินของคำขอที่รออนุมัติ",
                                                 handler: function () {
-                                                    Ext.openApproveBudgetReq(Ext.select_row.id, Ext.getCmp("editPrTypeComboID").getValue());
+                                                    Ext.openApproveBudgetReq(Ext.select_row.id, Ext.getCmp("editPrTypeComboID").getValue(), {fund: Ext.getCmp("dc_expense_budget_type_id1").getValue(), expense: Ext.getCmp("po_expense_edit_id1").getValue(), amount: String(Ext.getCmp("f_type_amt1").getValue()).replace(/,/g, ""), year: Ext.getCmp("i_yyyy").getValue()});
                                                 },
                                             },
                                             {xtype: "tbspacer", width: 10},

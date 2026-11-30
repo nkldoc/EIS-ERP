@@ -254,6 +254,32 @@ if ($mode === 'APPROVE' || $mode === 'REJECT') {
                 array($torId, $fundId)
             );
         }
+        // จองเงินใหม่ตามแหล่งเงิน/รายการย่อย/ยอดที่ผู้อนุมัติยืนยัน (ไม่จองซ้ำถ้ามีการจองแหล่งนั้นอยู่แล้ว)
+        $newFund = intval($_REQUEST['approve_fund'] ?? 0);
+        $newExp  = intval($_REQUEST['approve_expense'] ?? 0);
+        $newAmt  = floatval(str_replace(',', '', $_REQUEST['approve_amount'] ?? 0));
+        if (!$doCancel && $newFund > 0 && $newExp > 0 && $newAmt > 0) {
+            $cnt = $db->GetDataBySQL(
+                "SELECT COUNT(*) AS c FROM " . DB_NMU_EIS . "bg_reserve_money WHERE pr_id = ? AND dc_budget_type_id = ? AND i_enable = 1",
+                array($torId, $newFund)
+            );
+            if (intval($cnt['c'] ?? 0) === 0) {
+                $tor = $db->GetDataBySQL("SELECT i_type_bg FROM dbo.sp_tor WHERE tor_id = ?", array($torId));
+                $prType = $doType ? $approvedType : intval($tor['i_type_bg'] ?? 0);
+                $tpl = $db->GetDataBySQL(
+                    "SELECT TOP 1 i_sys, dc_cost_id, dc_cost_acc_id, i_year FROM " . DB_NMU_EIS . "bg_reserve_money WHERE pr_id = ? ORDER BY bg_reserve_money_id DESC",
+                    array($torId)
+                );
+                $year = intval($_REQUEST['approve_year'] ?? 0);
+                if ($year <= 0) {
+                    $year = intval($tpl['i_year'] ?? 0);
+                }
+                $ok = $ok && $db->QueryParam(
+                    "INSERT INTO " . DB_NMU_EIS . "bg_reserve_money (i_sys, pr_id, po_id, chk_id, i_year, i_pr_type, i_reserve, dc_cost_id, dc_budget_type_id, bg_expense_id, i_finish, i_last, f_amt, i_enable, d_create, d_update, dc_cost_acc_id, c_comment) VALUES (?, ?, 0, 0, ?, ?, 1, ?, ?, ?, 0, 1, ?, 1, ?, ?, ?, ?)",
+                    array(intval($tpl['i_sys'] ?? 1), $torId, $year, $prType, intval($tpl['dc_cost_id'] ?? 0), $newFund, $newExp, $newAmt, $now, $now, intval($tpl['dc_cost_acc_id'] ?? 0), 'จองจากการอนุมัติแก้ไขแหล่งเงิน')
+                );
+            }
+        }
         // ส่งคืนเจ้าของเรื่อง (สถานะบันทึกรายละเอียดสัญญา 10041)
         $ok = $ok && $db->QueryParam(
             "UPDATE dbo.sp_tor SET tor_status_id = 10041, dc_user_update_id = ?, d_update = ? WHERE tor_id = ?",
@@ -267,7 +293,7 @@ if ($mode === 'APPROVE' || $mode === 'REJECT') {
           WHERE sp_tor_id = ? AND i_edit = 1 AND i_number_bg = 1 AND ISNULL(c_comment_edit1, '') = ''",
         array(($mode === 'APPROVE' ? 'อนุมัติ: ' : 'ไม่อนุมัติ: ') . $comment, $now, $userId, $torId)
     );
-    $ok = $ok && $db->QueryParam("UPDATE dbo.sp_tor SET i_step_bg = 0 WHERE tor_id = ?", array($torId));
+    $ok = $ok && $db->QueryParam("UPDATE dbo.sp_tor SET i_step_bg = 1 WHERE tor_id = ?", array($torId));
     $ok = $ok && $db->QueryParam(
         "UPDATE dbo.sp_tor_budget_edit_req
             SET i_status = ?, c_result_comment = ?, dc_user_result_id = ?, d_result = ?,
