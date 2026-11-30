@@ -93,6 +93,9 @@ Ext.openEditPrBudgetReq = function (rec) {
                                 // ส่งแล้ว: รายการไปอยู่ที่หน้า แก้ไขเงินงบประมาณ (repSpTorEditBg) ของผู้อนุมัติ ไม่เปิดหน้าใหม่ให้
                                 Ext.MessageBox.alert("สำเร็จ", res.msg, function () {
                                     win.close();
+                                    // โหลดตารางสัญญาใหม่ทันที ให้สถานะ "รออนุมัติ" ขึ้นโดยไม่ต้องรีเฟรช
+                                    var grid = Ext.getCmp("tabpanel1");
+                                    if (grid && grid.getStore) { grid.getStore().reload(); }
                                 });
                             } else {
                                 Ext.MessageBox.alert("แจ้งเตือน", res.msg || "ส่งคำขอไม่สำเร็จ");
