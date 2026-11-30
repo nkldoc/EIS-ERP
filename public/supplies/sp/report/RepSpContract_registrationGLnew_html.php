@@ -207,6 +207,10 @@
     <input type="checkbox" id="chkLatestOnly" onchange="onToggleLatestOnly()">
     ดูเฉพาะงวดล่าสุดของแต่ละสัญญา
   </label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#fff;margin-right:12px;cursor:pointer;">
+    <input type="checkbox" id="chkSortByTail" onchange="onToggleSortByTail()">
+    เรียงตามลำดับสัญญา (3 ตัวหลัง)
+  </label>
   <button class="btn btn-pdf"   id="btnPdf"   onclick="downloadPdf()" disabled>⬇ ดาวน์โหลด PDF</button>
   <button class="btn btn-excel" id="btnExcel" onclick="downloadExcel()" disabled>⬇ ดาวน์โหลด Excel</button>
   <button class="btn btn-close" onclick="window.close()">✕ ปิด</button>
@@ -255,6 +259,7 @@ let dtInstances = [];
 let hidePeriodZero = false;   // สถานะ checkbox "ซ่อนงวดจอง (ยังไม่มี PR)"
 let groupByContract = false;  // สถานะ checkbox "ดูงวดทั้งหมดของแต่ละสัญญา"
 let latestOnly = false;       // สถานะ checkbox "ดูเฉพาะงวดล่าสุดของแต่ละสัญญา"
+let sortByTail = false;       // สถานะ checkbox "เรียงตามลำดับสัญญา (3 ตัวหลัง)"
 
 // คืนชุดข้อมูลที่จะใช้แสดงผล/พิมพ์/export จริง
 function getDisplayData() {
@@ -280,6 +285,11 @@ function getDisplayData() {
 
   if (latestOnly) {
     result = reduceToLatestPeriod(result);
+  }
+
+  // เรียงตามเลขสัญญา 3 ตัวหลัง (ก่อนจัดกลุ่ม เพื่อให้ลำดับกลุ่มตามเลขนี้ด้วย)
+  if (sortByTail) {
+    result = sortByContractTail(result);
   }
 
   // เมื่อเปิด "ดูเฉพาะงวดล่าสุดของแต่ละสัญญา" แต่ละกลุ่มจะเหลือแค่ 1 แถวอยู่แล้ว
@@ -342,6 +352,43 @@ function groupRowsByContract(data) {
     out.push(...rows);
   });
   return out;
+}
+
+// เรียงแถวตามคำนำหน้าสัญญาก่อน (จ -> ซ -> พว.จ -> พว.ช -> พว.ซ -> อื่นๆ) แล้วจึงเรียงตามเลข 3 ตัวหลัง
+// เช่น จ.042188.1/2569 -> prefix "จ", เลข 042188 -> 188, ปี 2569 (ถ้าเลข 3 ตัวหลังเท่ากันเรียงตามเลขเต็มและปี)
+function sortByContractTail(data) {
+  const PREFIX_ORDER = ['จ', 'ซ', 'พว.จ', 'พว.ช', 'พว.ซ'];
+  const parse = (code) => {
+    const txt = String(code || '').trim();
+    const m = txt.match(/^(.*?)\.(\d+)(?:\.\d+)?\s*\/\s*(\d{4})/);
+    if (!m) return null;
+    const rank = PREFIX_ORDER.indexOf(m[1]);
+    return {
+      prefix: m[1],
+      rank: rank >= 0 ? rank : PREFIX_ORDER.length,
+      tail: parseInt(m[2].slice(-3), 10),
+      num: parseInt(m[2], 10),
+      year: parseInt(m[3], 10),
+    };
+  };
+  return data
+    .map((r, idx) => ({ r, idx, p: parse(r.c_code) }))
+    .sort((a, b) => {
+      if (!a.p && !b.p) return a.idx - b.idx;
+      if (!a.p) return 1;
+      if (!b.p) return -1;
+      return (a.p.rank - b.p.rank)
+        || (a.p.rank === PREFIX_ORDER.length ? (a.p.prefix < b.p.prefix ? -1 : a.p.prefix > b.p.prefix ? 1 : 0) : 0)
+        || (a.p.tail - b.p.tail) || (a.p.num - b.p.num) || (a.p.year - b.p.year) || (a.idx - b.idx);
+    })
+    .map(x => x.r);
+}
+
+
+// เรียกเมื่อผู้ใช้ติ๊ก/ยกเลิกติ๊ก checkbox "เรียงตามลำดับสัญญา (3 ตัวหลัง)"
+function onToggleSortByTail() {
+  sortByTail = document.getElementById('chkSortByTail').checked;
+  renderReport(getDisplayData());
 }
 
 // เรียกเมื่อผู้ใช้ติ๊ก/ยกเลิกติ๊ก checkbox "ซ่อนงวดจอง (ยังไม่มี PR)"
@@ -631,6 +678,8 @@ function renderReport(data) {
         paginate: { first:'หน้าแรก', last:'หน้าสุดท้าย', next:'ถัดไป', previous:'ก่อนหน้า' }
       },
       ordering: true,
+      // เมื่อติ๊ก "เรียงตามลำดับสัญญา" ไม่ให้ DataTables เรียงทับลำดับที่จัดมาแล้ว (ค่าเดิมเรียงคอลัมน์แรก)
+      order: sortByTail ? [] : [[0, 'asc']],
       scrollX: true,
       autoWidth: false,
       columnDefs: [
