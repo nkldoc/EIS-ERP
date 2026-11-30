@@ -137,7 +137,7 @@ if ($type == "ownnerPr") {
     $arrParam[] = $start;
     $arrParam[] = $limit;
 
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         , s.c_budget_dtl_project
                         , s.c_name
@@ -264,6 +264,7 @@ if ($type == "ownnerPr") {
             "i_step" => intval($row["i_step"]),
             "i_edit" => intval($row["i_edit"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_receive" => intval($row["i_receive"]),
             "i_is_entrance" => intval($row["i_is_entrance"]),
@@ -423,7 +424,7 @@ if ($type == "ownnerPr") {
     $arrParam[] = $start;
     $arrParam[] = $limit;
 
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         , s.c_budget_dtl_project
                         , s.c_name
@@ -581,6 +582,7 @@ if ($type == "ownnerPr") {
             "i_step" => intval($row["i_step"]),
             "i_edit" => intval($row["i_edit"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_receive" => intval($row["i_receive"]),
             "sp_tor_delete" => $row["sp_tor_delete"],
@@ -760,7 +762,7 @@ if ($type == "ownnerPr") {
 
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         ,case when
                             ss.sp_tor_id = s.tor_id  then 1
@@ -895,6 +897,7 @@ if ($type == "ownnerPr") {
             "no" => $i++,
             "id" => intval($row["tor_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "sp_tor_contract_id" => intval($row["sp_tor_contract_id"]),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
@@ -1099,7 +1102,7 @@ if ($type == "ownnerPr") {
 
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         ,case when
                             ss.sp_tor_id = s.tor_id  then 1
@@ -1239,6 +1242,7 @@ if ($type == "ownnerPr") {
             "no" => $i++,
             "id" => intval($row["tor_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "sp_tor_contract_id" => intval($row["sp_tor_contract_id"]),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
@@ -1452,7 +1456,7 @@ if ($type == "ownnerPr") {
         $arrParam[] = $start;
         $arrParam[] = $limit;
     }
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         ,case when
                             ss.sp_tor_id = s.tor_id  then 1
@@ -1707,6 +1711,7 @@ if ($type == "ownnerPr") {
             "sp_contract_year" => $sp_contract_year,
             "sp_tor_contract_id" => intval($row["sp_tor_contract_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
             "sp_bg_edit" => intval($row["sp_bg_edit"]),
@@ -1927,7 +1932,7 @@ if ($type == "ownnerPr") {
 
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         ,case when
                             ss.sp_tor_id = s.tor_id  then 1
@@ -2104,6 +2109,7 @@ if ($type == "ownnerPr") {
             "id" => intval($row["tor_id"]),
             "sp_tor_contract_id" => intval($row["sp_tor_contract_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
             "i_edit" => intval($row["i_edit"]),
@@ -2436,7 +2442,7 @@ if ($type == "ownnerPr") {
 
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                     , s.i_is_register
                     ,case when
                         ss.sp_tor_id = s.tor_id  then 1
@@ -2587,6 +2593,7 @@ if ($type == "ownnerPr") {
             "id" => intval($row["tor_id"]),
             "sp_tor_contract_id" => intval($row["sp_tor_contract_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
             "i_edit" => intval($row["i_edit"]),
@@ -2799,7 +2806,7 @@ if ($type == "ownnerPr") {
 
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         , (select top 1 b.dc_user_id from sp_emp a
                         inner join dc_user b on b.dc_emp_id = a.dc_emp_id
@@ -2942,6 +2949,7 @@ if ($type == "ownnerPr") {
             "no" => $i++,
             "id" => intval($row["tor_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "dc_user_id" => intval($row["dc_user_id"]),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
@@ -3143,7 +3151,7 @@ if ($type == "ownnerPr") {
 
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         ,case when
                             ss.sp_tor_id = s.tor_id  then 1
@@ -3280,6 +3288,7 @@ if ($type == "ownnerPr") {
             "no" => $i++,
             "id" => intval($row["tor_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
             "i_edit" => intval($row["i_edit"]),
@@ -3436,7 +3445,7 @@ if ($type == "ownnerPr") {
     //     exit;
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.c_budget_dtl_project
                         , s.c_name
                         , s.c_department
@@ -3574,6 +3583,7 @@ if ($type == "ownnerPr") {
             "no" => $i++,
             "id" => intval($row["tor_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
             "i_edit" => intval($row["i_edit"]),
@@ -3766,7 +3776,7 @@ if ($type == "ownnerPr") {
 
     $arrParam[] = $start;
     $arrParam[] = $limit;
-    $sqlMain = "select a.* , s.c_code
+    $sqlMain = "select a.* , s.i_none_fix, s.c_code
                         , s.i_is_register
                         ,case when
                             ss.sp_tor_id = s.tor_id  then 1
@@ -3943,6 +3953,7 @@ if ($type == "ownnerPr") {
             "sp_contract_year" => $sp_contract_year,
             "sp_tor_contract_id" => intval($row["sp_tor_contract_id"]),
             "i_type_bg" => intval($row["i_type_bg"]),
+            "i_none_fix" => intval($row["i_none_fix"] ?? 0),
             "i_type_bgTxt" => $i_type_bgTxt,
             "i_step" => intval($row["i_step"]),
             "sp_bg_edit" => intval($row["sp_bg_edit"]),

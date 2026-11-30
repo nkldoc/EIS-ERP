@@ -3271,6 +3271,53 @@ Ext.setBookingBudgetTypeFromPlan = function (rec) {
     },
   });
 };
+Ext.loadMainProjectNoneFix = function () {
+  var checkbox=Ext.getCmp("main_project_none_fixID"),button=Ext.getCmp("save_main_project_none_fixID");
+  if(!checkbox||!button)return;
+  checkbox.setDisabled(true);button.setDisabled(true);
+  Ext.Ajax.request({url:"tor/api/mnContractProject.php",params:{mode:"PARENT_NONE_FIX",sp_tor_contract_id:Ext.selectRow.get("sp_tor_contract_id")},
+    success:function(response){
+      var result;try{result=Ext.decode(response.responseText);}catch(error){result={success:false};}
+      if(checkbox.destroyed)return;
+      if(!result.success){Ext.Msg.alert("แจ้งเตือน","โหลดเงื่อนไขสัญญาหลักไม่สำเร็จ");return;}
+      checkbox.setValue(Number(result.i_none_fix)===1);
+      var canEdit=result.can_update===true;
+      checkbox.setDisabled(!canEdit);button.setDisabled(!canEdit);
+    },failure:function(){Ext.Msg.alert("แจ้งเตือน","โหลดเงื่อนไขสัญญาหลักไม่สำเร็จ");}
+  });
+};
+Ext.saveMainProjectNoneFix = function () {
+  var checkbox=Ext.getCmp("main_project_none_fixID"),button=Ext.getCmp("save_main_project_none_fixID");
+  if(!checkbox||!button||checkbox.disabled)return;
+  var contractId=Ext.selectRow.get("sp_tor_contract_id");
+  checkbox.setDisabled(true);button.setDisabled(true);
+  Ext.Ajax.request({url:"tor/api/mnContractProject.php",params:{mode:"UPDATE_PARENT_NONE_FIX",sp_tor_contract_id:contractId,i_none_fix:checkbox.getValue()?1:0},
+    success:function(response){
+      var result;try{result=Ext.decode(response.responseText);}catch(error){result={success:false,msg:"บันทึกไม่สำเร็จ"};}
+      if(!checkbox.destroyed){checkbox.setDisabled(false);button.setDisabled(false);}
+      if(!result.success){Ext.Msg.alert("แจ้งเตือน",result.msg||"บันทึกไม่สำเร็จ");return;}
+      if(Ext.storeProject)Ext.storeProject.reload();
+      if(Ext.getCmp("project_none_fixID"))Ext.loadProjectParentNoneFix();
+      Ext.Msg.alert("บันทึกสำเร็จ",result.msg);
+    },failure:function(){if(!checkbox.destroyed){checkbox.setDisabled(false);button.setDisabled(false);}Ext.Msg.alert("แจ้งเตือน","บันทึกไม่สำเร็จ กรุณาลองใหม่");}
+  });
+};
+Ext.loadProjectParentNoneFix = function () {
+  var checkbox=Ext.getCmp("project_none_fixID"),status=Ext.getCmp("project_none_fix_statusID");
+  if(!checkbox)return;
+  Ext.Ajax.request({
+    url:"tor/api/mnContractProject.php",
+    params:{mode:"PARENT_NONE_FIX",sp_tor_contract_id:Ext.selectRow.get("sp_tor_contract_id")},
+    success:function(response){
+      var result;try{result=Ext.decode(response.responseText);}catch(error){result={success:false};}
+      if(checkbox.destroyed)return;
+      if(!result.success){status.setValue("โหลดค่าจาก PR แม่ไม่สำเร็จ กรุณาเปิดใหม่");return;}
+      checkbox.setValue(Number(result.i_none_fix)===1);
+      status.setValue("รับค่าจาก PR แม่โดยอัตโนมัติ · เมื่อบันทึกจะปรับค่าให้สัญญาย่อยทุกปี");
+    },
+    failure:function(){if(!status.destroyed)status.setValue("โหลดค่าจาก PR แม่ไม่สำเร็จ กรุณาเปิดใหม่");}
+  });
+};
 formAdd = function (event, record) {
   formAdd.superclass.constructor.call(this, {
     listeners: {
@@ -3304,7 +3351,7 @@ formAdd = function (event, record) {
     frame: true,
     autoScroll: true,
     loadMask: true,
-    title: "PR ย่อยโครงการต่อเนื่องเทียบเท่า ID "+Ext.selectRow.get("sp_tor_id")+" "+(Ext.selectRow && Ext.selectRow.data?Ext.selectRow.get('po_expense_id'):""),
+    title: "สัญญาย่อยของโครงการ/ตามปี",
     listenners:{
         afterrender:function(){
             console.log(Ext.selectRow);
@@ -3346,6 +3393,11 @@ formAdd = function (event, record) {
         name: "display_year",
         value: parseInt(Ext.selectRow.get("i_year")) + 543,
       },
+      {
+        xtype:"checkbox",id:"project_none_fixID",disabled:true,checked:false,
+        fieldLabel:"เงื่อนไขจาก PR แม่",boxLabel:"สัญญาเบิกจ่ายตามจริง (งวดงาน/เงินเพิ่มลด)",
+      },
+      {xtype:"displayfield",id:"project_none_fix_statusID",value:"กำลังโหลดค่าจาก PR แม่..."},
       {
         fieldLabel: "จำนวนเงิน",
         xtype: "displayfield",
@@ -3868,6 +3920,7 @@ function win_project(rec, event) {
         Ext.getCmp("frm-contract-project")
           .getForm()
           .loadRecord(rec || {});
+        Ext.loadProjectParentNoneFix();
         Ext.defer(Ext.showProjectRemain, 300); // แก้ไข/แสดง : มีหมวดค่าใช้จ่ายอยู่แล้ว แสดงจำนวนเงินคงเหลือเลย
       },
     },
@@ -5976,14 +6029,22 @@ Ext.AppUx = function (app, menu) {
                           name: "po_expense_id",
                           id: "po_expense_idID",
                         },
-                        {
+                        {xtype:"compositefield",fieldLabel:"เลขสัญญา",anchor:"98%",items:[{
                           xtype: disp,
                           readOnly: true,
-                          fieldLabel: "เลขสัญญา",
                           id: "codeHdrID",
                           style: "text-align: center;font-weight:bold;background:#eee;",
                           name: "c_code",
-                        },
+                          width:180,
+                        },{
+                          xtype:"checkbox",id:"main_project_none_fixID",disabled:true,
+                          boxLabel:"สัญญาเบิกจ่ายตามจริง (งวดงาน/เงินเพิ่มลด)",
+                          listeners:{afterrender:Ext.loadMainProjectNoneFix},
+                        },{
+                          xtype:"button",id:"save_main_project_none_fixID",text:"บันทึกเงื่อนไข",disabled:true,
+                          handler:Ext.saveMainProjectNoneFix,
+                          listeners:{afterrender:function(){Ext.defer(Ext.loadMainProjectNoneFix,10);}},
+                        }]},
                         {
                           xtype: disp,
                           readOnly: true,
@@ -6628,7 +6689,7 @@ Ext.AppUx = function (app, menu) {
                     {
                       xtype: "button",
                       iconCls: "icon-add",
-                      text: "เพิ่ม PO ย่อย",
+                      text: "เพิ่มสัญญาย่อยของโครงการ/ตามปี",
                       handler: function () {
                         Ext.SP_TOR_HDR_PERIOD_ID = null;
                         Ext.selectRow_PeridHdr = null;

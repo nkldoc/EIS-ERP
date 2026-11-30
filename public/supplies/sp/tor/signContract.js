@@ -1,4 +1,15 @@
 Ext.poFormID = "win-frm-xxx001";
+Ext.syncSignContractNoneFix = function () {
+  var sale=Ext.getCmp("i_is_poID"),flag=Ext.getCmp("sign_none_fixID");if(!sale||!flag)return;
+  var continuing=Ext.selectRow&&[2,3].indexOf(Number(Ext.selectRow.get("i_type_bg")))>=0;
+  var eligible=sale.getValue()||continuing||flag.savedActualFlag===1;
+  if(!eligible)flag.setValue(false);
+  flag.setVisible(eligible);
+  flag.setDisabled(!eligible||!flag.actualFlagLoaded);
+  var group=Ext.getCmp("sign_none_fix_groupID"),button=Ext.getCmp("save_sign_none_fixID");
+  if(group)group.setVisible(eligible);
+  if(button)button.setDisabled(!eligible||!flag.actualFlagLoaded);
+};
 
 Ext.fnMonthly = function () {
   if (Ext.getCmp("sp_tor_contract_id").getValue() > 0) {
@@ -3806,6 +3817,7 @@ function d_period_dateID_change() {
                                 {
                                   xtype: "hidden",
                                   name: "sp_tor_id",
+                                  id:"sign_none_fix_prID",
                                   value: Ext.HDR_ID,
                                 },
                                 {
@@ -4225,21 +4237,32 @@ function d_period_dateID_change() {
                                   id: "i_is_poID",
                                   name: "i_is_po",
                                   height: 20,
-                                  fieldLabel: "ประเภทสัญญา",
+                                  fieldLabel:"ประเภทสัญญา",
                                   boxLabel: "จะซื้อ จะขาย",
                                   inputValue: "1",
                                   // style: "pointer-events: none;",
                                   listeners: {
                                     check: function (checkbox, checked) {
-                                      Ext.getCmp("i_is_poID").setValue(Ext.selectRow.data.i_type_fix_rate == 1 ? true : false);
-                                      if (checked) {
-                                      }
+                                      Ext.syncSignContractNoneFix();
                                     },
                                     afterrender: function () {
                                       Ext.getCmp("i_is_poID").setValue(Ext.selectRow.data.i_type_fix_rate == 1 ? true : false);
                                     },
                                   },
-                                },
+                                },{xtype:"compositefield",id:"sign_none_fix_groupID",fieldLabel:"เงื่อนไขเบิกจ่าย",hidden:true,anchor:"95%",items:[{
+                                  xtype:"container",layout:"form",width:390,autoHeight:true,items:[{
+                                  xtype:"checkbox",id:"sign_none_fixID",submitValue:false,hideLabel:true,
+                                  boxLabel:"สัญญาเบิกจ่ายตามจริง (งวดงาน/เงินเพิ่มลด)",disabled:true,
+                                  listeners:{afterrender:function(){Ext.defer(function(){
+                                    Ext.loadContractActualFlag({checkboxId:"sign_none_fixID",prId:Ext.getCmp("sign_none_fix_prID").getValue(),
+                                      contractId:Ext.getCmp("sp_tor_contract_id").getValue(),onLoad:Ext.syncSignContractNoneFix});
+                                  },20);}},
+                                },{
+                                  xtype:"button",id:"save_sign_none_fixID",text:"บันทึกเงื่อนไข",iconCls:"icon-save",width:125,disabled:true,
+                                  style:"margin-top:5px;margin-bottom:6px;",
+                                  handler:function(){Ext.saveContractActualFlag({checkboxId:"sign_none_fixID",buttonId:"save_sign_none_fixID",mode:"UPDATE_SIGN_NONE_FIX",prId:Ext.getCmp("sign_none_fix_prID").getValue(),
+                                    contractId:Ext.getCmp("sp_tor_contract_id").getValue(),saleSelected:Ext.getCmp("i_is_poID").getValue()?1:0});},
+                                }]}]},
                                 {
                                   xtype: "checkbox",
                                   id: "i_is_expense_monthlyID",

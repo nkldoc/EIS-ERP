@@ -4,6 +4,7 @@ include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
+require_once __DIR__ . '/PrNoneFix.php';
 $db = new DatabaseServer();
 $date = new i_date();
 $util = new apiUtil();
@@ -1014,6 +1015,18 @@ switch ($mode) {
 //                   echo $db->debugSql($sql, $arrParam);
 //            exit();
             $stmt = $db->QueryParam($sql, $arrParam);
+        }
+        // Validate against the persisted PR type after every status-edit branch.
+        if ($stmt && !empty($data['id'])) {
+            $noneFix = array_key_exists('i_none_fix', $data) ? prNoneFixValue(2, $data['i_none_fix']) : null;
+            $noneFixEligible=prNoneFixEligibilitySql('t');
+            $noneFixStmt = $db->QueryParam("UPDATE t SET i_none_fix = CASE
+                WHEN NOT {$noneFixEligible} THEN 0
+                WHEN ? IS NULL THEN i_none_fix ELSE ? END FROM {$table} t WHERE {$keyName} = ?",
+                array($noneFix, $noneFix, $data['id']));
+            if (!$noneFixStmt) $stmt = false;
+            if ($stmt && !prRestoreNoneFixFromParent($db, $data['id'])) $stmt = false;
+            if ($stmt && !prSyncNoneFixChildren($db, $data['id'])) $stmt = false;
         }
         // สถานะโครงงาน (ตามแผน/นอกแผน) ลำดับที่ รหัสแผน - บันทึกเมื่อฟอร์มส่งค่ามา
         if (isset($data["plan_status"]) && !empty($data["id"])) {
@@ -2091,6 +2104,7 @@ switch ($mode) {
         $arrParam[] = $data["i_yyyy"];
 
         $arrParam[] = $data["i_type_bg"];
+        $arrParam[] = prNoneFixValue($data["i_type_bg"], $data["i_none_fix"] ?? 0);
         $arrParam[] = $data["sp_type_id"];
         $arrParam[] = $data["i_enabled"];
         $arrParam[] = $_SESSION['dc_department_id'];
@@ -2143,6 +2157,7 @@ switch ($mode) {
                         , tor_type_id
                         , i_yyyy
                         , i_type_bg
+                        , i_none_fix
                         , sp_type_id
                         , i_enabled
                         , dc_user_create_department_id , dc_user_update_department_id
@@ -2162,7 +2177,7 @@ switch ($mode) {
                         , ?,?
                         , ?,?,?
                         , ?,?,?,?
-                        , ?);
+                        , ?, ?);
                         SELECT @@IDENTITY as sp_tor_id;";
 
         $stmt = $db->QueryParam($sql, $arrParam);
@@ -2261,6 +2276,7 @@ switch ($mode) {
         $arrParam["dc_sub_cost_id"] = $data["dc_sub_cost_id"] ?? null;
         $arrParam["tag"] = $data["tag"];
         $arrParam["i_type_bg"] = $data["i_type_bg"];
+        $arrParam["i_none_fix"] = prNoneFixValue($data["i_type_bg"], $data["i_none_fix"] ?? 0);
         $arrParam["txtsub_cost"] = ($data["txtsub_cost"] == "*ถ้ามี" ? "" : $data["txtsub_cost"]);
         $arrParam["i_is_more"] = (($f_total_amt >= 500000) ? 1 : 0);
         $arrParam["d_doc_ref"] = $data["d_doc_ref"];
@@ -2293,6 +2309,8 @@ switch ($mode) {
         $arrValue[] = $data["id"];
         $stmt = $db->QueryParam($sql, $arrValue);
         $id = $data["id"];
+        if ($stmt && !prRestoreNoneFixFromParent($db, $id)) $stmt = false;
+        if ($stmt && !prSyncNoneFixChildren($db, $id)) $stmt = false;
 
         // PR ก่อนปีงบประมาณ: ถ้าเดือน/ปีที่เลือกไม่ตรงกับเลข PR เดิม (เช่น PR25690900015 แต่เลือก ต.ค. 2569
         // ในปีงบ 2570) ให้ออกเลขใหม่ต่อจากเลขล่าสุดของ ปี+เดือน นั้น (SP_GEN_CODE ใช้ max+1 ของกลุ่มเดียวกัน)
@@ -2463,6 +2481,7 @@ switch ($mode) {
                             , s.c_comment
                             , s.c_remake
                             , s.i_yyyy
+                            , s.i_none_fix
                             , s.i_type_year
                             , s.mm_start
                             , s.i_type_bg
@@ -2621,6 +2640,7 @@ switch ($mode) {
                     "d_doc_ref" => $row["d_doc_ref"],
                     "i_yyyy" => $row["i_yyyy"],
                     "c_year" => intval($row["i_yyyy"] + 543),
+                    "i_none_fix" => intval($row["i_none_fix"] ?? 0),
                     "i_type_year" => isset($row["i_type_year"]) ? intval($row["i_type_year"]) : null,
                     "mm_start" => $row["mm_start"] ?? null,
                     "tor_type_id" => $row["tor_type_id"],
@@ -2744,6 +2764,7 @@ switch ($mode) {
                             , s.c_comment
                             , s.c_remake
                             , s.i_yyyy
+                            , s.i_none_fix
                             , s.i_type_year
                             , s.mm_start
                             , s.i_type_bg
@@ -2882,6 +2903,7 @@ switch ($mode) {
                     "d_doc_ref" => $row["d_doc_ref"],
                     "i_yyyy" => $row["i_yyyy"],
                     "c_year" => intval($row["i_yyyy"] + 543),
+                    "i_none_fix" => intval($row["i_none_fix"] ?? 0),
                     "i_type_year" => isset($row["i_type_year"]) ? intval($row["i_type_year"]) : null,
                     "mm_start" => $row["mm_start"] ?? null,
                     "tor_type_id" => $row["tor_type_id"],

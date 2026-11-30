@@ -101,6 +101,13 @@ Ext.inv_mode_acc = new Ext.data.JsonStore({
   idProperty: "id",
   fields: ["id", "c_code", "c_name"],
 });
+function syncPrNoneFix() {
+  var type = Ext.getCmp("i_type_bgID"), checkbox = Ext.getCmp("i_none_fixID");
+  if (!type || !checkbox) return;
+  var continuing = [2, 3].indexOf(Number(type.getValue())) >= 0;
+  if (!continuing) checkbox.setValue(false);
+  checkbox.setDisabled(!continuing);
+}
 winADD = function (butt) {
   var tabs = new Ext.FormPanel({
     labelWidth: 175,
@@ -814,6 +821,7 @@ Ext.AppUx = function (app, menu) {
       {
         name: "i_type_bg",
       },
+      {name: "i_none_fix", type: "int"},
       {
         name: "i_type_bgTxt",
       },
@@ -898,6 +906,7 @@ Ext.AppUx = function (app, menu) {
       {
         name: "i_type_bg",
       },
+      {name: "i_none_fix", type: "int"},
       {
         name: "sp_type_id",
       },
@@ -1233,6 +1242,7 @@ Ext.AppUx = function (app, menu) {
       Ext.getCmp("winChequeID").items.items[0].getForm().loadRecord(Ext.selectRow);
       winApp.show();
       syncBgYearType(Ext.selectRow.get("i_yyyy"), Ext.selectRow.get("i_type_year"), Ext.selectRow.get("mm_start"));
+      syncPrNoneFix();
       // ส่งรายการแล้วจะอัพเดทไม่ได้
       if (Ext.selectRow.get("tor_status_id") > 0) {
         Ext.getCmp("updateBuID").hide();
@@ -1718,11 +1728,10 @@ Ext.AppUx = function (app, menu) {
                           name: "c_comment",
                           value: "รายละเอียดต่างๆ",
                         },
-                        new Ext.form.ComboBox({
+                        {xtype: "compositefield", fieldLabel: "ประเภท PR", anchor: "95%", items: [new Ext.form.ComboBox({
                           mode: "local",
                           store: Ext.i_type_bg,
-                          anchor: "35%",
-                          fieldLabel: "ประเภท PR",
+                          width: 345,
                           submitValue: true,
                           hiddenName: "i_type_bg",
                           name: "i_type_c_name_bg",
@@ -1753,7 +1762,10 @@ Ext.AppUx = function (app, menu) {
                             // selectRow
                             Change: function () {
                               this.fn();
+                              syncPrNoneFix();
                             },
+                            select: syncPrNoneFix,
+                            change: syncPrNoneFix,
                             beforequery: function (q) {
                               if (q.query) {
                                 var length = q.query.length;
@@ -1766,6 +1778,16 @@ Ext.AppUx = function (app, menu) {
                             },
                           },
                         }),
+                        {
+                          xtype: "checkbox",
+                          id: "i_none_fixID",
+                          name: "i_none_fix",
+                          boxLabel: "สัญญาเบิกจ่ายตามจริง (งวดงาน/เงินเพิ่มลด)",
+                          inputValue: "1",
+                          checked: false,
+                          disabled: true,
+                          listeners: {afterrender: syncPrNoneFix},
+                        }]},
                         {
                           layout: "column",
                           id: "frmPopPrStructorID",
@@ -2922,7 +2944,9 @@ Ext.AppUx = function (app, menu) {
 
                     if (msg == "") {
                       var formSubmit = function (form) {
+                        syncPrNoneFix();
                         form.submit({
+                          params: {i_none_fix: Ext.getCmp("i_none_fixID").getValue() ? 1 : 0},
                           waitMsg: "Saving Data...",
                           success: function (form, action) {
                             Ext.Msg.alert("Success", action.result.msg, function (form, action) {

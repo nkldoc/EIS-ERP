@@ -1847,11 +1847,11 @@ const Uiedit_contractNew = function (rec) {
                             xtype: "hidden",
                             name: "i_enabled",
                             value: 1,
-                          },  new Ext.form.ComboBox({
+                          }, new Ext.form.ComboBox({
                           mode: "local",
                           store: Ext.i_type_bg,
-                          anchor: "55%",
-                          fieldLabel: "ประเภท PR",
+                          width:235,
+                          fieldLabel:"ประเภท PR",
                           submitValue: true,
                           hiddenName: "i_type_bg",
                           name: "i_type_c_name_bg",
@@ -1894,7 +1894,16 @@ const Uiedit_contractNew = function (rec) {
                               this.getStore().clearFilter();
                             },
                           },
-                        }),new Ext.form.ComboBox({
+                        }),{xtype:"compositefield",fieldLabel:"เงื่อนไขสัญญา",anchor:"98%",items:[{
+                          xtype:"container",layout:"form",width:300,autoHeight:true,items:[{
+                          xtype:"checkbox",id:"detail_contract_none_fixID",disabled:true,hideLabel:true,submitValue:false,
+                          boxLabel:"สัญญาเบิกจ่ายตามจริง (งวดงาน/เงินเพิ่มลด)",
+                        },{
+                          xtype:"button",id:"save_detail_contract_none_fixID",text:"บันทึกเงื่อนไข",disabled:true,
+                          width:120,style:"margin-top:5px;margin-bottom:6px;",iconCls:"icon-save",
+                          handler:function(){Ext.saveContractActualFlag({checkboxId:"detail_contract_none_fixID",buttonId:"save_detail_contract_none_fixID",contractId:Ext.selectRow.get("sp_tor_contract_id")});},
+                          listeners:{afterrender:function(){Ext.defer(function(){Ext.loadContractActualFlag({checkboxId:"detail_contract_none_fixID",buttonId:"save_detail_contract_none_fixID",contractId:Ext.selectRow.get("sp_tor_contract_id"),prId:Ext.selectRow.get("sp_tor_id")});},20);}},
+                        }]}]},new Ext.form.ComboBox({
       mode: "local",
       fieldLabel: " ปีงบประมาณ",
       submitValue: true,

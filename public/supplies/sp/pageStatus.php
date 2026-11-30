@@ -122,7 +122,7 @@ $dc_department_id = $_SESSION["dc_department_id"];
 $st = $_GET["st"] ?? $_SESSION["st"] ?? null;
 $_SESSION["st"] = $st ?? $_SESSION["st"] ?? null;
 $pg = new clsPageStatus($db, $st);
-$js = $pg->get_js() . ".js?__dc=" . __VPRODUCT_;
+$js = $pg->get_js() . ".js?v=20261130-nonefix-1&__dc=" . __VPRODUCT_;
 ?>
 <!DOCTYPE html> 
 <html lang="en">  

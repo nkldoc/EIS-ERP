@@ -36,7 +36,7 @@ if (!isset($_SESSION['user_id'])) {
         </style>
         <script type="text/javascript" src="../js/config_function.js?dc=<?= __VPRODUCT_ ?>"></script>
         <script type="text/javascript" src="./uiData/configStoreUi.js?_dc=<?= __VPRODUCT_; ?>"></script>
-        <script type="text/javascript" src="./tor/regTor.js?_dc=<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="./tor/regTor.js?v=20261130-nonefix-1&_dc=<?= __VPRODUCT_; ?>"></script>
     </head>
     <body>
     </body>

@@ -4,6 +4,7 @@ include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
+require_once __DIR__ . '/PrNoneFix.php';
 
 $db = new DatabaseServer();
 $date = new i_date();
@@ -23,6 +24,45 @@ $ret_id = null;
 $ret_id2= null;
 $db->BeginTran();
 switch ($mode) {
+    case "UPDATE_SIGN_NONE_FIX":
+    case "UPDATE_PARENT_NONE_FIX":
+        if (empty($_SESSION['user_id'])) {
+            $db->RollBackTran();http_response_code(401);
+            echo json_encode(array('success'=>false,'msg'=>'Session expired'));exit;
+        }
+        $eligible=prNoneFixEligibilitySql('t');
+        if ($mode==='UPDATE_SIGN_NONE_FIX') {
+            // This separate action may be used before the new contract is saved.
+            $contractId=intval($_REQUEST['sp_tor_contract_id'] ?? 0);
+            $parentStmt=$db->QueryParam("SELECT t.tor_id,t.i_type_bg FROM dbo.sp_tor t
+                WHERE t.tor_id=? AND t.i_enabled=1
+                  AND ({$eligible} OR t.i_none_fix=1 OR (?=1 AND t.i_purchase=1))
+                  AND (?=0 OR EXISTS (SELECT 1 FROM dbo.sp_tor_contract c
+                      WHERE c.sp_tor_contract_id=? AND c.sp_tor_id=t.tor_id AND c.i_enabled=1))",
+                array(intval($_REQUEST['sp_tor_id'] ?? 0),intval($_REQUEST['sale_selected'] ?? 0),$contractId,$contractId));
+        } else {
+            $parentStmt=$db->QueryParam("SELECT t.tor_id,t.i_type_bg FROM dbo.sp_tor_contract c
+                INNER JOIN dbo.sp_tor t ON t.tor_id=c.sp_tor_id
+                WHERE c.sp_tor_contract_id=? AND c.i_enabled=1 AND t.i_enabled=1
+                  AND {$eligible}",array(intval($_REQUEST['sp_tor_contract_id'] ?? 0)));
+        }
+        $parent=$parentStmt?$db->Fetch($parentStmt):false;
+        if (!$parent) {
+            $db->RollBackTran();echo json_encode(array('success'=>false,'msg'=>'ไม่พบสัญญาโครงการต่อเนื่องหรือจะซื้อจะขายที่แก้ไขเงื่อนไขได้'),JSON_UNESCAPED_UNICODE);exit;
+        }
+        $flag=prNoneFixValue(2,$_REQUEST['i_none_fix'] ?? 0);
+        $stmt=$db->QueryParam("UPDATE dbo.sp_tor SET i_none_fix=?,d_update=GETDATE(),dc_user_update_id=?,dc_user_update_cost_id=? WHERE tor_id=?",
+            array($flag,$_SESSION['user_id'],$_SESSION['dc_cost_id'] ?? null,$parent['tor_id']));
+        if ($stmt) $stmt=prRestoreNoneFixFromParent($db,$parent['tor_id']);
+        if ($stmt) $stmt=prSyncNoneFixChildren($db,$parent['tor_id']);
+        if ($stmt) $db->CommitTran(); else $db->RollBackTran();
+        echo json_encode(array('success'=>(bool)$stmt,'i_none_fix'=>$flag,'msg'=>$stmt?'บันทึกเงื่อนไขสัญญาหลักและปรับปรุง PR ลูกทุกปีแล้ว':'บันทึกไม่สำเร็จ'),JSON_UNESCAPED_UNICODE);
+        exit;
+    case "PARENT_NONE_FIX":
+        $parent=prLoadNoneFix($db,intval($_REQUEST['sp_tor_id'] ?? 0),intval($_REQUEST['sp_tor_contract_id'] ?? 0));
+        $db->RollBackTran();
+        echo json_encode(array('success'=>(bool)$parent,'i_none_fix'=>$parent?intval($parent['i_none_fix']):0,'can_update'=>$parent&&!empty($parent['can_update'])));
+        exit;
     case "PLAN_BUDGET_TYPE":
         // แหล่งเงินตามแผนงบประมาณ (NMU_EIS..bg_budget_hdr_plan / bg_budget_dtl_plan) ของรหัสงบประมาณ + ปีงบ (ค.ศ.)
         // ใช้ตั้งค่าแหล่งเงินอัตโนมัติในฟอร์ม PR ย่อยโครงการต่อเนื่อง (project.js) - อ่านอย่างเดียว
@@ -629,6 +669,20 @@ switch ($mode) {
                           $stmt = $db->QueryParam($sql, array($data["sp_tor_contract_id"])); 
         break;
         case "ADD": 
+          // Lock/read the real parent so a new child inherits its value at INSERT time.
+          $parentEligibility=prNoneFixEligibilitySql('t');
+          $parentStmt=$db->QueryParam("SELECT t.tor_id,
+              CASE WHEN {$parentEligibility} AND t.i_none_fix=1 THEN 1 ELSE 0 END AS inherited_none_fix
+              FROM dbo.sp_tor t WITH (UPDLOCK,HOLDLOCK)
+              INNER JOIN dbo.sp_tor_contract c ON c.sp_tor_id=t.tor_id
+              WHERE c.sp_tor_contract_id=? AND c.i_enabled=1 AND t.i_enabled=1 AND t.tor_id=?",
+              array(intval($data['sp_tor_contract_id'] ?? 0),intval($data['sp_tor_id'] ?? 0)));
+          $parent=$parentStmt?$db->Fetch($parentStmt):false;
+          if (!$parent) {
+              $db->RollBackTran();
+              echo json_encode(array('success'=>false,'msg'=>'ไม่พบ PR แม่ที่ตรงกับสัญญาหลัก'),JSON_UNESCAPED_UNICODE);exit;
+          }
+          $inheritedNoneFix=intval($parent['inherited_none_fix']);
           $data['d_doc_date'] = $date->bc_to_ad($data['d_doc_date']);
           $data['d_due_date'] = $date->bc_to_ad($data['d_due_date']);
           $data['f_total_amt'] = str_replace(",", "", $_REQUEST["f_total_amt"]);
@@ -734,6 +788,7 @@ switch ($mode) {
    ,	sp_type_id
    ,	i_is_request
    ,  i_working_type
+   ,  i_none_fix
 
   ) SELECT tor_type_id
           ,c_code+'/{$data['c_yyyy']}' as c_code
@@ -829,6 +884,7 @@ switch ($mode) {
           ,sp_type_id
           ,i_is_request 
           ,{$data['i_working_type_ID']}
+          ,{$inheritedNoneFix} AS i_none_fix
           FROM #temp; ";
   
           $sql = "SET NOCOUNT ON
@@ -1044,6 +1100,15 @@ switch ($mode) {
           }
 }
 
+if ($stmt && $stmt2 && $stmt3 && in_array($mode,array('ADD','EDIT'),true)) {
+    // Read the mother from the contract relationship; never trust a posted checkbox.
+    $rootContractId=intval($_REQUEST['sp_tor_contract_id'] ?? 0);
+    if ($mode==='EDIT') {
+        $rootContractId=intval($db->GetDataBySQL("SELECT parent_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=?",array(intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0))));
+    }
+    $parentPrId=intval($db->GetDataBySQL("SELECT sp_tor_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=? AND i_enabled=1",array($rootContractId)));
+    $stmt3=$parentPrId>0?prSyncNoneFixChildren($db,$parentPrId):false;
+}
 if ($stmt && $stmt2 && $stmt3) {
     $db->CommitTran();
     $re = array("reval" => 0, "success" => "Success", "msg" => "บันทึกเรียบร้อยแล้ว", "sp_tor_id" => intVal($ret_id), "sp_tor_contract_id" => intVal($ret_id2));

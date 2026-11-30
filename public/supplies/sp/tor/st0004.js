@@ -3,6 +3,13 @@
 // [เพิ่ม] ปิดคำขอแก้ไขงบประมาณที่ค้างอยู่ (sp_tor_bg_log, i_edit=1, c_comment_edit1 ว่าง) ผ่าน UI แทนการรัน SQL มือ
 // เดิมมีแค่ API (mnCancelEditBg.php mode=return) แต่ไม่มีปุ่มเรียกใช้เลยสักจุด ทำให้ PR ติดค้างสถานะ
 // "อยู่ระหว่างแก้ไขงบประมาณ" แม้จะแก้ไขเสร็จไปแล้วจริง (เปิด/ถอย/ผ่านรายการไม่ได้) ต้องรัน SQL ปลดล็อกเอง
+function syncDocumentPrNoneFix() {
+    var type=Ext.getCmp("i_type_bgID"), checkbox=Ext.getCmp("i_none_fixID");
+    if(!type||!checkbox)return;
+    var continuing=[2,3].indexOf(Number(type.getValue()))>=0;
+    if(!continuing)checkbox.setValue(false);
+    checkbox.setDisabled(!continuing || type.readOnly===true);
+}
 Ext.fnCloseBgEdit = function (record) {
     var torId = record.get("id");
     var win = new Ext.Window({
@@ -1431,6 +1438,7 @@ Ext.AppUx = function (app, menu) {
       {
         name: "i_type_bg",
       },
+      {name: "i_none_fix", type: "int"},
       {
         name: "c_comment_edit1",
       },
@@ -1815,6 +1823,7 @@ Ext.AppUx = function (app, menu) {
                                       // if(Ext.selectRow.set("sp_bg_edit") == 1  )
                                       Ext.getCmp("winChequeID").items.items[0].getForm().loadRecord(Ext.selectRow);
                                       winApp.show();
+                                      syncDocumentPrNoneFix();
                                       Ext.fnDisMenuEmp(Ext.isAudit);
                                       //button
                                       // console.log(Ext.selectRow);
@@ -3479,7 +3488,7 @@ Ext.AppUx = function (app, menu) {
                         {
                           xtype: "compositefield",
                           fieldLabel: "ประเภท PR",
-                          anchor: "70%",
+                          anchor: "98%",
                           items: [
                             new Ext.form.ComboBox({
                               mode: "local",
@@ -3518,6 +3527,8 @@ Ext.AppUx = function (app, menu) {
                                 Change: function () {
                                   this.fn();
                                 },
+                                select: syncDocumentPrNoneFix,
+                                change: syncDocumentPrNoneFix,
                                 beforequery: function (q) {
                                   if (q.query) {
                                     var length = q.query.length;
@@ -3545,9 +3556,16 @@ Ext.AppUx = function (app, menu) {
                                     Ext.getCmp("i_type_bgID").setReadOnly(false);
                                     Ext.getCmp("i_type_bgID").getEl().setStyle("background", "#fff");
                                     Ext.getCmp("buEditTypeBgID").hide();
+                                    syncDocumentPrNoneFix();
                                   }
                                 });
                               },
+                            },
+                            {
+                              xtype: "checkbox", id: "i_none_fixID", name: "i_none_fix",
+                              boxLabel: "สัญญาเบิกจ่ายตามจริง (งวดงาน/เงินเพิ่มลด)",
+                              inputValue: "1", checked: false, disabled: true,
+                              listeners: {afterrender: syncDocumentPrNoneFix},
                             },
                           ],
                         },
@@ -4272,9 +4290,10 @@ Ext.AppUx = function (app, menu) {
                       });
                     } else if (msg == "") {
                       var formSubmit = function (form) {
+                        syncDocumentPrNoneFix();
                         form.submit({
                           waitMsg: "Saving Data...",
-                          params: { mode: "UPDATEFORMSTSATUS" },
+                          params: { mode: "UPDATEFORMSTSATUS", i_none_fix: Ext.getCmp("i_none_fixID").getValue()?1:0 },
                           success: function (form, action) {
                             Ext.Msg.alert("Success", action.result.msg, function (form, action) {
                               Ext.storeDtl.reload({

@@ -1,0 +1,17 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync(__dirname+'/../public/supplies/sp/tor/project.js','utf8');
+let request,reloads=0;
+const checkbox={disabled:true,value:false,setDisabled(v){this.disabled=v;},setValue(v){this.value=v;},getValue(){return this.value;}};
+const button={disabled:true,setDisabled(v){this.disabled=v;}};
+const context={user_right_edit:1,Ext:{getCmp:id=>({main_project_none_fixID:checkbox,save_main_project_none_fixID:button}[id]),selectRow:{get:()=>123},Ajax:{request:r=>request=r},decode:JSON.parse,Msg:{alert(){}},storeProject:{reload(){reloads++;}}}};
+vm.createContext(context);
+vm.runInContext(source.slice(source.indexOf('Ext.loadMainProjectNoneFix ='),source.indexOf('Ext.loadProjectParentNoneFix =')),context);
+context.Ext.loadMainProjectNoneFix();assert(checkbox.disabled);
+request.success({responseText:JSON.stringify({success:true,can_update:true,i_none_fix:1})});
+assert(checkbox.value);assert(!checkbox.disabled);assert(!button.disabled);
+checkbox.value=false;context.Ext.saveMainProjectNoneFix();assert.equal(request.params.i_none_fix,0);assert.equal(request.params.sp_tor_contract_id,123);assert(checkbox.disabled);
+request.success({responseText:JSON.stringify({success:true,i_none_fix:0})});assert.equal(reloads,1);assert(!button.disabled);
+context.Ext.saveMainProjectNoneFix();request.failure();assert(!checkbox.disabled);assert(!button.disabled);
+context.user_right_edit=0;context.Ext.loadMainProjectNoneFix();request.success({responseText:JSON.stringify({success:true,can_update:true,i_none_fix:1})});assert(!checkbox.disabled);assert(!button.disabled);
+context.Ext.loadMainProjectNoneFix();request.success({responseText:JSON.stringify({success:true,can_update:false,i_none_fix:0})});assert(checkbox.disabled);assert(button.disabled);
+console.log('PASS: parent checkbox load/save, unchecked zero, retry after failure, eligibility independent of generic menu-edit flag');
