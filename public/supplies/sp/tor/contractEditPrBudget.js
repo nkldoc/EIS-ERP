@@ -141,11 +141,11 @@ Ext.showBudgetEditHistory = function (d) {
                 return;
             }
             var blocks = res.data.slice(0, 5).map(function (r) {
-                var before = "ประเภท PR: " + txt(r.old_type_name) + "<br/>แหล่งเงิน: " + txt(r.old_fund_name) + "<br/>การจอง: จองอยู่";
+                var before = "ประเภท PR: " + txt(r.old_type_name) + "<br/>แหล่งเงิน: " + txt(r.old_fund_name) + "<br/>การจอง: <span style=\"color:#1a7f37;font-weight:bold\">จองเงิน</span>";
                 var after;
                 if (r.i_status == 2) {
                     var typeLine = r.approved_i_type_bg ? txt(r.approved_type_name) : "ไม่เปลี่ยน (" + txt(r.old_type_name) + ")";
-                    var cancelLine = r.approved_cancel == 1 ? "<span style=\"color:#c00;font-weight:bold\">ยกเลิกแล้ว (คืนการจอง)</span>" : "คงการจองเดิม";
+                    var cancelLine = r.approved_cancel == 1 ? "<span style=\"color:#c00;font-weight:bold\">ยกเลิกการจอง</span>" : "<span style=\"color:#1a7f37;font-weight:bold\">จองเงิน</span>";
                     after = "ประเภท PR: " + typeLine + "<br/>แหล่งเงิน: " + txt(r.old_fund_name) + "<br/>การจอง: " + cancelLine;
                 } else if (r.i_status == 3) {
                     after = "<span style=\"color:#c00\">ไม่อนุมัติ - ไม่มีการเปลี่ยนแปลง</span>";

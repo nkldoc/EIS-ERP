@@ -191,11 +191,11 @@ Ext.onReady(function () {
         var d = rec.data;
         var esc = Ext.util.Format.htmlEncode;
         var pending = d.i_status == 1;
-        var before = "ประเภท PR: " + esc(fundText(d.old_type_name)) + "<br/>แหล่งเงิน: " + esc(fundText(d.old_fund_name)) + "<br/>การจอง: จองอยู่";
+        var before = "ประเภท PR: " + esc(fundText(d.old_type_name)) + "<br/>แหล่งเงิน: " + esc(fundText(d.old_fund_name)) + "<br/>การจอง: <span style=\"color:#1a7f37;font-weight:bold\">จองเงิน</span>";
         var after;
         if (d.i_status == 2) {
             var typeLine = d.approved_i_type_bg ? esc(fundText(d.approved_type_name)) : "ไม่เปลี่ยน (" + esc(fundText(d.old_type_name)) + ")";
-            var cancelLine = d.approved_cancel == 1 ? "<span style=\"color:#c00;font-weight:bold\">ยกเลิกแล้ว (คืนการจอง)</span>" : "คงการจองเดิม";
+            var cancelLine = d.approved_cancel == 1 ? "<span style=\"color:#c00;font-weight:bold\">ยกเลิกการจอง</span>" : "<span style=\"color:#1a7f37;font-weight:bold\">จองเงิน</span>";
             after = "ประเภท PR: " + typeLine + "<br/>แหล่งเงิน: " + esc(fundText(d.old_fund_name)) + "<br/>การจอง: " + cancelLine;
         } else if (d.i_status == 3) {
             after = "<span style=\"color:#c00\">ไม่อนุมัติ - ไม่มีการเปลี่ยนแปลง</span>";
