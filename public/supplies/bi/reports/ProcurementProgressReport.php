@@ -11,7 +11,7 @@ if (empty($_SESSION['user_id'])) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Dashboard ติดตามงานจัดซื้อจัดจ้าง</title>
-    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261127-1">
+    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261130-1">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -30,13 +30,13 @@ if (empty($_SESSION['user_id'])) {
         </div>
     </header>
     <nav class="dashboard-tabs" aria-label="เมนูรายงาน">
-        <button class="active" data-tab="overview">⌘ ภาพรวมจัดซื้อ (Overview)</button><button data-tab="kpi">◎ รายงาน KPI (รวมทุกประเภท)</button><button data-tab="calendar">▧ ปฏิทินเฝ้าระวัง KPI</button><button data-tab="personal">♧ รายงานส่วนบุคคล</button>
+        <button class="active" data-tab="overview">⌘ ภาพรวมจัดซื้อ (Overview)</button><button data-tab="monthly">▦ ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</button><button data-tab="contract">◴ ภาพรวมการบริหารสัญญาและการเบิกจ่าย</button><button data-tab="kpi">◎ รายงาน KPI (รวมทุกประเภท)</button><button data-tab="calendar">▧ ปฏิทินเฝ้าระวัง KPI</button><button data-tab="personal">♧ รายงานส่วนบุคคล</button>
     </nav>
     <section id="overviewSection">
         <div class="metric-grid">
-            <article class="metric-card"><div><span>จำนวนงานทั้งหมด</span><strong id="totalJobs">0</strong><small>รายการ</small></div><i class="blue">▧</i></article>
-            <article class="metric-card"><div><span>จำนวนงานที่เข้าเกณฑ์ KPI</span><strong id="kpiJobs">0</strong><small class="purple-text">เข้าเกณฑ์ประเมิน KPI</small></div><i class="purple">◎</i></article>
-            <article class="metric-card"><div><span>เบิกจ่าย/เสร็จสิ้นแล้ว</span><strong id="completedJobs">0</strong><small id="completedPercent" class="green-text">0% สำเร็จแล้ว</small></div><i class="green">◴</i></article>
+            <article class="metric-card"><div><span>PR ทั้งหมด — การมอบหมายเจ้าหน้าที่</span><strong id="totalJobs">0</strong><small>PR ที่อยู่ระหว่างการมอบหมายเจ้าหน้าที่: <b id="unassignedJobs">0</b> รายการ</small><small>PR ที่มอบหมายเจ้าหน้าที่แล้ว: <b id="assignedJobs">0</b> รายการ</small></div><i class="blue">▧</i></article>
+            <article class="metric-card"><div><span>PR ตามแผน</span><strong id="plannedJobs">0</strong><small class="purple-text">รายการที่ระบุสถานะตามแผน</small></div><i class="purple">◎</i></article>
+            <article class="metric-card"><div><span>PR กันเหลื่อมปี</span><strong id="overlapJobs">0</strong><small id="overlapPercent" class="green-text">0% ของ PR ทั้งหมด</small></div><i class="green">◴</i></article>
         </div>
         <article class="panel chart-panel" hidden aria-hidden="true">
             <div class="panel-heading"><h2>♧ ภาระงานแยกตามเจ้าหน้าที่</h2><div class="workload-controls"><div class="segmented" id="groupButtons"><button class="active" data-group="procurement_type">แยกตามประเภท</button><button data-group="method_name">แยกตามวิธีจัดหา</button><button data-group="fund_source">แยกตามแหล่งเงิน</button></div><select id="workloadMethodFilter" aria-label="กรองวิธีจัดหา"><option value="">รวมทุกวิธีจัดหา</option><option value="ebidding">E-Bidding</option><option value="selection">คัดเลือก</option><option value="specific_over">เฉพาะเจาะจง (&gt; 5 แสน)</option><option value="specific_under">เฉพาะเจาะจง (≤ 5 แสน)</option></select></div></div>
@@ -48,23 +48,17 @@ if (empty($_SESSION['user_id'])) {
             <div class="chart-holder dimension-chart-holder"><canvas id="dimensionChart"></canvas></div>
         </article>
         <article class="panel sankey-panel">
-            <div class="panel-heading sankey-heading"><div><h2><i></i> Sankey Flow: เส้นทางปริมาณงาน (ประเภทงาน ➔ วิธีจัดหา ➔ สถานะ)</h2><p class="muted">ความหนาของเส้นแสดงสัดส่วนงาน วางเมาส์บนเส้นหรือกล่องเพื่อดูรายละเอียด</p></div><div class="metric-toggle" id="sankeyMetric"><button class="active" data-metric="count" type="button">ตามจำนวนงาน (รายการ)</button><button data-metric="amount" type="button">ตามวงเงิน (บาท)</button></div></div>
+            <div class="panel-heading sankey-heading"><div><h2><i></i> Sankey Flow: เส้นทางปริมาณงาน (ประเภทงาน ➔ วิธีจัดหา ➔ สถานะ)</h2><p class="muted">ความหนาของเส้นแสดงสัดส่วนงาน วางเมาส์บนเส้นหรือกล่องเพื่อดูรายละเอียด</p></div><div class="sankey-controls"><label for="sankeyMethodFilter">วิธีจัดหา <select id="sankeyMethodFilter"><option value="">รวมทุกวิธีจัดหา</option><option value="ebidding">E-Bidding</option><option value="selection">คัดเลือก</option><option value="specific_over">เฉพาะเจาะจง (&gt; 5 แสน)</option><option value="specific_under">เฉพาะเจาะจง (≤ 5 แสน)</option><option value="other">วิธีอื่น ๆ</option></select></label><div class="metric-toggle" id="sankeyMetric"><button class="active" data-metric="count" type="button">ตามจำนวนงาน (รายการ)</button><button data-metric="amount" type="button">ตามวงเงิน (บาท)</button></div></div></div>
             <div class="sankey-stage-labels"><b>1. ประเภทงาน</b><b>2. วิธีจัดหา</b><b>3. สถานะ</b></div>
             <div id="sankeyChart" class="sankey-chart" aria-label="กราฟเส้นทางปริมาณงาน"></div>
         </article>
-        <div class="ratio-grid">
-            <article class="panel ratio-card"><div><b>▧ สัดส่วนการบริหารสัญญา (ภาพรวม)</b><strong id="contractPercent">0%</strong></div><div class="progress purple-bar"><span id="contractBar"></span></div><footer><span>บริหารสัญญา: <b id="contractJobs">0</b> รายการ</span><span>งานทั้งหมด: <b id="ratioTotal">0</b> รายการ</span></footer></article>
-            <article class="panel ratio-card"><div><b>◴ ความคืบหน้าการเบิกจ่าย (ภาพรวม)</b><strong class="green-text" id="paymentPercent">0%</strong></div><div class="progress green-bar"><span id="paymentBar"></span></div><footer><span>เบิกจ่ายสมบูรณ์: <b id="paidJobs">0</b> รายการ</span><span>รวมที่ต้องจัดการ: <b id="managedJobs">0</b> รายการ</span></footer></article>
-        </div>
     </section>
     <section id="issueSection" class="issue-grid overview-extra">
         <article class="issue-card normal"><div><b>◴ ปกติ</b><small>ดำเนินการตามแผน</small></div><strong id="issue0">0</strong></article>
         <article class="issue-card warning"><div><b>◎ มีปัญหาเล็กน้อย /<br>ดำเนินการต่อได้</b></div><strong id="issue1">0</strong></article>
         <article class="issue-card danger"><div><b>✕ มีปัญหา / ไม่สามารถ<br>ดำเนินการต่อได้</b></div><strong id="issue2">0</strong></article>
     </section>
-    <section id="pipelineSection" class="panel overview-extra">
-        <div class="panel-heading"><h2>ความคืบหน้าจาก งวด → รับของ → ตรวจรับ → เบิกจ่ายสมบูรณ์</h2><span class="muted">คำนวณจาก period_id / check_id / po_working_id และสถานะเบิกจ่ายจริง</span></div><div class="pipeline-grid" id="pipelineGrid"></div>
-    </section>
+
     <section class="status-grid overview-extra">
         <article class="panel"><div class="panel-heading"><h2>สัดส่วนสถานะงาน</h2><select id="statusOwnerFilter"><option value="">รวมทุกเจ้าหน้าที่</option></select></div><div class="donut-holder"><canvas id="statusChart"></canvas></div><p class="chart-note">สถานะคำนวณจากขั้นตอนล่าสุดของแต่ละ PR</p></article>
         <article class="panel status-table-panel">
@@ -105,8 +99,26 @@ if (empty($_SESSION['user_id'])) {
     </section>
     <section id="detailSection" class="panel overview-extra">
         <div class="panel-heading detail-heading"><div><h2>ตารางสรุปภาพรวมทั้งหมด</h2><p class="muted">แสดงสถานะล่าสุดและกระบวนการเบิกจ่ายของแต่ละ PR</p></div><div class="detail-actions"><button id="exportDetailsButton" class="primary-button" type="button">Export Excel ทั้งหมด</button><input id="keywordFilter" placeholder="ค้นหาเลข PR / โครงการ / เจ้าหน้าที่"></div></div>
-        <div class="table-scroll detail-table"><table><thead><tr><th>เลข PR</th><th>โครงการ/รายการ</th><th>เจ้าหน้าที่</th><th>แหล่งเงิน</th><th>ประเภท</th><th>สถานะล่าสุด</th><th>สถานะใบกันเหลื่อม</th><th>ระดับปัญหา</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="detailRows"></tbody></table></div>
+        <div class="table-scroll detail-table"><table><thead><tr><th>เลข PR</th><th>โครงการ/รายการ</th><th>เจ้าหน้าที่</th><th>แหล่งเงิน</th><th>ประเภท</th><th>ตามแผน/นอกแผน</th><th>กันเหลื่อมปี</th><th>สถานะล่าสุด PR</th><th>สถานะใบกันเหลื่อม</th><th>ระดับปัญหา</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="detailRows"></tbody></table></div>
         <div id="detailSummary" class="detail-summary" aria-live="polite"></div>
+    </section>
+    <section id="monthlyTab" class="tab-pane">
+        <div class="tab-title"><div><h2>สรุปข้อมูลรายปี — ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</h2><p>รวมทุกประเภทเอกสารตามปีงบประมาณที่บันทึกเหมือนหน้าภาพรวม · เดือนจากเลข PR หากไม่มีใช้วันที่เริ่มดำเนินการ รายการไม่มีเดือนแสดงแยกไว้</p></div><button id="refreshYearlySummary" class="primary-button" type="button">ดึงข้อมูลรายปีใหม่</button></div>
+        <article class="panel"><div class="panel-heading"><h2>เปรียบเทียบเดือนเดียวกันกับปีก่อน</h2><div class="header-actions"><label>ปีงบประมาณ<select id="compareFiscalYear"></select></label><label>เดือน<select id="compareFiscalMonth"></select></label></div></div><div id="yearlyComparison" aria-live="polite"></div><p class="muted">เดือนปัจจุบันเป็นยอดถึงวันที่เรียกรายงาน เทียบกับยอดทั้งเดือนของปีก่อน</p></article>
+        <article class="panel"><h2>ตารางข้อมูลรายปี (จำนวน PR)</h2><p class="muted">ตัวกรองของส่วนนี้แยกจากตัวกรองภาพรวมด้านบน · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlySummaryTable" class="table-scroll dimension-summary-table" aria-live="polite"></div></article>
+        <article class="panel"><div class="panel-heading"><h2 id="yearlyChartTitle">วงเงิน PR รายเดือน แยกตามแหล่งเงิน</h2><label>มุมมอง <select id="yearlyChartMetric"><option value="amount">วงเงินตามแหล่งเงิน (ปีที่เลือกด้านบน)</option><option value="count">จำนวน PR เปรียบเทียบทุกปี</option></select></label></div><p class="muted">วงเงินจาก PR ไม่ใช่ยอดเบิกจ่าย · ตัวเลขบนกราฟหน่วยล้านบาท · ตารางด้านล่างแสดงจำนวนเงินเต็มหน่วยบาท</p><div class="chart-holder"><canvas id="yearlySummaryChart"></canvas></div><div id="yearlyFundingTable" class="table-scroll dimension-summary-table"></div></article>
+    </section>
+    <section id="contractTab" class="tab-pane">
+        <div class="tab-title"><div><h2>ภาพรวมการบริหารสัญญาและการเบิกจ่าย</h2><p>สรุปสัญญา งวดงาน การรับของ ตรวจรับ และการเบิกจ่ายตามตัวกรองรายงาน</p></div></div>
+        <div class="ratio-grid">
+            <article class="panel ratio-card"><div><b>▧ สัดส่วนการบริหารสัญญา (ภาพรวม)</b><strong id="contractPercent">0%</strong></div><div class="progress purple-bar"><span id="contractBar"></span></div><footer><span>บริหารสัญญา: <b id="contractJobs">0</b> รายการ</span><span>งานทั้งหมด: <b id="ratioTotal">0</b> รายการ</span></footer></article>
+            <article class="panel ratio-card"><div><b>◴ ความคืบหน้าการเบิกจ่าย (ภาพรวม)</b><strong class="green-text" id="paymentPercent">0%</strong></div><div class="progress green-bar"><span id="paymentBar"></span></div><footer><span>เบิกจ่ายสมบูรณ์: <b id="paidJobs">0</b> รายการ</span><span>รวมที่ต้องจัดการ: <b id="managedJobs">0</b> รายการ</span></footer></article>
+        </div>
+    <section id="pipelineSection" class="panel">
+        <div class="panel-heading"><h2>ความคืบหน้าจาก งวด → รับของ → ตรวจรับ → เบิกจ่ายสมบูรณ์</h2><span class="muted">คำนวณจาก period_id / check_id / po_working_id และสถานะเบิกจ่ายจริง</span></div><div class="pipeline-grid" id="pipelineGrid"></div>
+    </section>
+        <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 2 สัญญาและงวดงาน แยกตามแหล่งเงิน</h2><p class="muted">เฉพาะสัญญาที่จัดทำงวด · คลิกจำนวนเพื่อดูรายละเอียดสัญญา</p></div><label>แสดงตาม <select id="contractFundMode"><option value="contract">สัญญา / วงเงินสัญญา</option><option value="installment">งวด / วงเงินงวด</option></select></label></div><div id="contractFundTable" class="table-scroll"></div></article>
+        <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 3 สัญญารายเดือน แยกตามประเภท</h2><p class="muted">ใช้เดือนจากวันที่สัญญา · คลิกแท่งกราฟหรือจำนวนในตารางเพื่อดูรายละเอียด</p></div><label>แสดง <select id="contractMonthMetric"><option value="count">จำนวนสัญญา</option><option value="amount">วงเงินสัญญา (บาท)</option></select></label></div><div class="chart-holder"><canvas id="contractMonthChart"></canvas></div><div id="contractMonthTable" class="table-scroll"></div></article>
     </section>
     <section id="kpiTab" class="tab-pane">
         <article class="panel kpi-chart-panel"><div class="panel-heading"><h2>◎ สัดส่วนสถานะ KPI (แบ่งตามประเภท 60, 75, 100 วัน)</h2></div><div class="kpi-donut-grid">
@@ -142,11 +154,18 @@ if (empty($_SESSION['user_id'])) {
         <section class="personal-work-section"><h2>☷ รายการงานทั้งหมดของ <span id="personalListOwner">-</span></h2><div id="personalTypeGroups" class="personal-accordions"></div></section>
     </section>
 </main>
+<dialog id="contractDetailsDialog" class="overlap-dialog" aria-labelledby="contractDetailsTitle">
+    <header><div><h2 id="contractDetailsTitle">รายละเอียดสัญญาที่จัดทำงวด</h2><p class="muted">นับสัญญาที่ใช้งานแบบไม่ซ้ำ · วงเงินเต็มตามสัญญา · ตามตัวกรองรายงานปัจจุบัน</p></div><button id="closeContractDetails" type="button">ปิด</button></header>
+    <div id="contractTypeSummary" class="table-scroll"></div>
+    <div class="panel-heading"><h3 id="contractListTitle">รายการสัญญาทั้งหมด</h3><div class="detail-actions"><button id="exportContractDetails" type="button" class="primary-button">Export Excel</button><button id="showAllContractDetails" type="button" class="overlap-count">แสดงทุกประเภท</button></div></div>
+    <div class="table-scroll overlap-dialog-table"><table><thead><tr><th>ประเภท</th><th>เลขสัญญา/ใบสั่ง</th><th>เลข PR</th><th>โครงการ/รายการ</th><th>แหล่งเงิน</th><th>วันที่สัญญา</th><th>จำนวนงวด</th><th>วงเงินงวด (บาท)</th><th>วงเงินสัญญา (บาท)</th></tr></thead><tbody id="contractDetailRows"></tbody></table></div>
+</dialog>
 <dialog id="overlapDialog" class="overlap-dialog" aria-labelledby="overlapDialogTitle">
     <header><div><h2 id="overlapDialogTitle">รายละเอียดใบกันเหลื่อม</h2><p id="overlapDialogCount" class="muted"></p></div><button id="closeOverlapDialog" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
     <p class="overlap-explanation">นับครั้งเดียวต่อ PR โดยจัดกลุ่มพบใบกันก่อนกลุ่มก่อหนี้ · “บันทึกใบกันเหลื่อมแล้ว” หมายถึงพบเลขใบกันในทะเบียนที่ใช้งาน ไม่ได้ยืนยันว่าอนุมัติหรือเบิกจ่ายแล้ว · PR และใบตรวจรับ/AP มี c_overlap ส่วน PO มีทั้ง c_overlap และ c_overlap2 · AP ที่ส่งเบิกตรวจ c_booking เพิ่มเติม · รายการที่มีคำเตือนยังต้องตรวจเลขและปีจากหลักฐาน</p>
     <div class="table-scroll overlap-dialog-table"><table><thead><tr><th>เลข PR / ดูรายละเอียด</th><th>โครงการ/รายการ</th><th>เลขสัญญา (PO)</th><th>เลขใบกันทั้งหมด</th><th>กลุ่มใบกัน</th><th>การก่อหนี้</th><th>ผลตรวจสอบ</th></tr></thead><tbody id="overlapDialogRows"></tbody></table></div>
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
-<script src="../js/ProcurementProgressDashboard.js?v=20261127-2"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261130-10"></script>
+<script src="../js/ProcurementYearlySummary.js?v=20261130-3"></script>
 </body></html>

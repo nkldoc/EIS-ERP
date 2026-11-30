@@ -228,12 +228,12 @@ if (isset($_GET['action']) && $_GET['action'] === 'data') {
                                                                                 <th>ก.ค.</th>
                                                                                 <th>ส.ค.</th>
                                                                                 <th>ก.ย.</th>
-                                                                                <th>รวม</th>
+                                                                                <th>ไม่ระบุเดือน</th><th>รวม</th>
                                                                         </tr>
                                                                 </thead>
                                                                 <tbody id="tableBody">
                                                                         <tr>
-                                                                                <td colspan="14" class="text-center py-4">กำลังโหลดข้อมูล...</td>
+                                                                                <td colspan="15" class="text-center py-4">กำลังโหลดข้อมูล...</td>
                                                                         </tr>
                                                                 </tbody>
                                                         </table>
@@ -259,7 +259,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'data') {
 
         </div>
 
-        <script type="text/javascript" src="../js/Yearly_PR_Performance_Summary.js?_dc<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="../js/Yearly_PR_Performance_Summary.js?v=20261130-2&_dc<?= __VPRODUCT_; ?>"></script>
         <script>
                 if (typeof loadAll === 'function') {
                         loadAll({

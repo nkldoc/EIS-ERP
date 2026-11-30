@@ -232,40 +232,18 @@
     if (!tableBody) return;
 
     if (!rows.length) {
-      tableBody.innerHTML = '<tr><td colspan="14" class="text-center">ไม่พบข้อมูล</td></tr>';
+      tableBody.innerHTML = '<tr><td colspan="15" class="text-center">ไม่พบข้อมูล</td></tr>';
       return;
     }
 
-    // Group by Year and sort data by month for correct decumulation
-    const byYearCumulative = {};
-    const years = new Set();
-
+    const byYearMonthly = {};
     rows.forEach((r) => {
-      const y = String(r.year_th);
-      const m = parseInt(r.month_no, 10);
-      if (!y || isNaN(m)) return;
-
-      years.add(y);
-      if (!byYearCumulative[y]) byYearCumulative[y] = new Array(13).fill(0);
-
-      byYearCumulative[y][m] = Number(r.cumulative_total ?? 0);
+      const year = Number(r.year_th), month = Number(r.month_no);
+      if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 12) return;
+      if (!byYearMonthly[year]) byYearMonthly[year] = new Array(14).fill(0);
+      byYearMonthly[year][month === 0 ? 13 : month] = Number(r.total_pr) || 0;
     });
-
-    const sortedYears = Array.from(years).sort().slice(-5);
-    const byYearMonthly = {}; // Calculate Discrete Monthly Data
-
-    sortedYears.forEach((year) => {
-      byYearMonthly[year] = new Array(13).fill(0);
-      for (let m = 1; m <= 12; m++) {
-        const curCum = byYearCumulative[year][m];
-        const prevCum = byYearCumulative[year][m - 1] || 0;
-        if (curCum > 0) {
-          byYearMonthly[year][m] = curCum - prevCum;
-        } else {
-          byYearMonthly[year][m] = 0;
-        }
-      }
-    });
+    const sortedYears = Object.keys(byYearMonthly).sort().slice(-5);
 
     let html = "";
     sortedYears.forEach((year, index) => {
@@ -275,7 +253,7 @@
       let rowHtml = `<tr><td class="font-weight-bold" style="vertical-align: middle;">${year}</td>`;
       let totalYear = 0;
 
-      for (let m = 1; m <= 12; m++) {
+      for (let m = 1; m <= 13; m++) {
         const val = byYearMonthly[year][m];
         totalYear += val;
         let cellContent = val > 0 ? val.toLocaleString() : "-";

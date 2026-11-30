@@ -13,45 +13,23 @@ $con = null;
 function List_QueryParam()
 {
 	global $db, $date, $root, $data, $con, $arr_status;
-	// นับสดจาก NMU_ERP..sp_Tor ด้วยเงื่อนไข "เดียวกัน" กับหน้า drill-down (List_DetailBgV6, Performance_Summary=1)
-	//   - c_code LIKE 'PR%'  + i_enabled = 1 + i_type_bg = 1
-	//   - แยกปี/เดือน จากเลขในรหัสเอกสาร (c_code) ตำแหน่งที่ 3-6 = ปี พ.ศ. , 7-8 = เดือนปฏิทิน
-	// total_pr        = จำนวน PR รายเดือน (ตรงกับที่กดเข้าไปดูใน detail)
-	// cumulative_total = ยอดสะสมภายในปีงบ (running total)
+	// Same active-document population and stored fiscal year as the overview.
 	$sqlMain = "SET NOCOUNT ON;
-					;WITH pr AS (
-						SELECT
-							TRY_CONVERT(INT, SUBSTRING(c_code, 3, 4)) AS doc_year,
-							TRY_CONVERT(INT, SUBSTRING(c_code, 7, 2)) AS doc_month
-						FROM NMU_ERP..sp_Tor
-						WHERE c_code LIKE 'PR%'
-						  AND i_enabled = 1
-						  AND i_type_bg = 1
-					),
-					monthly AS (
-						SELECT
-							CASE WHEN doc_month >= 10 THEN doc_year + 1 ELSE doc_year END AS year_th,
-							CASE WHEN doc_month >= 10 THEN doc_month - 9 ELSE doc_month + 3 END AS month_no,
-							COUNT(*) AS total_pr
-						FROM pr
-						WHERE doc_year IS NOT NULL
-						  AND doc_month BETWEEN 1 AND 12
-						GROUP BY
-							CASE WHEN doc_month >= 10 THEN doc_year + 1 ELSE doc_year END,
-							CASE WHEN doc_month >= 10 THEN doc_month - 9 ELSE doc_month + 3 END
-					)
-					SELECT
-						year_th,
-						month_no,
-						total_pr,
-						SUM(total_pr) OVER (
-							PARTITION BY year_th
-							ORDER BY month_no
-							ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-						) AS cumulative_total
-					FROM monthly
-					WHERE year_th >= 2566
-					ORDER BY year_th, month_no;";
+        ;WITH pr AS (
+            SELECT CASE WHEN TRY_CONVERT(INT,i_yyyy)<2500 THEN TRY_CONVERT(INT,i_yyyy)+543 ELSE TRY_CONVERT(INT,i_yyyy) END AS year_th,
+                CASE WHEN c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) BETWEEN 1 AND 12
+                    THEN TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) ELSE MONTH(d_tor_date) END AS doc_month
+            FROM NMU_ERP.dbo.sp_Tor WHERE i_enabled=1
+        ), monthly AS (
+            SELECT year_th, CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END AS month_no,
+                COUNT(*) AS total_pr
+            FROM pr WHERE year_th>=2566
+            GROUP BY year_th, CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END
+        )
+        SELECT year_th,month_no,total_pr,
+            SUM(total_pr) OVER(PARTITION BY year_th ORDER BY CASE WHEN month_no=0 THEN 13 ELSE month_no END ROWS UNBOUNDED PRECEDING) AS cumulative_total
+        FROM monthly ORDER BY year_th,CASE WHEN month_no=0 THEN 13 ELSE month_no END";
+	$i = 0;
 	$stmt = $db->QueryParam($sqlMain, array());
 
 	if ($stmt) {
@@ -68,13 +46,35 @@ function List_QueryParam()
 			${$root}[] = $rowsBudget;
 		}
 	}
-	// print_r($root);
+	// Funding amounts use exactly the same active documents and fiscal/month rules.
+	$fundSql = "WITH pr AS (
+        SELECT CASE WHEN TRY_CONVERT(INT,s.i_yyyy)<2500 THEN TRY_CONVERT(INT,s.i_yyyy)+543 ELSE TRY_CONVERT(INT,s.i_yyyy) END AS year_th,
+            CASE WHEN s.c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2)) ELSE MONTH(s.d_tor_date) END AS doc_month,
+            ISNULL(s.f_total_amt,0) AS amount,
+            ISNULL((SELECT TOP 1 bt.c_name FROM NMU_DATACENTER.dbo.dc_expense_budget_type bt WHERE bt.dc_expense_budget_type_id=s.dc_expense_budget_type_id),N'ไม่ระบุแหล่งเงิน') AS fund_source
+        FROM NMU_ERP.dbo.sp_Tor s WHERE s.i_enabled=1
+    ) SELECT year_th, CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END AS month_no,
+        fund_source,SUM(amount) AS amount
+    FROM pr WHERE year_th>=2566
+    GROUP BY year_th,CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END,fund_source";
+	$fundStmt = $db->QueryParam($fundSql, array());
+	$funds = array();
+	if (!$fundStmt) {
+		http_response_code(500);
+		echo json_encode(array('success'=>false,'message'=>'Cannot load funding amounts'));
+		return;
+	}
+	while ($fundRow = $db->Fetch($fundStmt)) {
+		$fundRow['amount'] = floatval($fundRow['amount']);
+		$funds[] = $fundRow;
+	}
 	// exit;
 	echo json_encode(array(
 		"debug"                 => true,
 		$root					=> ${$root},
 
 		"totalCount"            => $i,
+		"funds"                 => $funds,
 	));
 }
 $fn = $_GET['fn'] ?? '';

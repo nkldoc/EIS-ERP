@@ -38,6 +38,7 @@ if ($keyword !== "") {
 
 $sql = "SELECT
             s.tor_id, s.c_code AS pr_code, s.c_name, s.i_yyyy, s.i_type_bg,
+            ISNULL(s.sp_emp_id, 0) AS assigned_owner_id, ISNULL(s.plan_status, 0) AS plan_status,
             s.c_overlap AS pr_overlap_code, s.i_overlap AS pr_overlap_flag, s.i_yyyy_overlap AS pr_overlap_year,
             CONVERT(VARCHAR, s.d_tor_date, 120) AS procurement_start_date,
             CONVERT(VARCHAR, s.d_egp_date, 120) AS announcement_date,
@@ -58,6 +59,7 @@ $sql = "SELECT
             ISNULL((SELECT TOP 1 bt.c_name FROM NMU_DATACENTER.dbo.dc_expense_budget_type bt WHERE bt.dc_expense_budget_type_id = s.dc_expense_budget_type_id), N'ไม่ระบุแหล่งเงิน') AS fund_source,
             ISNULL((SELECT TOP 1 cost.c_name FROM NMU_DATACENTER.dbo.dc_cost cost WHERE cost.dc_cost_id = COALESCE(NULLIF(s.dc_cost2_id, 0), s.dc_cost_id)), N'ไม่ระบุหน่วยงาน') AS department_name,
             ISNULL(flow.period_total, 0) AS period_total,
+            ISNULL(flow.period_contract_total, 0) AS period_contract_total,
             ISNULL(flow.period_amount, 0) AS period_amount,
             ISNULL(flow.arrival_total, 0) AS arrival_total,
             ISNULL(flow.arrival_amount, 0) AS arrival_amount,
@@ -93,6 +95,7 @@ $sql = "SELECT
         LEFT JOIN NMU_EIS.dbo.po_working_hdr pay ON pay.po_working_hdr_id = chk.po_working_hdr_id
         OUTER APPLY (
             SELECT COUNT(*) AS period_total,
+                   COUNT(DISTINCT x.sp_tor_contract_id) AS period_contract_total,
                    SUM(x.period_amount) AS period_amount,
                    SUM(x.has_arrival) AS arrival_total,
                    SUM(CASE WHEN x.has_arrival = 1 THEN x.period_amount ELSE 0 END) AS arrival_amount,
@@ -103,7 +106,7 @@ $sql = "SELECT
                    SUM(CASE WHEN x.has_paid = 1 THEN x.period_amount ELSE 0 END) AS paid_amount,
                    CONVERT(VARCHAR, MAX(x.paid_date), 120) AS paid_date
             FROM (
-                SELECT p.sp_tor_hdr_period_id,
+                SELECT p.sp_tor_hdr_period_id, fc.sp_tor_contract_id,
                        ISNULL((SELECT SUM(ISNULL(pd.f_net_total_price, 0))
                                FROM dbo.sp_tor_dtl_period pd
                                WHERE pd.sp_tor_hdr_period_id = p.sp_tor_hdr_period_id), 0) AS period_amount,
@@ -131,10 +134,41 @@ if ($stmt) {
         foreach (array('period_amount', 'arrival_amount', 'inspection_amount', 'paid_amount') as $amountField) {
             $row[$amountField] = floatval($row[$amountField]);
         }
-        foreach (array('importance_level', 'period_total', 'arrival_total', 'inspection_total', 'billing_total', 'paid_total', 'is_completed') as $numericField) {
+        foreach (array('importance_level', 'period_total', 'period_contract_total', 'arrival_total', 'inspection_total', 'billing_total', 'paid_total', 'is_completed') as $numericField) {
             $row[$numericField] = intval($row[$numericField]);
         }
         $rows[] = $row;
+    }
+}
+// Fetch each active contract with installments once, rather than counting its installments.
+$rowIndexes = array();
+foreach ($rows as $index => $row) {
+    $rowIndexes[intval($row['tor_id'])] = $index;
+    $rows[$index]['period_contracts'] = array();
+}
+foreach (array_chunk(array_keys($rowIndexes), 400) as $ids) {
+    $contractSql = "SELECT c.sp_tor_contract_id, c.sp_tor_id, c.c_code, c.f_total_amt,
+        CONVERT(VARCHAR,c.d_doc_date,120) AS contract_date,
+        s.i_type_contract,s.i_purchase,s.i_type_bg,
+        (SELECT COUNT(*) FROM dbo.sp_tor_hdr_period p WHERE p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_count,
+        (SELECT SUM(ISNULL(pd.f_net_total_price,0)) FROM dbo.sp_tor_hdr_period p
+         INNER JOIN dbo.sp_tor_dtl_period pd ON pd.sp_tor_hdr_period_id=p.sp_tor_hdr_period_id
+         WHERE p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_amount
+        FROM dbo.sp_tor_contract c INNER JOIN dbo.sp_tor s ON s.tor_id=c.sp_tor_id
+        WHERE c.i_enabled=1 AND c.sp_tor_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
+        AND EXISTS (SELECT 1 FROM dbo.sp_tor_hdr_period p WHERE p.sp_tor_contract_id=c.sp_tor_contract_id)
+        ORDER BY c.sp_tor_contract_id";
+    $contractStmt = $db->QueryParam($contractSql, $ids);
+    if (!$contractStmt) {
+        http_response_code(500);
+        echo json_encode(array('success'=>false,'msg'=>'Cannot load contract details'));
+        exit;
+    }
+    while ($contractRow = $db->Fetch($contractStmt)) {
+        $contractRow['f_total_amt'] = floatval($contractRow['f_total_amt']);
+        $contractRow['installment_count'] = intval($contractRow['installment_count']);
+        $contractRow['installment_amount'] = floatval($contractRow['installment_amount']);
+        $rows[$rowIndexes[intval($contractRow['sp_tor_id'])]]['period_contracts'][] = $contractRow;
     }
 }
 require_once __DIR__ . '/ProcurementOverlap.php';

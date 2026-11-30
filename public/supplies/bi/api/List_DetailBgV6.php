@@ -45,13 +45,15 @@ function List_QueryParam()
 	// if (@$_REQUEST["year_en"] > 0) {
 	// 	$where    .= " AND a.i_year LIKE '%" . $_REQUEST["year_en"] . "%' ";
 	// }
+	$typeCondition = " AND a.i_type_bg = 1 ";
 	if (@$_REQUEST["Performance_Summary"] == 1) {
-		// เงื่อนไขเดียวกับกราฟสรุป (List_Rep_Yearly_PR_Performance_Summary): PR เท่านั้น + แยกปี/เดือนจากรหัสเอกสาร
-		$psYear  = (int) $_REQUEST['year'];
-		$psMonth = (int) $_REQUEST['month'];
-		$where  .= " AND b.c_code LIKE 'PR%'"
-				. " AND TRY_CONVERT(INT, SUBSTRING(b.c_code, 3, 4)) = " . $psYear
-				. " AND TRY_CONVERT(INT, SUBSTRING(b.c_code, 7, 2)) = " . $psMonth;
+        $psYear = (int)($_REQUEST['yearEn'] ?? 0);
+        if (!$psYear) { $psYear = (int)($_REQUEST['year'] ?? 0) - 543 + ((int)($_REQUEST['month'] ?? 0)>=10 ? 1 : 0); }
+        $psMonth = (int)($_REQUEST['month'] ?? 0);
+        $monthExpression = "CASE WHEN b.c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2)) ELSE MONTH(b.d_tor_date) END";
+        $where .= " AND TRY_CONVERT(INT,b.i_yyyy) = " . $psYear;
+        $where .= $psMonth === 0 ? " AND (" . $monthExpression . ") IS NULL" : " AND (" . $monthExpression . ") = " . $psMonth;
+        $typeCondition = "";
 	}
 	$sqlMain = "SET NOCOUNT ON 
 						select 
@@ -76,7 +78,7 @@ function List_QueryParam()
 						inner join NMU_ERP..sp_Tor b on a.tor_id = b.tor_id 
 						where 1 = 1 
 						AND a.i_enabled = 1
-						AND a.i_type_bg = 1
+						{$typeCondition}
 						{$where}   
 						
 ";

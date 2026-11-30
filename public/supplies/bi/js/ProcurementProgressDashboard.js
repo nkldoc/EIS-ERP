@@ -55,7 +55,13 @@
   function renderMetrics() {
     var total = filteredRows.length, completed = filteredRows.filter(function (r) { return Number(r.is_completed) === 1; }).length;
     var contract = filteredRows.filter(function (r) { return Number(r.period_total) > 0; }).length;
-    el("totalJobs").textContent = number(total); el("kpiJobs").textContent = number(total); el("completedJobs").textContent = number(completed); el("completedPercent").textContent = percent(completed,total) + "% สำเร็จแล้ว";
+    var assigned = filteredRows.filter(function (r) { return Number(r.assigned_owner_id) > 0; }).length;
+    var planned = filteredRows.filter(function (r) { return Number(r.plan_status) === 1; }).length;
+    var overlap = filteredRows.filter(function (r) { return !!r.overlap_status && r.overlap_status !== "ไม่เข้าข่ายกันเหลื่อม"; }).length;
+    el("totalJobs").textContent = number(total);
+    el("unassignedJobs").textContent = number(total - assigned); el("assignedJobs").textContent = number(assigned);
+    el("plannedJobs").textContent = number(planned); el("overlapJobs").textContent = number(overlap);
+    el("overlapPercent").textContent = percent(overlap,total) + "% ของ PR ทั้งหมด";
     el("contractJobs").textContent = number(contract); el("ratioTotal").textContent = number(total); el("contractPercent").textContent = percent(contract,total) + "%"; el("contractBar").style.width = percent(contract,total) + "%";
     el("paidJobs").textContent = number(completed); el("managedJobs").textContent = number(contract); el("paymentPercent").textContent = percent(completed,contract) + "%"; el("paymentBar").style.width = percent(completed,contract) + "%";
     [0,1,2].forEach(function (level) { el("issue" + level).textContent = number(filteredRows.filter(function (r) { return Number(r.importance_level) === level; }).length); });
@@ -69,6 +75,53 @@
     if(workloadChart)workloadChart.destroy();
     workloadChart=new Chart(el("workloadChart"),{type:"bar",data:{labels:labels,datasets:datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{precision:0},grid:{color:"#e8edf3"}}}}});
   }
+  var dimensionTotalsPlugin = {
+    id: "dimensionTotals",
+    afterDatasetsDraw: function(chart) {
+      var ctx = chart.ctx;
+      ctx.save();
+      ctx.font = "bold 12px Tahoma, Arial, sans-serif";
+      ctx.fillStyle = "#24344d";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      chart.data.labels.forEach(function(label, index) {
+        var total = 0, x = null, top = Infinity, entries = [];
+        chart.data.datasets.forEach(function(dataset, datasetIndex) {
+          if (!chart.isDatasetVisible(datasetIndex)) return;
+          var value = Number(dataset.data[index]) || 0;
+          var bar = chart.getDatasetMeta(datasetIndex).data[index];
+          total += value;
+          if (value > 0) entries.push({label:dataset.label, value:value, color:dataset.backgroundColor});
+          if (bar && value > 0) { x = bar.x; top = Math.min(top, bar.y); }
+        });
+        if (x === null || total <= 0) return;
+        function format(value) { return workloadMetric === "amount" ? value.toLocaleString("th-TH", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " ลบ." : number(value) + " งาน"; }
+        var slot = chart.chartArea.width / chart.data.labels.length;
+        var width = Math.min(225, Math.max(80, slot - 8)), height = (entries.length + 2) * 19 + 18;
+        var left = Math.max(0, Math.min(chart.width - width, x - width / 2));
+        var y = Math.max(2, top - height - 8);
+        ctx.fillStyle = "#17243a";
+        ctx.beginPath(); ctx.roundRect(left, y, width, height, 9); ctx.fill();
+        function text(value, textX, textY) {
+          var available = left + width - 9 - textX, shortened = String(value);
+          while (shortened.length && ctx.measureText(shortened).width > available) shortened = shortened.slice(0, -1);
+          if (shortened !== String(value)) shortened = shortened.slice(0, -1) + "…";
+          ctx.fillText(shortened, textX, textY);
+        }
+        ctx.fillStyle = "#fff";
+        text(label, left + 10, y + 17);
+        entries.forEach(function(entry, entryIndex) {
+          var rowY = y + 36 + entryIndex * 19;
+          ctx.fillStyle = entry.color; ctx.fillRect(left + 10, rowY - 5, 10, 10);
+          ctx.strokeStyle = "#fff"; ctx.strokeRect(left + 10, rowY - 5, 10, 10);
+          ctx.fillStyle = "#fff";
+          text(entry.label + ": " + format(entry.value), left + 25, rowY);
+        });
+        text("รวม: " + format(total), left + 10, y + height - 14);
+      });
+      ctx.restore();
+    }
+  };
   function renderDimensionChart() {
     var canvas=el("dimensionChart"),oldError=document.querySelector(".dimension-error");if(oldError)oldError.remove();canvas.style.display="block";
     var axis=el("workloadAxis").value,colorField=el("workloadColor").value,axisTotals={},series={};
@@ -79,7 +132,7 @@
     if(axis==="status")labels.sort(function(a,b){var ai=statusOrder.indexOf(a),bi=statusOrder.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi);});else labels.sort(function(a,b){return axisTotals[b]-axisTotals[a];});if(axis==="owner_name")labels=labels.slice(0,30);
     var keys=Object.keys(series).sort(),datasets=keys.map(function(key,index){return {label:key,data:labels.map(function(label){return series[key][label]||0;}),backgroundColor:colors[index%colors.length],borderWidth:0,borderRadius:3};});
     if(dimensionChart)dimensionChart.destroy();
-    dimensionChart=new Chart(el("dimensionChart"),{type:"bar",data:{labels:labels,datasets:datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"bottom",labels:{usePointStyle:true,padding:18}},tooltip:{backgroundColor:"#17243a",padding:13,cornerRadius:10,callbacks:{label:function(c){var value=workloadMetric==="amount"?Number(c.raw).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})+" ล้านบาท":number(c.raw)+" งาน";return c.dataset.label+": "+value;},footer:function(items){var total=items.reduce(function(sum,item){return sum+Number(item.raw||0);},0);return "รวม: "+(workloadMetric==="amount"?total.toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})+" ล้านบาท":number(total)+" งาน");}}}},scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:25,minRotation:0}},y:{stacked:true,beginAtZero:true,ticks:{precision:workloadMetric==="amount"?2:0,callback:function(value){return workloadMetric==="amount"?number(value)+" ลบ.":number(value);}},grid:{color:"#e8edf3"}}}}});
+    dimensionChart=new Chart(el("dimensionChart"),{type:"bar",plugins:[dimensionTotalsPlugin],data:{labels:labels,datasets:datasets},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:(keys.length+2)*19+30}},interaction:{mode:"index",intersect:false},plugins:{legend:{position:"bottom",labels:{usePointStyle:true,padding:18}},tooltip:{backgroundColor:"#17243a",padding:13,cornerRadius:10,callbacks:{label:function(c){var value=workloadMetric==="amount"?Number(c.raw).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})+" ล้านบาท":number(c.raw)+" งาน";return c.dataset.label+": "+value;},footer:function(items){var total=items.reduce(function(sum,item){return sum+Number(item.raw||0);},0);return "รวม: "+(workloadMetric==="amount"?total.toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})+" ล้านบาท":number(total)+" งาน");}}}},scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:25,minRotation:0}},y:{stacked:true,beginAtZero:true,grace:"10%",ticks:{precision:workloadMetric==="amount"?2:0,callback:function(value){return workloadMetric==="amount"?number(value)+" ลบ.":number(value);}},grid:{color:"#e8edf3"}}}}});
   }
   function renderDimensionTable(){
     var field=el("dimensionTableColumns").value,labels={procurement_type:"ประเภทงาน",method_name:"วิธีจัดหา",fund_source:"แหล่งเงิน",owner_name:"เจ้าหน้าที่"},matrix={},columnTotals={},rowTotals={};
@@ -101,7 +154,8 @@
     var nodeMap={},linkMap={},palette=["#5046e5","#14a6dc","#12b886","#f59e0b","#e64398","#ef4444","#64748b","#7c3aed"];
     function node(id,label,layer){if(!nodeMap[id])nodeMap[id]={id:id,label:label,layer:layer};return nodeMap[id];}
     function link(source,target,value){var key=source+">"+target;linkMap[key]=linkMap[key]||{source:source,target:target,value:0};linkMap[key].value+=value;}
-    filteredRows.forEach(function(row){var value=sankeyMetric==="amount"?Number(row.pr_amount||0):1;if(value<=0)return;var type=flowTypeLabel(row),method=procurementMethodLabel(row),status=flowStatusLabel(row),typeId="t|"+type,methodId="m|"+method,statusId="s|"+status;node(typeId,type,0);node(methodId,method,1);node(statusId,status,2);link(typeId,methodId,value);link(methodId,statusId,value);});
+    var selectedMethod=el("sankeyMethodFilter").value;
+    filteredRows.forEach(function(row){if(selectedMethod&&procurementMethodGroup(row)!==selectedMethod)return;var value=sankeyMetric==="amount"?Number(row.pr_amount||0):1;if(value<=0)return;var type=flowTypeLabel(row),method=procurementMethodLabel(row),status=flowStatusLabel(row),typeId="t|"+type,methodId="m|"+method,statusId="s|"+status;node(typeId,type,0);node(methodId,method,1);node(statusId,status,2);link(typeId,methodId,value);link(methodId,statusId,value);});
     var nodes=Object.keys(nodeMap).map(function(k){return nodeMap[k];}),links=Object.keys(linkMap).map(function(k){return linkMap[k];});if(!links.length){holder.innerHTML='<div class="empty-state">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</div>';return;}
     var width=Math.max(760,holder.clientWidth||1200),maxLayer=Math.max.apply(null,[0,1,2].map(function(layer){return nodes.filter(function(n){return n.layer===layer;}).length;})),height=Math.min(760,Math.max(470,maxLayer*46+70));
     var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์","อื่น/ปัญหา","ยกเลิก"];
@@ -121,7 +175,98 @@
     function fundHtml(field){var funds=fundBreakdown(field);return '<div class="pipeline-funds">'+(funds.length?funds.map(function(fund){return '<div><span title="'+esc(fund.name)+'">'+esc(fund.name)+'</span><b>'+money(fund.amount)+'</b></div>';}).join(''):'<div class="pipeline-fund-empty">ยังไม่มียอดเงินตามแหล่งเงิน</div>')+'</div>';}
     var total=filteredRows.length, steps=[["1. จัดทำงวด",filteredRows.filter(function(r){return Number(r.period_total)>0;}).length,sum("period_amount"),"period_amount","มี period_id"],["2. รับของ",filteredRows.filter(function(r){return Number(r.arrival_total)>0;}).length,sum("arrival_amount"),"arrival_amount","มีวันที่/เลขรับของ"],["3. ตรวจรับ",filteredRows.filter(function(r){return Number(r.inspection_total)>0;}).length,sum("inspection_amount"),"inspection_amount","มี check_id และข้อมูลตรวจรับ"],["4. เบิกจ่ายสมบูรณ์",filteredRows.filter(function(r){return Number(r.is_completed)>0;}).length,sum("paid_amount"),"paid_amount","ทุกงวดมี po_working และสถานะ ≥ 11"]];
     var pipelineStatuses=["บริหารสัญญา/งวด","รับของ","ตรวจรับ","เบิกจ่ายสมบูรณ์"];
-    el("pipelineGrid").innerHTML=steps.map(function(s,i){var p=percent(s[1],total);return '<article class="pipeline-step"'+statusTitle(pipelineStatuses[i])+'><header><b>'+s[0]+'</b><strong>'+number(s[1])+'</strong></header><div class="pipeline-amount"><span>ยอดเงินรวม</span><b>'+money(s[2])+'</b></div>'+fundHtml(s[3])+'<div class="progress green-bar"><span style="width:'+p+'%"></span></div><small>'+p+'% · '+s[4]+'</small></article>';}).join("");
+    el("pipelineGrid").innerHTML=steps.map(function(s,i){var p=percent(s[1],total);return '<article class="pipeline-step"'+statusTitle(pipelineStatuses[i])+'><header><b>'+s[0]+'</b><strong>'+number(s[1])+'</strong></header>'+(i===0?'<p class="pipeline-contract-count">จำนวนสัญญา: <button type="button" class="overlap-count" id="contractDetailsButton">'+number(sum("period_contract_total"))+'</button> สัญญา</p>':'')+'<div class="pipeline-amount"><span>ยอดเงินรวม</span><b>'+money(s[2])+'</b></div>'+fundHtml(s[3])+'<div class="progress green-bar"><span style="width:'+p+'%"></span></div><small>'+p+'% · '+s[4]+'</small></article>';}).join("");
+  }
+  var contractDetailScope = {}, contractMonthChart, selectedContractItems = [];
+  var contractTypes = ["สัญญาซื้อ","สัญญาจ้าง","ใบสั่งซื้อ","ใบสั่งจ้าง","จะซื้อจะขาย","สัญญาโครงการต่อเนื่อง","อื่น ๆ / ไม่ระบุ"];
+  function contractMonthKey(item) {
+    var date=String(item.contract.contract_date||"");
+    return /^\d{4}-\d{2}-\d{2}/.test(date)?date.slice(0,7):"ไม่ระบุเดือน";
+  }
+  function contractMonthLabel(key) {
+    if(!/^\d{4}-\d{2}$/.test(key))return key;
+    return key.slice(5,7)+"/"+(Number(key.slice(0,4))+543);
+  }
+  function openContractDetails(scope,type) {
+    contractDetailScope=scope||{};renderContractDetails(type);
+    if(!el("contractDetailsDialog").open)el("contractDetailsDialog").showModal();
+  }
+  function renderContractReports() {
+    var items=contractDetailItems(),funds=Object.create(null),periods=Object.create(null),mode=el("contractFundMode").value;
+    items.forEach(function(item){
+      var fund=item.row.fund_source||"ไม่ระบุแหล่งเงิน",month=contractMonthKey(item);
+      if(!funds[fund])funds[fund]={count:0,amount:0,installments:0,installmentAmount:0};
+      var f=funds[fund];f.count++;f.amount+=Number(item.contract.f_total_amt)||0;f.installments+=Number(item.contract.installment_count)||0;f.installmentAmount+=Number(item.contract.installment_amount)||0;
+      if(!periods[month])periods[month]={};
+      if(!periods[month][item.type])periods[month][item.type]={count:0,amount:0};
+      periods[month][item.type].count++;periods[month][item.type].amount+=Number(item.contract.f_total_amt)||0;
+    });
+    var installment=mode==="installment",countTotal=0,amountTotal=0;
+    var html='<table><thead><tr><th>แหล่งเงิน</th><th>'+(installment?'จำนวนงวด':'จำนวนสัญญา')+'</th><th>'+(installment?'วงเงินงวด':'วงเงินสัญญา')+'</th></tr></thead><tbody>';
+    Object.keys(funds).sort().forEach(function(fund){var f=funds[fund],count=installment?f.installments:f.count,value=installment?f.installmentAmount:f.amount;countTotal+=count;amountTotal+=value;html+='<tr><td>'+esc(fund)+'</td><td><button type="button" class="overlap-count" data-contract-fund="'+esc(fund)+'">'+number(count)+'</button></td><td>'+money(value)+'</td></tr>';});
+    el("contractFundTable").innerHTML=html+'<tr><th>รวมทั้งหมด</th><th>'+number(countTotal)+'</th><th>'+money(amountTotal)+'</th></tr></tbody></table>';
+    var months=Object.keys(periods).sort(),metric=el("contractMonthMetric").value;
+    var types=contractTypes.filter(function(type){return items.some(function(item){return item.type===type;});});
+    var datasets=types.map(function(type,index){return {label:type,data:months.map(function(month){var value=periods[month][type];return value?value[metric]:0;}),backgroundColor:colors[index%colors.length]};});
+    if(contractMonthChart)contractMonthChart.destroy();
+    contractMonthChart=new Chart(el("contractMonthChart"),{
+      type:"bar",data:{labels:months.map(contractMonthLabel),datasets:datasets},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:function(c){return c.dataset.label+": "+(metric==="amount"?money(c.raw):number(c.raw)+" สัญญา");}}}},scales:{y:{beginAtZero:true,ticks:{precision:metric==="count"?0:2}}},onClick:function(event,elements){if(!elements.length)return;var hit=elements[0];openContractDetails({month:months[hit.index]},types[hit.datasetIndex]);}}
+    });
+    html='<table><thead><tr><th>เดือน/ปี</th>'+types.map(function(type){return '<th>'+esc(type)+'<br>จำนวน / วงเงิน</th>';}).join('')+'<th>รวม</th></tr></thead><tbody>';
+    months.forEach(function(month){var total=0,amount=0;html+='<tr><th>'+esc(contractMonthLabel(month))+'</th>'+types.map(function(type){var v=periods[month][type]||{count:0,amount:0};total+=v.count;amount+=v.amount;return '<td><button type="button" class="overlap-count" data-contract-month="'+esc(month)+'" data-month-type="'+contractTypes.indexOf(type)+'"'+(v.count?'':' disabled')+'>'+number(v.count)+'</button><br>'+money(v.amount)+'</td>';}).join('')+'<td><b>'+number(total)+' สัญญา</b><br>'+money(amount)+'</td></tr>';});
+    el("contractMonthTable").innerHTML=html+(months.length?'':'<tr><td colspan="8" class="empty-state">ไม่พบสัญญาตามเงื่อนไข</td></tr>')+'</tbody></table>';
+  }
+  function contractType(contract) {
+    if ([2,3,8].indexOf(Number(contract.i_type_bg)) >= 0) return contractTypes[5];
+    var type=Number(contract.i_type_contract), purchase=Number(contract.i_purchase);
+    if(type===3)return contractTypes[4];
+    if(type===1&&purchase===1)return contractTypes[0];
+    if(type===1&&purchase===2)return contractTypes[1];
+    if(type===2&&purchase===1)return contractTypes[2];
+    if(type===2&&purchase===2)return contractTypes[3];
+    return contractTypes[6];
+  }
+  function contractDetailItems() {
+    var seen={},items=[];
+    filteredRows.forEach(function(row){(row.period_contracts||[]).forEach(function(contract){
+      var id=String(contract.sp_tor_contract_id);if(seen[id])return;seen[id]=true;
+      items.push({contract:contract,row:row,type:contractType(contract)});
+    });});return items;
+  }
+  function renderContractDetails(selectedType) {
+    var items=contractDetailItems().filter(function(item){return (!contractDetailScope.fund||item.row.fund_source===contractDetailScope.fund)&&(!contractDetailScope.month||contractMonthKey(item)===contractDetailScope.month);}), total=0;
+    el("contractDetailsTitle").textContent="รายละเอียดสัญญาที่จัดทำงวด"+(contractDetailScope.fund?" · "+contractDetailScope.fund:"")+(contractDetailScope.month?" · "+contractMonthLabel(contractDetailScope.month):"");
+    var html='<table><thead><tr><th>ประเภทสัญญา</th><th>จำนวนสัญญา</th><th>วงเงินสัญญารวม</th></tr></thead><tbody>';
+    contractTypes.forEach(function(type,index){
+      var group=items.filter(function(item){return item.type===type;}),amount=group.reduce(function(sum,item){return sum+Number(item.contract.f_total_amt||0);},0);total+=amount;
+      html+='<tr><td>'+esc(type)+'</td><td><button type="button" class="overlap-count" data-contract-type="'+index+'"'+(group.length?'':' disabled')+'>'+number(group.length)+'</button></td><td>'+money(amount)+'</td></tr>';
+    });
+    el("contractTypeSummary").innerHTML=html+'<tr><th>รวมทั้งหมด</th><th>'+number(items.length)+'</th><th>'+money(total)+'</th></tr></tbody></table>';
+    var selected=selectedType==null?items:items.filter(function(item){return item.type===selectedType;});
+    selectedContractItems=selected;
+    el("exportContractDetails").disabled=selected.length===0;
+    el("contractListTitle").textContent=(selectedType||"รายการสัญญาทั้งหมด")+" ("+number(selected.length)+" สัญญา)";
+    el("contractDetailRows").innerHTML=selected.map(function(item){var c=item.contract,r=item.row;return '<tr><td>'+esc(item.type)+'</td><td>'+esc(c.c_code||"ไม่ระบุ")+'</td><td>'+esc(r.pr_code)+'</td><td class="overlap-project">'+esc(r.c_name)+'</td><td>'+esc(r.fund_source)+'</td><td>'+esc(c.contract_date?String(c.contract_date).slice(0,10):"—")+'</td><td>'+number(c.installment_count)+'</td><td>'+money(c.installment_amount)+'</td><td>'+money(c.f_total_amt)+'</td></tr>';}).join('')||'<tr><td colspan="9" class="empty-state">ไม่พบสัญญาตามเงื่อนไข</td></tr>';
+  }
+  function exportContractDetails() {
+    if(!selectedContractItems.length)return;
+    var workbook=XLSX.utils.book_new();
+    var headers=["ประเภทสัญญา","เลขสัญญา/ใบสั่ง","เลข PR","โครงการ/รายการ","แหล่งเงิน","วันที่สัญญา","จำนวนงวด","วงเงินงวด (บาท)","วงเงินสัญญา (บาท)"];
+    var rows=selectedContractItems.map(function(item){var c=item.contract,r=item.row;return [item.type,String(c.c_code||""),String(r.pr_code||""),String(r.c_name||""),String(r.fund_source||""),c.contract_date?String(c.contract_date).slice(0,10):"",Number(c.installment_count)||0,Number(c.installment_amount)||0,Number(c.f_total_amt)||0];});
+    var sheet=XLSX.utils.aoa_to_sheet([headers].concat(rows));
+    sheet['!cols']=[{wch:28},{wch:30},{wch:23},{wch:60},{wch:32},{wch:16},{wch:14},{wch:24},{wch:24}];
+    sheet['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:8}})};
+    for(var r=1;r<=rows.length;r++){[7,8].forEach(function(col){var cell=sheet[XLSX.utils.encode_cell({r:r,c:col})];if(cell)cell.z='#,##0.00';});}
+    XLSX.utils.book_append_sheet(workbook,sheet,"รายละเอียดสัญญา");
+    var summary=[["รายการ","ค่า"],["ปีงบประมาณ",appliedReport.from+" – "+appliedReport.to],["แหล่งเงิน",contractDetailScope.fund||appliedReport.fund||"ทั้งหมด"],["เดือนสัญญา",contractDetailScope.month?contractMonthLabel(contractDetailScope.month):"ทั้งหมด"],["ประเภทที่เลือก",el("contractListTitle").textContent],[],["ประเภทสัญญา","จำนวนสัญญา","จำนวนงวด","วงเงินงวด (บาท)","วงเงินสัญญา (บาท)"]];
+    var totals=[0,0,0,0];
+    contractTypes.forEach(function(type){var group=selectedContractItems.filter(function(item){return item.type===type;});if(!group.length)return;var values=[group.length,0,0,0];group.forEach(function(item){values[1]+=Number(item.contract.installment_count)||0;values[2]+=Number(item.contract.installment_amount)||0;values[3]+=Number(item.contract.f_total_amt)||0;});values.forEach(function(value,index){totals[index]+=value;});summary.push([type].concat(values));});
+    summary.push(["รวมทั้งหมด"].concat(totals));
+    var summarySheet=XLSX.utils.aoa_to_sheet(summary);summarySheet['!cols']=[{wch:32},{wch:24},{wch:18},{wch:25},{wch:25}];
+    for(var row=7;row<summary.length;row++){[3,4].forEach(function(col){var cell=summarySheet[XLSX.utils.encode_cell({r:row,c:col})];if(cell)cell.z='#,##0.00';});}
+    XLSX.utils.book_append_sheet(workbook,summarySheet,"สรุปจำนวนและวงเงิน");
+    XLSX.writeFile(workbook,"ContractDetails_"+appliedReport.from+"_"+appliedReport.to+".xlsx");
   }
   var overlapGroups = ["ยังไม่ก่อหนี้", "ก่อหนี้แล้ว", "จองใช้ใบกัน", "บันทึกใช้ใบกันแล้ว", "ต้องตรวจสอบ", "ไม่เข้าข่ายกันเหลื่อม"];
   function overlapRows(status, group) {
@@ -168,15 +313,17 @@
       return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.localeCompare(b);
     }).map(function (status) { return [status, counts.get(status)]; });
   }
+  function prPlanLabel(row) { return Number(row.plan_status)===1?"ตามแผน":(Number(row.plan_status)===2?"นอกแผน":"ไม่ระบุ"); }
+  function prCarryoverLabel(row) { return row.overlap_status && row.overlap_status!=="ไม่เข้าข่ายกันเหลื่อม"?"กันเหลื่อมปี":(row.overlap_status?"ไม่กันเหลื่อมปี":"ไม่ระบุ"); }
   function exportDetails() {
-    var headers = ["เลข PR","โครงการ/รายการ","เจ้าหน้าที่","แหล่งเงิน","ประเภท","สถานะล่าสุด","สถานะใบกันเหลื่อม","ระดับปัญหา","งวด","รับของ","ตรวจรับ","เบิกสมบูรณ์"];
+    var headers = ["เลข PR","โครงการ/รายการ","เจ้าหน้าที่","แหล่งเงิน","ประเภท","ตามแผน/นอกแผน","กันเหลื่อมปี","สถานะล่าสุด PR","สถานะใบกันเหลื่อม","ระดับปัญหา","งวด","รับของ","ตรวจรับ","เบิกสมบูรณ์"];
     var rows = filteredRows.map(function (r) {
-      return [String(r.pr_code || ""), r.c_name || "", r.owner_name || "", r.fund_source || "", r.procurement_type || "", stage(r), r.overlap_status || "-",
+      return [String(r.pr_code || ""), r.c_name || "", r.owner_name || "", r.fund_source || "", r.procurement_type || "", prPlanLabel(r), prCarryoverLabel(r), stage(r), r.overlap_status || "-",
         ["ปกติ","มีปัญหาเล็กน้อย / ดำเนินการต่อได้","มีปัญหา / ไม่สามารถดำเนินการต่อได้"][Number(r.importance_level || 0)] || "ปกติ",
         Number(r.period_total || 0), Number(r.arrival_total || 0), Number(r.inspection_total || 0), Number(r.paid_total || 0)];
     });
     var workbook = XLSX.utils.book_new(), sheet = XLSX.utils.aoa_to_sheet([headers].concat(rows));
-    sheet["!cols"] = [22,70,28,26,24,28,28,44,12,12,12,16].map(function (width) { return {wch: width}; });
+    sheet["!cols"] = [22,70,28,26,24,22,22,28,28,44,12,12,12,16].map(function (width) { return {wch: width}; });
     sheet["!autofilter"] = {ref: sheet["!ref"]};
     XLSX.utils.book_append_sheet(workbook, sheet, "รายการทั้งหมด");
     var summary = [["ปีงบประมาณ", appliedReport.from + " - " + appliedReport.to], ["แหล่งเงิน", appliedReport.fund || "รวมทั้งหมด"], ["คำค้น", el("keywordFilter").value], [], ["สถานะ", "จำนวนรายการ"]]
@@ -204,7 +351,7 @@
     }).join("") + (filteredRows.length > 500 ? '<small>แสดง 500 รายการแรก · Export Excel ได้ครบทั้งหมด</small>' : "");
     el("detailRows").innerHTML=filteredRows.slice(0,500).map(function(r){var level=Number(r.importance_level||0),levelText=["ปกติ","มีปัญหาเล็กน้อย / ดำเนินการต่อได้","มีปัญหา / ไม่สามารถดำเนินการต่อได้"][level]||"ปกติ";function flag(v){return '<span class="stage-dot '+(Number(v)>0?'done':'pending')+'"></span>'+number(v);}
       var overlapClass=r.overlap_status==="ยังไม่ก่อหนี้"?"overlap-no-debt":(r.overlap_status==="ก่อหนี้แล้ว"?"overlap-debt":"overlap-saved"),overlap=r.overlap_status?'<span class="overlap-badge '+overlapClass+'">'+esc(r.overlap_status)+'</span>':'-';
-      var currentStage=stage(r);return '<tr><td><b>'+esc(r.pr_code)+'</b></td><td>'+esc(r.c_name)+'</td><td>'+esc(r.owner_name)+'</td><td>'+esc(r.fund_source)+'</td><td>'+esc(r.procurement_type)+'</td><td class="status-hover"'+statusTitle(currentStage)+'>'+esc(currentStage)+'</td><td>'+overlap+'</td><td><span class="level level-'+level+'">'+esc(levelText)+'</span></td><td>'+flag(r.period_total)+'</td><td>'+flag(r.arrival_total)+'</td><td>'+flag(r.inspection_total)+'</td><td>'+flag(r.paid_total)+'</td></tr>';}).join("")||'<tr><td colspan="12">ไม่พบข้อมูล</td></tr>';
+      var currentStage=stage(r);return '<tr><td><b>'+esc(r.pr_code)+'</b></td><td>'+esc(r.c_name)+'</td><td>'+esc(r.owner_name)+'</td><td>'+esc(r.fund_source)+'</td><td>'+esc(r.procurement_type)+'</td><td>'+esc(prPlanLabel(r))+'</td><td>'+esc(prCarryoverLabel(r))+'</td><td class="status-hover"'+statusTitle(currentStage)+'>'+esc(currentStage)+'</td><td>'+overlap+'</td><td><span class="level level-'+level+'">'+esc(levelText)+'</span></td><td>'+flag(r.period_total)+'</td><td>'+flag(r.arrival_total)+'</td><td>'+flag(r.inspection_total)+'</td><td>'+flag(r.paid_total)+'</td></tr>';}).join("")||'<tr><td colspan="14">ไม่พบข้อมูล</td></tr>';
   }
   function statusMatrix(rows,field,selectedStatus){
     var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
@@ -259,11 +406,12 @@
     var k=[0,0,0,0];rows.forEach(function(r){k[kpiResult(r)]++;});el("personalKpiSummary").innerHTML=[["งานที่เข้าเกณฑ์ KPI",rows.length-k[3],''],['ผ่าน KPI',k[0],'green'],['ไม่ผ่าน KPI',k[1],'red'],['เฝ้าระวัง/กำลังดำเนินการ',k[2],'orange']].map(function(x){return '<article><span>'+x[0]+'</span><strong class="'+x[2]+'">'+number(x[1])+'</strong></article>';}).join('');
     var methods={},types={};rows.forEach(function(r){var m=kpiTarget(r)===100?'E-Bidding':(kpiTarget(r)===75?'เฉพาะเจาะจง (> 5 แสน)':'ทั่วไป/เฉพาะเจาะจง (≤ 5 แสน)'),t=r.procurement_type||'ไม่ระบุ';(methods[m]=methods[m]||[]).push(r);(types[t]=types[t]||[]).push(r);});el("personalMethodGroups").innerHTML=personalGroupHtml(methods,'กรุณาเลือกเจ้าหน้าที่');el("personalTypeGroups").innerHTML=personalGroupHtml(types,'กรุณาเลือกเจ้าหน้าที่');
   }
-  function render(){renderMetrics();if(!el("workloadChart").closest("[hidden]"))renderWorkload();renderDimensionTable();try{renderDimensionChart();}catch(err){console.error("Dimension chart:",err);var canvas=el("dimensionChart"),holder=canvas&&canvas.parentNode;if(canvas)canvas.style.display="none";if(holder&&!holder.querySelector(".dimension-error"))holder.insertAdjacentHTML("beforeend",'<div class="empty-state dimension-error">ไม่สามารถแสดงกราฟมิติได้ กรุณากดดึงข้อมูลใหม่</div>');}try{renderSankey();}catch(sankeyError){console.error("Sankey chart:",sankeyError);if(el("sankeyChart"))el("sankeyChart").innerHTML='<div class="empty-state">ไม่สามารถแสดงกราฟ Sankey ได้</div>';}renderPipeline();renderStatus();renderCrossReports();renderDetails();renderKpi();renderWarnings();renderPersonal();}
+  function render(){renderMetrics();if(!el("workloadChart").closest("[hidden]"))renderWorkload();renderDimensionTable();try{renderDimensionChart();}catch(err){console.error("Dimension chart:",err);var canvas=el("dimensionChart"),holder=canvas&&canvas.parentNode;if(canvas)canvas.style.display="none";if(holder&&!holder.querySelector(".dimension-error"))holder.insertAdjacentHTML("beforeend",'<div class="empty-state dimension-error">ไม่สามารถแสดงกราฟมิติได้ กรุณากดดึงข้อมูลใหม่</div>');}try{renderSankey();}catch(sankeyError){console.error("Sankey chart:",sankeyError);if(el("sankeyChart"))el("sankeyChart").innerHTML='<div class="empty-state">ไม่สามารถแสดงกราฟ Sankey ได้</div>';}renderPipeline();renderContractReports();renderStatus();renderCrossReports();renderDetails();renderKpi();renderWarnings();renderPersonal();}
   function currentFiscalYear(){var d=new Date();return d.getFullYear()+(d.getMonth()>=9?544:543);}
   function initFiscalYearFilters(){var current=currentFiscalYear(),years=[];for(var y=current;y>=current-10;y--)years.push(y);["yearFromFilter","yearToFilter"].forEach(function(id){el(id).innerHTML=years.map(function(v){return '<option value="'+v+'">'+v+'</option>';}).join('');el(id).value=String(current);});}
   function loadData(){if(el("refreshButton").disabled)return;var requestedFund=el("fundFilter").value;var from=Number(el("yearFromFilter").value),to=Number(el("yearToFilter").value);if(from>to){var swap=from;from=to;to=swap;el("yearFromFilter").value=String(from);el("yearToFilter").value=String(to);}el("refreshButton").disabled=true;el("loading").classList.add("show");fetch("../api/List_ProcurementProgress.php?year_from="+encodeURIComponent(from)+"&year_to="+encodeURIComponent(to),{credentials:"same-origin"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(j){if(!j.success)throw new Error(j.msg||"โหลดข้อมูลไม่สำเร็จ");allRows=j.data||[];appliedReport={from:String(from),to:String(to),fund:requestedFund};fillSelect(el("fundFilter"),unique("fund_source").concat(requestedFund && unique("fund_source").indexOf(requestedFund)<0 ? [requestedFund] : []),"รวมทั้งหมด");el("fundFilter").value=requestedFund;fillSelect(el("statusOwnerFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");fillSelect(el("ownerMatrixFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");fillSelect(el("departmentMatrixFilter"),unique("department_name"),"รวมทุกหน่วยงาน");fillSelect(el("personalOwnerFilter"),unique("owner_name"),"เลือกเจ้าหน้าที่");if(!el("personalOwnerFilter").value&&el("personalOwnerFilter").options.length>1)el("personalOwnerFilter").selectedIndex=1;applyFilters();}).catch(function(err){alert("โหลดข้อมูลไม่สำเร็จ: "+err.message);}).finally(function(){el("loading").classList.remove("show");el("refreshButton").disabled=false;});}
   el("statusOwnerFilter").addEventListener("change",renderStatus); el("keywordFilter").addEventListener("input",applyFilters); el("refreshButton").addEventListener("click",loadData);
+
   el("warningFilter").addEventListener("change",renderWarnings);el("personalOwnerFilter").addEventListener("change",renderPersonal);
   el("workloadMethodFilter").addEventListener("change",renderWorkload);
   el("groupButtons").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");});b.classList.add("active");groupField=b.getAttribute("data-group");renderWorkload();});
@@ -272,6 +420,7 @@
   el("workloadMetric").addEventListener("click",function(e){var button=e.target.closest("button");if(!button)return;[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");});button.classList.add("active");workloadMetric=button.getAttribute("data-metric")||"count";renderDimensionChart();});
   el("dimensionTableColumns").addEventListener("change",renderDimensionTable);
   el("dimensionTableMetric").addEventListener("click",function(e){var button=e.target.closest("button");if(!button)return;[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");});button.classList.add("active");dimensionTableMetric=button.getAttribute("data-metric")||"count";renderDimensionTable();});
+  el("sankeyMethodFilter").addEventListener("change",renderSankey);
   el("sankeyMetric").addEventListener("click",function(e){var button=e.target.closest("button");if(!button)return;[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");});button.classList.add("active");sankeyMetric=button.getAttribute("data-metric")||"count";renderSankey();});
   el("ownerMatrixFilter").addEventListener("change",renderCrossReports);el("ownerTypeFilter").addEventListener("change",renderCrossReports);el("departmentMatrixFilter").addEventListener("change",renderCrossReports);el("relationOwnerButtons").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;relationOwner=b.getAttribute("data-owner")||"";renderCrossReports();});
   document.querySelector(".dashboard-tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var tab=b.getAttribute("data-tab");[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");});b.classList.add("active");el("overviewSection").style.display=tab==="overview"?"block":"none";[].forEach.call(document.querySelectorAll(".overview-extra"),function(x){x.style.display=tab==="overview"?"":"none";});[].forEach.call(document.querySelectorAll(".tab-pane"),function(x){x.classList.remove("active");});if(tab!=="overview")el(tab+"Tab").classList.add("active");window.scrollTo({top:0,behavior:"smooth"});});
@@ -282,6 +431,15 @@
     var button = event.target.closest("[data-overlap-filter]");
     if (button) openOverlapDetails(button.getAttribute("data-stage-filter"), button.getAttribute("data-overlap-filter"));
   });
+  el("pipelineGrid").addEventListener("click",function(event){if(!event.target.closest("#contractDetailsButton"))return;openContractDetails({});});
+  el("contractFundMode").addEventListener("change",renderContractReports);
+  el("contractMonthMetric").addEventListener("change",renderContractReports);
+  el("contractFundTable").addEventListener("click",function(event){var button=event.target.closest("[data-contract-fund]");if(button)openContractDetails({fund:button.getAttribute("data-contract-fund")});});
+  el("contractMonthTable").addEventListener("click",function(event){var button=event.target.closest("[data-contract-month]");if(button)openContractDetails({month:button.getAttribute("data-contract-month")},contractTypes[Number(button.getAttribute("data-month-type"))]);});
+  el("closeContractDetails").addEventListener("click",function(){el("contractDetailsDialog").close();});
+  el("exportContractDetails").addEventListener("click",exportContractDetails);
+  el("showAllContractDetails").addEventListener("click",function(){renderContractDetails();});
+  el("contractTypeSummary").addEventListener("click",function(event){var button=event.target.closest("[data-contract-type]");if(button)renderContractDetails(contractTypes[Number(button.getAttribute("data-contract-type"))]);});
   el("closeOverlapDialog").addEventListener("click", function () { el("overlapDialog").close(); });
   el("overlapDialogRows").addEventListener("click", function (event) {
     var button = event.target.closest("[data-pr-detail]");
