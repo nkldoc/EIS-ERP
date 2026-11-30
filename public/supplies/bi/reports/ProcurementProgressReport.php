@@ -30,7 +30,7 @@ if (empty($_SESSION['user_id'])) {
         </div>
     </header>
     <nav class="dashboard-tabs" aria-label="เมนูรายงาน">
-        <button class="active" data-tab="overview">⌘ ภาพรวมจัดซื้อ (Overview)</button><button data-tab="monthly">▦ ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</button><button data-tab="contract">◴ ภาพรวมการบริหารสัญญาและการเบิกจ่าย</button><button data-tab="kpi">◎ รายงาน KPI (รวมทุกประเภท)</button><button data-tab="calendar">▧ ปฏิทินเฝ้าระวัง KPI</button><button data-tab="personal">♧ รายงานส่วนบุคคล</button>
+        <button class="active" data-tab="overview">⌘ ภาพรวมจัดซื้อ (Overview)</button><button data-tab="contract">◴ ภาพรวมการบริหารสัญญาและการเบิกจ่าย</button><button data-tab="monthly">▦ ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</button><button data-tab="kpi">◎ รายงาน KPI (รวมทุกประเภท)</button><button data-tab="calendar">▧ ปฏิทินเฝ้าระวัง KPI</button><button data-tab="personal">♧ รายงานส่วนบุคคล</button>
     </nav>
     <section id="overviewSection">
         <div class="metric-grid">
