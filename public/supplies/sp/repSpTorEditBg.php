@@ -38,6 +38,7 @@ if (!isset($_SESSION['user_id'])) {
         <script type="text/javascript" src="SpTorEditBg/FormAdd.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="SpTorEditBg/FormGrid.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="SpTorEditBg/FormGridDtl.js?_dc=<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="SpTorEditBg/FormBudgetEditReq.js?_dc=<?= __VPRODUCT_; ?>"></script>
     </head>
     <body>
     </body>

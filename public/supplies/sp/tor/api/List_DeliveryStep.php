@@ -105,6 +105,7 @@ if ($_REQUEST["type"] == "deliveries") {
                         , a.f_fine
                         , a.i_is_join_venture
                         , a.i_contract_status 
+                        , CASE WHEN EXISTS (SELECT 1 FROM dbo.sp_tor_budget_edit_req x WHERE x.sp_tor_id = a.sp_tor_id AND x.i_status = 1) THEN 1 ELSE 0 END AS i_budget_edit_pending
                         , a.bg_reserve_i_last1 
                         , a.bg_reserve_i_last2 
                         ,isnull( a.dc_expense_budget_type_id , (select dc_expense_budget_type_id  from sp_tor where tor_id = a.sp_tor_id  ) ) as c_dc_expense_budget_type_id
@@ -452,6 +453,7 @@ if ($_REQUEST["type"] == "deliveries") {
             "c_contract_start_date"             => $row["d_contract_receiving_date"] == null ? '' : $row["d_contract_receiving_date"],
             "c_po_no"                           => $row["c_po_no"],
             "i_contract_status"                 => $row["i_contract_status"],
+            "i_budget_edit_pending" => intval($row["i_budget_edit_pending"] ?? 0),
             "dc_expense_budget_type_id"         => intval($row["dc_expense_budget_type_id"]),
             "dc_expense_budget_type2_id"        => intval($row["dc_expense_budget_type2_id"]),
             "dc_expense_budget_type3_id"        => intval($row["dc_expense_budget_type3_id"]),

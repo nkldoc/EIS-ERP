@@ -4210,6 +4210,14 @@ Ext.AppUx = function (app, menu) {
             window.open(linkDownload + Ext.selectRow.json.pr_code + ".pdf?T=Tap_" + Math.floor(Math.random() * 100000), "_blank", 'fullscreen="yes"');
         } else if (columnIndex === grid.getColumnModel().getIndexById("edit_contractID")) {
             Ext.loadStore("edit_contract", true);
+        } else if (columnIndex === grid.getColumnModel().getIndexById("edit_pr_budgetID")) {
+            // คลิกลิงก์ "ประวัติ" = เปิดประวัติก่อน/หลังแก้ไข, คลิกส่วนอื่น = ส่งคำขอ
+            var tgt = e && e.getTarget ? e.getTarget() : null;
+            if (tgt && tgt.className && String(tgt.className).indexOf("pb-hist") >= 0) {
+                Ext.showBudgetEditHistory(Ext.selectRow.data);
+            } else {
+                Ext.openEditPrBudgetReq(Ext.selectRow);
+            }
         }
     }
     function gridDetail() {
@@ -4860,6 +4868,7 @@ Ext.AppUx = function (app, menu) {
             {
                 name: "i_contract_status",
             },
+            {name: "i_budget_edit_pending"},
             {name: "d_doc_create"},
             {name: "i_is_warranty"},
             {name: "i_is_warranty_book"},
@@ -7753,6 +7762,21 @@ Ext.AppUx = function (app, menu) {
                             } else if (record.data.i_contract_status > 1) {
                                 return '<img src="../images/icons/application_go.png" style="cursor:pointer"/>';
                             }
+                        },
+                    },
+                    {
+                        header: "แก้ไข ประเภท PR/แหล่งเงิน",
+                        sortable: false,
+                        align: "center",
+                        dataIndex: "edit_pr_budget",
+                        id: "edit_pr_budgetID",
+                        width: 150,
+                        renderer: function (value, metaData, record) {
+                            metaData.attr = "style='cursor:pointer; text-align:center;';";
+                            if (record.data.i_budget_edit_pending == 1) {
+                                return '<span style="color:#c60;font-weight:bold;" title="ส่งคำขอแล้ว รอผู้อนุมัติ">รออนุมัติการแก้ไข</span> | <span class="pb-hist" style="cursor:pointer;color:#15428b;text-decoration:underline">ประวัติ</span>';
+                            }
+                            return '<span style="cursor:pointer;color:#15428b">แก้ไข</span> | <span class="pb-hist" style="cursor:pointer;color:#15428b;text-decoration:underline">ประวัติ</span>';
                         },
                     },
                     {

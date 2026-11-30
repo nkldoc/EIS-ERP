@@ -763,12 +763,20 @@ formAdd = function (args) {
                                         },
                                     }),
                                     {
-                                        xtype: "textfield",
-                                        width: 150,
+                                        // ประเภท PR แก้ได้ (combo sp_type_bg) - ค่าที่เลือกจะถูกใช้ตอนกด "อนุมัติ/ยกเลิกแหล่งเงิน"
+                                        xtype: "combo",
+                                        id: "editPrTypeComboID",
+                                        width: 220,
                                         fieldLabel: "ประเภท PR",
+                                        store: Ext.budgetEditTypeStore,
+                                        valueField: "id",
+                                        displayField: "c_name",
+                                        mode: "local",
+                                        triggerAction: "all",
+                                        forceSelection: true,
+                                        editable: true,
+                                        typeAhead: false,
                                         value: Ext.select_row.i_type_bg,
-                                        style: "text-align: center;font-weight:bold;background:#eee;",
-                                        readOnly: true,
                                     },
                                     {
                                         xtype: "radiogroup",
@@ -1173,6 +1181,16 @@ formAdd = function (args) {
                                                 handler: function () {
                                                     this.setDisabled(true);
                                                     editbgtor(1);
+                                                },
+                                            },
+                                            {xtype: "tbspacer", width: 10},
+                                            {
+                                                iconCls: "icon-accept",
+                                                xtype: "button",
+                                                text: "อนุมัติ / ยกเลิกแหล่งเงิน",
+                                                tooltip: "อนุมัติคำขอแก้ไขประเภท PR / ยกเลิกก้อนแหล่งเงินของคำขอที่รออนุมัติ",
+                                                handler: function () {
+                                                    Ext.openApproveBudgetReq(Ext.select_row.id, Ext.getCmp("editPrTypeComboID").getValue());
                                                 },
                                             },
                                             {xtype: "tbspacer", width: 10},
