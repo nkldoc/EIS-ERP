@@ -323,7 +323,7 @@ function imp_validate($db, $inputRows)
     // c_overlap = เลขใบกันเหลื่อมของแหล่งเงินที่ 1 (ระดับสัญญา - คอลัมน์ c_overlap เดียวกับที่ ST00092 บันทึก
     // ตอนเลือกใบกันเหลื่อม การจองเงินส่งเลขนี้ให้ API งบ) ว่าง = งบปีต่อปี
     $headerKeys = array("dept", "expense_code", "project", "contract_code", "contract_type",
-        "fund1", "amt1", "fund2", "amt2", "fund3", "amt3", "year", "start", "end", "tax", "vendor", "c_overlap");
+        "fund1", "amt1", "fund2", "amt2", "fund3", "amt3", "start", "end", "tax", "vendor", "c_overlap");
     // pr_id / po_id / chk_id = เลขอ้างอิงจากไฟล์ที่ export มา (เก็บไว้อ้างอิงเท่านั้น ไม่ใช้กับการจองเงิน)
     // pr_id, po_id เก็บต่องวด (ค่าแรกที่กรอกในแถวของงวดนั้น) chk_id เก็บต่องวด + ต่อรายการรับของของแถวนั้น
     $refKeys = array("pr_id", "po_id", "chk_id");
@@ -402,7 +402,7 @@ function imp_validate($db, $inputRows)
                 "rowNo" => $rowNo, "i_period" => $period, "c_doc_ref" => $pRaw["doc_ref"],
                 "d_doc_dateSub" => $due ?: null, "c_detail" => $pRaw["detail"],
                 "c_fund_source_dtl" => $periodFund, "f_fund_amt_dtl" => $periodAmt,
-                "raw" => $pRaw, "receives" => array(), "rowIdx" => array(), "debt" => "", "transfer_id" => 0,
+                "raw" => $pRaw, "year_first" => imp_str($in["year"] ?? ""), "receives" => array(), "rowIdx" => array(), "debt" => "", "transfer_id" => 0,
                 "ref" => array("pr_id" => "", "po_id" => "", "chk_id" => ""),
             );
         } else {
@@ -487,6 +487,15 @@ function imp_validate($db, $inputRows)
         }
         $p = $groups[$seq]["periods"][$pIdx];
 
+        // ปีงบประมาณของแถวนี้ (รับของข้ามปีงบได้ในงวดเดียว) ว่าง = ใช้ปีของแถวแรกของงวด
+        $rowYearRaw = imp_str($in["year"] ?? "");
+        if ($rowYearRaw === "") {
+            $rowYearRaw = imp_str($groups[$seq]["periods"][$pIdx]["year_first"] ?? "");
+        }
+        if (!ctype_digit($rowYearRaw) || intval($rowYearRaw) < 2500) {
+            $errs[] = "ปีงบประมาณต้องเป็น พ.ศ. 4 หลัก";
+        }
+
         // รายการรับของ (dtl ของหน้าส่งมอบงาน) - ไม่บังคับ กรอกช่องใดช่องหนึ่ง = มีรายการรับของ
         $rc = array(
             "c_receive_code" => imp_str($in["rc_code"] ?? ""),
@@ -495,6 +504,8 @@ function imp_validate($db, $inputRows)
             "c_detail" => imp_str($in["rc_detail"] ?? ""),
             "f_amt" => imp_num($in["rc_amt"] ?? ""),
             "c_ref_chk_id" => imp_cut(imp_str($in["chk_id"] ?? ""), 50),
+            "i_budget_year" => (ctype_digit($rowYearRaw) && intval($rowYearRaw) >= 2500) ? intval($rowYearRaw) - 543 : null,
+            "c_overlap" => imp_cut(imp_str($in["c_overlap"] ?? ""), 50),   // ใบกันเหลื่อมของรับของนี้ (ว่าง = ไม่ใช้ใบกัน)
             "c_egp_no" => imp_cut(imp_str($in["egp_no"] ?? ""), 50),   // เลขคุมตรวจรับ EGP (เติมให้ตอนออกเลขตรวจรับ)
             // [ผู้ใช้ขอ] วันที่บันทึกการตรวจรับ - เติมให้ในฟอร์มตรวจรับ (ST00096) ตอนออกเลขตรวจรับอัตโนมัติ
             "d_checking_import" => imp_date($in["chk_date"] ?? ""),
@@ -531,7 +542,7 @@ function imp_validate($db, $inputRows)
         $rsvSt = imp_reserve_status($db, $groups[$seq]["periods"][$pIdx]["ref"]["pr_id"],
             $groups[$seq]["periods"][$pIdx]["ref"]["po_id"], $in["chk_id"] ?? "");
         // ปีงบประมาณตั้งแต่ MEDSUP_RSV_REQUIRED_FROM_YEAR ที่ยังไม่มีการจองเงินจาก ERP มา = ผิด นำเข้าไม่ได้ (ทั้งสัญญา)
-        $hYear = intval(imp_str($h["year"] ?? ""));
+        $hYear = intval($rowYearRaw);
         if ($hYear >= MEDSUP_RSV_REQUIRED_FROM_YEAR && strpos($rsvSt, "ไม่พบการจอง") === 0) {
             $errs[] = "ปีงบประมาณ {$hYear} ยังไม่มีการจองเงินจาก ERP ในระบบงบ (pr_id " . imp_str($groups[$seq]["periods"][$pIdx]["ref"]["pr_id"]) . ") นำเข้าสัญญาไม่ได้ จนกว่า ERP จะส่งการจองเงินมา";
         }
@@ -539,7 +550,7 @@ function imp_validate($db, $inputRows)
         $groups[$seq]["periods"][$pIdx]["rowIdx"][] = count($rowsOut);
         $groups[$seq]["rowIdx"][] = count($rowsOut);
         $rowsOut[] = array(
-            "row_no" => $rowNo, "seq" => $seq, "period" => $period, "doc_ref" => $p["c_doc_ref"],
+            "row_no" => $rowNo, "seq" => $seq, "period" => $period, "year" => imp_str($in["year"] ?? ""), "doc_ref" => $p["c_doc_ref"],
             "due" => $p["raw"]["due"], "detail" => $p["c_detail"],
             "period_fund" => $p["c_fund_source_dtl"], "period_amt" => $p["f_fund_amt_dtl"],
             "rc_code" => $rc["c_receive_code"], "rc_erp" => $rc["c_erp_stock_code"], "rc_date" => imp_str($in["rc_date"] ?? ""),
@@ -637,12 +648,15 @@ function imp_validate($db, $inputRows)
             $headerFunds[$fname] = array("amt" => $famt ?? 0, "used" => 0);
         }
 
-        $year = imp_str($h["year"]);
-        if (!ctype_digit($year) || intval($year) < 2500) {
-            $cErrs[] = "ปีงบประมาณต้องเป็น พ.ศ. 4 หลัก";
-            $c["i_budget_year"] = null;
-        } else {
-            $c["i_budget_year"] = intval($year) - 543; // เก็บเป็น ค.ศ. เหมือน ST00092
+        // ปีงบประมาณเป็นของแต่ละงวด (คอลัมน์ปีในแถวงวด) ตรวจทุกงวด; ค่า i_budget_year ของสัญญา = ปีของงวดแรก (ใช้แสดงในรายการ)
+        $c["i_budget_year"] = null;
+        foreach ($g["periods"] as $pyP) {
+            $pyYear = imp_str($pyP["year_first"] ?? "");
+            if (!ctype_digit($pyYear) || intval($pyYear) < 2500) {
+                $cErrs[] = "งวดที่ {$pyP["i_period"]} ปีงบประมาณต้องเป็น พ.ศ. 4 หลัก";
+            } elseif ($c["i_budget_year"] === null) {
+                $c["i_budget_year"] = intval($pyYear) - 543; // เก็บเป็น ค.ศ. เหมือน ST00092
+            }
         }
         $start = imp_date($h["start"]);
         $end = imp_date($h["end"]);
@@ -786,7 +800,6 @@ function imp_validate($db, $inputRows)
             $rowsOut[$ri]["funds"] = implode(", ", array_map(function ($k) use ($headerFunds) {
                 return $k . " " . number_format($headerFunds[$k]["amt"], 2);
             }, array_keys($headerFunds)));
-            $rowsOut[$ri]["year"] = $h["year"];
             $rowsOut[$ri]["start"] = $h["start"];
             $rowsOut[$ri]["end"] = $h["end"];
             $rowsOut[$ri]["vendor"] = $c["c_creditor_name"];
@@ -890,6 +903,12 @@ switch ($mode) {
         // วันที่บันทึกการตรวจรับจากไฟล์ (คอลัมน์ d_checking_import จาก scriptBaseUpdate/sp_tor_period_bill_receive_d_checking_import.sql - ยังไม่รัน = ไม่เก็บ)
         $hasChkDateReceive = intval($db->GetDataBySQL(
             "select case when COL_LENGTH('NMU_ERP.dbo.sp_tor_period_bill_receive', 'd_checking_import') is null then 0 else 1 end", array())) === 1;
+        // ปีงบประมาณต่อแถวรับของ (คอลัมน์ i_budget_year จาก scriptBaseUpdate/sp_tor_period_bill_receive_budget_year.sql)
+        $hasYearReceive = intval($db->GetDataBySQL(
+            "select case when COL_LENGTH('NMU_ERP.dbo.sp_tor_period_bill_receive', 'i_budget_year') is null then 0 else 1 end", array())) === 1;
+        // ใบกันเหลื่อมต่อแถวรับของ (คอลัมน์ c_overlap จาก scriptBaseUpdate/sp_tor_period_bill_receive_budget_year.sql)
+        $hasOverlapReceive = intval($db->GetDataBySQL(
+            "select case when COL_LENGTH('NMU_ERP.dbo.sp_tor_period_bill_receive', 'c_overlap') is null then 0 else 1 end", array())) === 1;
 
         $codes = array();
         $now = date("Y-m-d H:i:s");
@@ -925,7 +944,7 @@ switch ($mode) {
                     "dc_expense_budget_type_id3" => $c["dc_expense_budget_type_id3"],
                     "c_fund_source3" => $c["c_fund_source3"],
                     "f_fund_amt3" => $c["f_fund_amt3"],
-                    "i_budget_year" => $c["i_budget_year"],
+                    "i_budget_year" => (ctype_digit(imp_str($p["year_first"] ?? "")) && intval($p["year_first"]) >= 2500 ? intval($p["year_first"]) - 543 : $c["i_budget_year"]),
                     "d_start_date" => $c["d_start_date"],
                     "d_end_date" => $c["d_end_date"],
                     "dc_creditor_id" => $c["dc_creditor_id"],
@@ -994,6 +1013,12 @@ switch ($mode) {
                     if ($hasEgpReceive) {
                         $rcParams[] = ($rc["c_egp_no"] ?? "") !== "" ? $rc["c_egp_no"] : null;
                     }
+                    if ($hasYearReceive) {
+                        $rcParams[] = $rc["i_budget_year"] ?? null;
+                    }
+                    if ($hasOverlapReceive) {
+                        $rcParams[] = ($rc["c_overlap"] ?? "") !== "" ? $rc["c_overlap"] : null;
+                    }
                     if ($hasChkDateReceive) {
                         $rcParams[] = !empty($rc["d_checking_import"]) ? $rc["d_checking_import"] : null;
                     }
@@ -1002,8 +1027,8 @@ switch ($mode) {
                             (sp_tor_period_bill_id, c_receive_code, d_receive_date, c_detail, f_amt, c_erp_stock_code, i_enabled, dc_user_create_id, dc_user_create_cost_id, d_create
                             , draft_f_total_vat, draft_b_vat, draft_f_vat_percent, draft_f_vat_amt
                             , draft_b_wht, draft_f_wht_percent, draft_f_wht_amt
-                            , draft_f_penalty, draft_b_guarantee, draft_f_guarantee_percent, draft_f_other" . ($hasRefReceive ? ", c_ref_chk_id" : "") . ($hasEgpReceive ? ", c_egp_no" : "") . ($hasChkDateReceive ? ", d_checking_import" : "") . ")
-                         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, GETDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?" . ($hasRefReceive ? ", ?" : "") . ($hasEgpReceive ? ", ?" : "") . ($hasChkDateReceive ? ", ?" : "") . ");",
+                            , draft_f_penalty, draft_b_guarantee, draft_f_guarantee_percent, draft_f_other" . ($hasRefReceive ? ", c_ref_chk_id" : "") . ($hasEgpReceive ? ", c_egp_no" : "") . ($hasYearReceive ? ", i_budget_year" : "") . ($hasOverlapReceive ? ", c_overlap" : "") . ($hasChkDateReceive ? ", d_checking_import" : "") . ")
+                         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, GETDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?" . ($hasRefReceive ? ", ?" : "") . ($hasEgpReceive ? ", ?" : "") . ($hasYearReceive ? ", ?" : "") . ($hasOverlapReceive ? ", ?" : "") . ($hasChkDateReceive ? ", ?" : "") . ");",
                         $rcParams
                     )) {
                         $ok = false;
