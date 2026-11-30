@@ -53,7 +53,7 @@ Ext.storeDeliverMedSupReceive = new Ext.data.JsonStore({
     root: "data",
     idProperty: "id",
     fields: [
-        "id", "sp_tor_period_bill_id", "i_period", "c_receive_code", "d_receive_date", "c_detail", "f_amt", "c_ir_code", "d_ir_issue", "c_ap_code", "d_ap_issue", "c_erp_stock_code", "c_egp_no",
+        "id", "sp_tor_period_bill_id", "i_period", "c_receive_code", "d_receive_date", "c_detail", "f_amt", "c_ir_code", "d_ir_issue", "c_ap_code", "d_ap_issue", "c_erp_stock_code", "c_egp_no", "i_budget_year", "c_overlap",
         "draft_f_total_vat", "draft_b_vat", "draft_f_vat_percent", "draft_b_wht", "draft_f_wht_percent",
         "draft_f_penalty", "draft_b_guarantee", "draft_f_guarantee_percent", "draft_f_other",
         "draft_f_vat_amt", "draft_f_wht_amt", "b_ir_confirm", "b_ap_unlock",
@@ -65,7 +65,7 @@ Ext.storeDeliverMedSupReceive = new Ext.data.JsonStore({
 // (isGroup:false) - สร้างใหม่ทุกครั้งที่ Ext.storeDeliverMedSupReceive โหลดเสร็จ
 Ext.storeDeliverMedSupReceiveDisplay = new Ext.data.JsonStore({
     autoDestroy: false,
-    fields: ["id", "isGroup", "hasDraft", "isConfirmed", "isLocked", "isUnlocked", "unlockId", "c_receive_code", "d_receive_date", "c_detail", "f_amt", "c_ir_code", "d_ir_issue", "c_ap_code", "d_ap_issue", "c_erp_stock_code", "c_egp_no"],
+    fields: ["id", "isGroup", "hasDraft", "isConfirmed", "isLocked", "isUnlocked", "unlockId", "i_budget_year_disp", "c_overlap_disp", "c_receive_code", "d_receive_date", "c_detail", "f_amt", "c_ir_code", "d_ir_issue", "c_ap_code", "d_ap_issue", "c_erp_stock_code", "c_egp_no"],
     data: [],
 });
 
@@ -250,13 +250,17 @@ function buildReceiveDisplayRows() {
                 d_ap_issue: r.get("d_ap_issue"),
                 c_erp_stock_code: r.get("c_erp_stock_code"),
                 c_egp_no: r.get("c_egp_no"),
+                // ปีงบประมาณ/ใบกันเหลื่อมของรับของแถวนี้ (รับของข้ามปีงบได้ในงวดเดียว)
+                i_budget_year_disp: r.get("i_budget_year"),
+                c_overlap_disp: r.get("c_overlap"),
             });
             return;
         }
         if (!groups[ir]) {
             groups[ir] = {
                 count: 0, periods: {}, amt: 0, lastDate: "", lastErpStockCode: "", egp: "", allConfirmed: true,
-                d_ir_issue: r.get("d_ir_issue"), c_ap_code: r.get("c_ap_code"), d_ap_issue: r.get("d_ap_issue")
+                d_ir_issue: r.get("d_ir_issue"), c_ap_code: r.get("c_ap_code"), d_ap_issue: r.get("d_ap_issue"),
+                year: r.get("i_budget_year"), overlap: r.get("c_overlap")
             };
             groupOrder.push(ir);
         }
@@ -298,6 +302,9 @@ function buildReceiveDisplayRows() {
             d_ap_issue: g.d_ap_issue,
             c_erp_stock_code: g.lastErpStockCode,
             c_egp_no: g.egp,
+            // IR แยกตามปีงบแล้ว: แสดงปี/ใบกันของแถวแรกของ IR
+            i_budget_year_disp: g.year,
+            c_overlap_disp: g.overlap,
         });
     });
     // store นี้ไม่ได้ตั้ง root ไว้ (ไม่ได้โหลดผ่าน URL/AJAX) - loadData() ต้องส่ง array
@@ -374,6 +381,8 @@ function winDeliverWorkMedSup(rec) {
 
     var receiveColumns = [
         checkboxSm,
+        {header: "ปีงบ", dataIndex: "i_budget_year_disp", width: 70, align: "center", renderer: function (v) { return v ? String(v) : "-"; }},
+        {header: "ใบกันเหลื่อม", dataIndex: "c_overlap_disp", width: 120, renderer: function (v) { return v ? String(v) : "-"; }},
         {
             header: "เลขที่ใบรับของ", dataIndex: "c_receive_code", width: 150,
             // แถวสรุป (isGroup:true) = ออกเลข IR รวมยอดไปแล้ว - ทำตัวเลขเป็นสีเขียวให้ user

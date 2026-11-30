@@ -59,9 +59,11 @@ function medsupGenApCode($db, $deptType, $useYear = 0)
 // คืน array ปีที่ไม่ซ้ำ (0 = ปัจจุบัน) - ถ้ามีมากกว่า 1 ปีแปลว่าเลือกรายการที่ใช้เงินคนละปีมาออกเลข IR รวมกัน
 function medsupIrUseYears($db, $ids)
 {
+    // ปีของเลข IR ต่อ "แถวรับของ": ใบกันเหลื่อมของแถวนั้น (69-xx = ปีงบ 2569) > ปีงบของแถวรับของ (i_budget_year) > ปีงบของงวด (เดิม)
     $placeholders = implode(",", array_fill(0, count($ids), "?"));
     $stmt = $db->QueryParam(
-        "select distinct isnull(g.c_overlap, '') as c_overlap, isnull(g.i_budget_year_overlap, 0) as i_year_overlap
+        "select r.c_overlap as r_overlap, r.i_budget_year as r_year,
+                isnull(g.c_overlap, '') as c_overlap, isnull(g.i_budget_year_overlap, 0) as i_year_overlap
                 , isnull(g.i_budget_year, 0) as i_year_contract, isnull(g.c_ap_dept_type, 'APMSD') as c_dept
          from NMU_ERP.dbo.sp_tor_period_bill_receive r
          inner join NMU_ERP.dbo.sp_tor_period_bill g on g.sp_tor_period_bill_id = r.sp_tor_period_bill_id
@@ -71,15 +73,20 @@ function medsupIrUseYears($db, $ids)
     $years = array();
     while ($row = $db->Fetch($stmt)) {
         $y = 0;
-        if (trim((string) $row["c_overlap"]) !== "") {
+        $rOverlap = trim((string) ($row["r_overlap"] ?? ""));
+        if ($rOverlap !== "" && preg_match('/^(d{2})-/', $rOverlap, $m)) {
+            $y = 2500 + intval($m[1]);
+        } elseif ($rOverlap === "" && intval($row["r_year"] ?? 0) > 0) {
+            // ไม่ใช้ใบกัน = เงินปีงบของแถวรับของนั้น (เก็บเป็น ค.ศ.)
+            $y = intval($row["r_year"]) + 543;
+        } elseif (trim((string) $row["c_overlap"]) !== "") {
             if (intval($row["i_year_overlap"]) > 0) {
                 $y = intval($row["i_year_overlap"]) + 543;
-            } elseif (preg_match('/^(\d{2})-/', trim((string) $row["c_overlap"]), $m)) {
-                $y = 2500 + intval($m[1]);
+            } elseif (preg_match('/^(d{2})-/', trim((string) $row["c_overlap"]), $m2)) {
+                $y = 2500 + intval($m2[1]);
             }
         } elseif (($row["c_dept"] === "APF" || $row["c_dept"] === "APMSD") && intval($row["i_year_contract"]) > 0) {
-            // [ผู้ใช้ยืนยัน] สัญญาที่ไม่ใช้ใบกันเหลื่อมใช้ปีงบของสัญญา (ค.ศ. 2026 = 2569 -> IR50-69 / AP..69) เหมือนเวชภัณฑ์
-            // เพราะผู้ใช้ยังไม่ได้ทำปีงบปัจจุบัน (เดิมได้ปีปัจจุบัน 70)
+            // สัญญาที่ไม่ใช้ใบกันเหลื่อมใช้ปีงบของสัญญา (ของเดิม)
             $y = intval($row["i_year_contract"]) + 543;
         }
         $years[$y] = $y;

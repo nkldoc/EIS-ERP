@@ -406,6 +406,7 @@ if ($type == "medsup_period_bill") {
                     , draft_b_wht, draft_f_wht_percent, draft_f_penalty
                     , draft_b_guarantee, draft_f_guarantee_percent, draft_f_other
                     , draft_f_vat_amt, draft_f_wht_amt
+                    , i_budget_year, c_overlap
                     , b_ir_confirm, b_ap_unlock
                 from NMU_ERP.dbo.sp_tor_period_bill_receive
                 where i_enabled = 1 and (sp_tor_period_bill_id = ?
@@ -429,6 +430,8 @@ if ($type == "medsup_period_bill") {
             "d_ap_issue" => empty($row["d_ap_issue"]) ? "" : $date->extDateBuddha($row["d_ap_issue"]),
             "c_erp_stock_code" => $row["c_erp_stock_code"],
             "c_egp_no" => $row["c_egp_no"],
+            "i_budget_year" => empty($row["i_budget_year"]) ? "" : intval($row["i_budget_year"]) + 543,
+            "c_overlap" => $row["c_overlap"] ?? "",
             "draft_f_total_vat" => is_null($row["draft_f_total_vat"]) ? "" : number_format($row["draft_f_total_vat"], 2),
             "draft_b_vat" => intval($row["draft_b_vat"]),
             "draft_f_vat_percent" => $row["draft_f_vat_percent"],
@@ -582,10 +585,10 @@ if ($type == "medsup_period_bill") {
                     , max(g.c_project_name) as c_project_name
                     , max(g.c_expense_name) as c_expense_name
                     , max(g.i_period) as i_period
-                    , max(g.i_budget_year) as i_budget_year
+                    , max(case when r.i_budget_year is not null then r.i_budget_year else g.i_budget_year end) as i_budget_year
                     , max(g.c_ap_dept_type) as c_ap_dept_type
-                    , max(g.c_overlap) as c_overlap
-                    , max(g.i_budget_year_overlap) as i_budget_year_overlap
+                    , max(case when r.i_budget_year is not null then r.c_overlap else g.c_overlap end) as c_overlap
+                    , max(case when r.i_budget_year is not null then (case when r.c_overlap like '[0-9][0-9]-%' then 1957 + cast(left(r.c_overlap, 2) as int) else null end) else g.i_budget_year_overlap end) as i_budget_year_overlap
                     , max(g.c_overlap2) as c_overlap2
                     , max(g.i_budget_year_overlap2) as i_budget_year_overlap2
                     , max(g.c_overlap3) as c_overlap3
