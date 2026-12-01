@@ -140,7 +140,7 @@ SELECT
     ELSE ''
   END AS stats_period
   ,a.c_code
-  ,a.i_enabled AS i_enabled_status
+  ,CASE WHEN a.i_enabled = 2 OR aa.i_enabled = 2 THEN 2 ELSE 1 END AS i_enabled_status
   ,CASE WHEN a.i_is_close = 1 AND g.c_code_ref IS NOT NULL THEN N'ปิดสัญญาแล้ว' ELSE N'กำลังดำเนินการ' END AS stats_con
   ,(SELECT (SELECT c_name FROM dc_expense_budget_type WHERE dc_expense_budget_type_id = aa.dc_expense_budget_type_id) FROM dbo.sp_tor aa WHERE a.sp_tor_id = tor_id) AS dc_expense_budget_typ
   ,(SELECT (SELECT c_name FROM NMU_eis.dbo.bg_expense WHERE bg_expense_id = aa.po_expense_id) FROM dbo.sp_tor aa WHERE a.sp_tor_id = tor_id) AS bg_expense
@@ -192,8 +192,8 @@ LEFT JOIN NMU_DATACENTER..dc_cost dcc ON dcc.dc_cost_id = a.dc_cost_id
 WHERE a.i_enabled IN (1, 2)
   AND a.c_code IS NOT NULL
 AND a.c_code <> 'NULL'
-  AND aa.i_enabled = 1
-  AND aa.i_type_bg IN (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13)
+  AND aa.i_enabled IN (1, 2)
+  AND aa.i_type_bg IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13)
   AND ISNULL(a.parent_id, 0) = 0
   AND (? IS NULL OR aa.dc_expense_budget_type_id = ?)
   AND (? IS NULL OR aa.po_expense_id = ?)
