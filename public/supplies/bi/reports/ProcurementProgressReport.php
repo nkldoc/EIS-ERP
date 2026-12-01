@@ -11,7 +11,7 @@ if (empty($_SESSION['user_id'])) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Dashboard ติดตามงานจัดซื้อจัดจ้าง</title>
-    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261201-4">
+    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261201-6">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -170,8 +170,12 @@ if (empty($_SESSION['user_id'])) {
     <header><div><h2 id="dimensionDetailsTitle">รายละเอียด PR ตามกลุ่มงาน</h2><p id="dimensionDetailsCount"></p></div><button id="closeDimensionDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
     <div class="table-scroll"><table><thead><tr><th>เลข PR / สัญญา</th><th>โครงการ/รายการ</th><th>ประเภทงาน</th><th>สถานะ</th><th>เจ้าหน้าที่</th><th>หน่วยงาน</th><th>แหล่งเงิน</th><th>วงเงิน PR (บาท)</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="dimensionDetailsRows"></tbody></table></div>
 </dialog>
+<dialog id="problemDetailsDialog" class="overlap-dialog" aria-labelledby="problemDetailsTitle">
+    <header><div><h2 id="problemDetailsTitle">รายละเอียดปัญหา PR</h2><p id="problemDetailsProject"></p></div><button id="closeProblemDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
+    <div id="problemDetailsContent"></div>
+</dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261201-7"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261201-10"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>
