@@ -465,7 +465,6 @@
   el("contractMonthTable").addEventListener("click",function(event){var button=event.target.closest("[data-contract-month]");if(button)openContractDetails({month:button.getAttribute("data-contract-month")},contractTypes[Number(button.getAttribute("data-month-type"))]);});
   el("closeContractDetails").addEventListener("click",function(){el("contractDetailsDialog").close();});
   el("exportContractDetails").addEventListener("click",exportContractDetails);
-  el("showAllContractDetails").addEventListener("click",function(){renderContractDetails();});
   el("contractTypeSummary").addEventListener("click",function(event){var button=event.target.closest("[data-contract-type]");if(button)renderContractDetails(contractTypes[Number(button.getAttribute("data-contract-type"))]);});
   el("closeOverlapDialog").addEventListener("click", function () { el("overlapDialog").close(); });
   el("overlapDialogRows").addEventListener("click", function (event) {

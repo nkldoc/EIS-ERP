@@ -158,7 +158,7 @@ if (empty($_SESSION['user_id'])) {
 <dialog id="contractDetailsDialog" class="overlap-dialog" aria-labelledby="contractDetailsTitle">
     <header><div><h2 id="contractDetailsTitle">รายละเอียดสัญญาที่จัดทำงวด</h2><p class="muted">นับสัญญาที่ใช้งานแบบไม่ซ้ำ · วงเงินเต็มตามสัญญา · ตามตัวกรองรายงานปัจจุบัน</p></div><button id="closeContractDetails" type="button">ปิด</button></header>
     <div id="contractTypeSummary" class="table-scroll"></div>
-    <div class="panel-heading"><h3 id="contractListTitle">รายการสัญญาทั้งหมด</h3><div class="detail-actions"><button id="exportContractDetails" type="button" class="primary-button">Export Excel</button><button id="showAllContractDetails" type="button" class="overlap-count">แสดงทุกประเภท</button></div></div>
+    <div class="panel-heading"><h3 id="contractListTitle">รายการสัญญาทั้งหมด</h3><div class="detail-actions"><button id="exportContractDetails" type="button" class="primary-button">Export Excel</button></div></div>
     <div class="table-scroll overlap-dialog-table"><table><thead><tr><th>ประเภท</th><th>เลขสัญญา/ใบสั่ง</th><th>เลข PR</th><th>โครงการ/รายการ</th><th>แหล่งเงิน</th><th>วันที่สัญญา</th><th>จำนวนงวด</th><th>วงเงินงวด (บาท)</th><th>วงเงินสัญญา (บาท)</th></tr></thead><tbody id="contractDetailRows"></tbody></table></div>
 </dialog>
 <dialog id="overlapDialog" class="overlap-dialog" aria-labelledby="overlapDialogTitle">
@@ -172,6 +172,6 @@ if (empty($_SESSION['user_id'])) {
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261201-6"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261201-7"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>
