@@ -25,7 +25,8 @@ function getStrParam(string $key, string $default = ''): string {
 $p_budget   = getIntParam('dc_expense_budget_type_id'); // NULL or int
 $p_expense  = getIntParam('po_expense_id');             // NULL or int
 $p_contract = getIntParam('sp_tor_contract_id');        // NULL or int
-$p_yyyy     = getIntParam('i_yyyy');                    // NULL or int
+$p_yyyy     = getIntParam('i_yyyy');
+$afterFix   = getStrParam('i_after_fix', '1') === '0' ? 0 : 1;   // 1 = หลังแก้ไข (ค่าเริ่มต้น), 0 = ก่อนแก้ไข                    // NULL or int
 $p_emp      = getIntParam('sp_emp_id');                 // NULL or int
 $p_creditor = getIntParam('dc_creditor_id');            // NULL or int
 $i_view     = (int)getStrParam('i_view', '1');          // 1/2/3
@@ -192,15 +193,15 @@ LEFT JOIN NMU_DATACENTER..dc_cost dcc ON dcc.dc_cost_id = a.dc_cost_id
 WHERE a.i_enabled IN (1, 2)
   AND a.c_code IS NOT NULL
 AND a.c_code <> 'NULL'
-  AND aa.i_enabled IN (1, 2)
-  AND aa.i_type_bg IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13)
+  AND (aa.i_enabled = 1 OR (aa.i_enabled = 2 AND ? = 1))
+  AND (aa.i_type_bg IN (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13) OR (aa.i_type_bg = 0 AND ? = 1))
   AND ISNULL(a.parent_id, 0) = 0
   AND (? IS NULL OR aa.dc_expense_budget_type_id = ?)
   AND (? IS NULL OR aa.po_expense_id = ?)
   AND (? IS NULL OR a.sp_tor_contract_id = ?)
   AND (? IS NULL OR a.d_doc_date >= ?)
   AND (? IS NULL OR a.d_doc_date <= ?)
-  AND (? IS NULL OR aa.i_yyyy = ?)
+  AND (? IS NULL OR (? = 1 AND RIGHT(a.c_code, 4) = ?) OR (? = 0 AND aa.i_yyyy = ?))
   AND (? IS NULL OR a.sp_emp_id = ? OR aa.sp_emp_id = ?)
   AND (? IS NULL OR a.dc_creditor_id = ?)
   $extraWhere
@@ -220,11 +221,18 @@ $blockParams = [
     $p_contract, $p_contract,
     $d_date_start, $d_date_start,  // สำหรับ (? IS NULL OR >= ?)
     $d_date_end,   $d_date_end,    // สำหรับ (? IS NULL OR <= ?)
-    $p_yyyy,     $p_yyyy,
+    $p_yyyy === null ? null : (string)($p_yyyy + 543),     $p_yyyy === null ? null : (string)($p_yyyy + 543),
     $p_emp,      $p_emp,      $p_emp,   // IS NULL check + a.sp_emp_id + aa.sp_emp_id (OR ทั้งฝั่ง PR และฝั่งสัญญา)
     $p_creditor, $p_creditor,
 ];
-$arrParam = $blockParams; // เหลือ block เดียว (คณะแพทย์) ไม่ต้อง merge ซ้ำแล้ว เพราะตัด UNION ALL มหาวิทยาลัยออก
+$yyyyStr = $p_yyyy === null ? null : (string)($p_yyyy + 543);
+$yearParams = [$p_yyyy, $afterFix, $yyyyStr, $afterFix, $p_yyyy];
+$arrParam = array_merge(
+    [$afterFix, $afterFix],
+    array_slice($blockParams, 0, 10),
+    $yearParams,
+    array_slice($blockParams, 12)
+); // เหลือ block เดียว (คณะแพทย์) ไม่ต้อง merge ซ้ำแล้ว เพราะตัด UNION ALL มหาวิทยาลัยออก
 
 // ── 7. Execute ────────────────────────────────────────────────────────────────
 $stmt = $db->QueryParam($sql, $arrParam);

@@ -195,6 +195,13 @@
 
 <div class="toolbar">
   <h1> รายงานทะเบียนคุมสัญญาภาระผูกพัน</h1>
+  <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#fff;margin-right:12px;">
+    ข้อมูลรายงาน
+    <select id="selAfterFix" onchange="onChangeAfterFix()" style="font-size:13px;padding:2px 6px;">
+      <option value="1" selected>หลังแก้ไข</option>
+      <option value="0">ก่อนแก้ไข</option>
+    </select>
+  </label>
   <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#fff;margin-right:12px;cursor:pointer;">
     <input type="checkbox" id="chkHidePeriodZero" onchange="onToggleHidePeriodZero()">
     ซ่อนงวดจอง (ยังไม่มี PR)
@@ -232,6 +239,7 @@ const params = {
   po_expense_id:                 p.get('po_expense_id')                 || '0',
   dc_expense_budget_type_id:     p.get('dc_expense_budget_type_id')     || '0',
   i_view:                        p.get('i_view')                        || '1',
+  i_after_fix:                  p.get('i_after_fix')                  || '1',
   sp_emp_id:                     p.get('sp_emp_id')                     || '0',
   dc_department_id:              p.get('dc_department_id')              || '0',
   i_sys:                         p.get('i_sys')                         || '0',
@@ -263,6 +271,12 @@ let sortByTail = false;       // สถานะ checkbox "เรียงตา
 
 // คืนชุดข้อมูลที่จะใช้แสดงผล/พิมพ์/export จริง
 function getDisplayData() {
+  // ซิงก์สถานะกับช่องติ๊กที่แสดงอยู่จริง (กันกรณีเบราว์เซอร์จำค่าช่องไว้แต่ตัวแปรยังเป็นค่าเริ่มต้น)
+  const cb = (id) => { const el = document.getElementById(id); return el ? el.checked : null; };
+  if (cb('chkHidePeriodZero') !== null) hidePeriodZero = cb('chkHidePeriodZero');
+  if (cb('chkGroupByContract') !== null) groupByContract = cb('chkGroupByContract');
+  if (cb('chkLatestOnly') !== null) latestOnly = cb('chkLatestOnly');
+  if (cb('chkSortByTail') !== null) sortByTail = cb('chkSortByTail');
   let result = allData;
 
   // ล้าง flag การจัดกลุ่ม (_groupStart/_groupParent/_groupChild) ที่ค้างจากการ render ครั้งก่อนออกก่อนเสมอ
@@ -357,7 +371,7 @@ function groupRowsByContract(data) {
 // เรียงแถวตามคำนำหน้าสัญญาก่อน (จ -> ซ -> พว.จ -> พว.ช -> พว.ซ -> อื่นๆ) แล้วจึงเรียงตามเลข 3 ตัวหลัง
 // เช่น จ.042188.1/2569 -> prefix "จ", เลข 042188 -> 188, ปี 2569 (ถ้าเลข 3 ตัวหลังเท่ากันเรียงตามเลขเต็มและปี)
 function sortByContractTail(data) {
-  const PREFIX_ORDER = ['จ', 'ซ', 'พว.จ', 'พว.ช', 'พว.ซ'];
+  const PREFIX_ORDER = ['จ', 'ช', 'ซ', 'พว.จ', 'พว.ช', 'พว.ซ'];
   const parse = (code) => {
     const txt = String(code || '').trim();
     const m = txt.match(/^(.*?)\.(\d+)(?:\.\d+)?\s*\/\s*(\d{4})/);
@@ -384,6 +398,19 @@ function sortByContractTail(data) {
     .map(x => x.r);
 }
 
+
+// เปลี่ยนมุมมองข้อมูล: ก่อนแก้ไข / หลังแก้ไข แล้วโหลดข้อมูลใหม่
+function showLoadingBox() {
+  var ld = document.getElementById('loading');
+  if (ld) { ld.style.cssText = 'display:flex;position:fixed;top:0;left:0;right:0;bottom:0;align-items:center;justify-content:center;flex-direction:column;background:rgba(255,255,255,0.75);z-index:9999;'; }
+  var t = document.getElementById('loadingText');
+  if (t) { t.textContent = 'กำลังโหลดข้อมูล...'; }
+}
+function onChangeAfterFix() {
+  params.i_after_fix = document.getElementById('selAfterFix').value;
+  showLoadingBox();
+  loadData();
+}
 
 // เรียกเมื่อผู้ใช้ติ๊ก/ยกเลิกติ๊ก checkbox "เรียงตามลำดับสัญญา (3 ตัวหลัง)"
 function onToggleSortByTail() {
@@ -416,6 +443,7 @@ const SARABUN_BOLD_B64 = 'AAEAAAAPAIAAAwBwRFNJRwAAAAEAAV7EAAAACEdERUYtZC3gAAAA/A
 
 /* ── นับถอยหลังก่อนเริ่มโหลดข้อมูล (กันยิง query ซ้อนระบบ cache เร็วเกินไป) ── */
 function startCountdownThenLoad(seconds) {
+  showLoadingBox();
   let remain = seconds;
   const el = document.getElementById('loadingText');
   const tick = () => {

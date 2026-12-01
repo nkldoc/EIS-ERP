@@ -493,6 +493,7 @@ Ext.dc_cost = new Ext.data.JsonStore({
                   }),
                   PermissionEmp(),
 
+
                   new Ext.form.ComboBox({
                     id: "sp_emp_idID",
                     hiddenName: "sp_emp_id",
