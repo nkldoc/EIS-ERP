@@ -5004,6 +5004,7 @@ Ext.AppUx = function (app, menu) {
         { name: "i_overlap" },
         { name: "i_contract_status" },
         { name: "c_overlap" },
+        { name: "c_checking_overlap" },
         { name: "dc_costTxt" },
         { name: "project_code" },
         { name: "c_discription" },
@@ -6774,12 +6775,19 @@ Ext.AppUx = function (app, menu) {
                       },
                     },
                     {
-                      header: "เลขใบกัน",
+                      header: "เลขใบกันในสัญญา",
                       align: "center",
-                      width: 80,
+                      width: 150,
                       dataIndex: "c_overlap",
-                      renderer: function (value, metaData, record, row, col, store, gridView) {
-                        return value;
+                      renderer: Ext.util.Format.htmlEncode,
+                    },
+                    {
+                      header: "เลขใบกันที่ใช้ตรวจรับ",
+                      align: "center",
+                      width: 170,
+                      dataIndex: "c_checking_overlap",
+                      renderer: function (value) {
+                        return Ext.util.Format.htmlEncode(value || "");
                       },
                     },
                     //            {header: "วันที่ส่งมอบ", dataIndex: "d_doc_date", align: "center"},
