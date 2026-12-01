@@ -54,7 +54,12 @@ $sql = "SELECT
             et.c_name AS progress_type,
             ISNULL(ev.importance_level, 0) AS importance_level,
             ISNULL((SELECT TOP 1 emp.c_name FROM dbo.sp_emp emp WHERE emp.sp_emp_id = s.sp_emp_id), N'ไม่ระบุ') AS owner_name,
-            ISNULL((SELECT TOP 1 wt.c_name FROM dbo.sp_tor_i_work_type wt WHERE wt.i_work_type_id = ISNULL(s.i_product_type, 0)), N'ไม่ระบุ') AS procurement_type,
+            -- i_product_type is a product code, not sp_tor_i_work_type.i_work_type_id.
+            CASE WHEN s.i_purchase = 3 THEN N'เช่า'
+                 WHEN s.i_product_type = 2 THEN N'ครุภัณฑ์'
+                 WHEN s.i_product_type IN (1,3) THEN N'วัสดุ'
+                 WHEN s.i_purchase = 2 THEN N'จ้างไม่ได้ของ'
+                 ELSE N'ไม่ระบุ' END AS procurement_type,
             ISNULL((SELECT TOP 1 st.c_name FROM dbo.sp_type_status st WHERE st.sp_type_status_id = s.tor_type_id), N'ไม่ระบุ') AS method_name,
             ISNULL((SELECT TOP 1 bt.c_name FROM NMU_DATACENTER.dbo.dc_expense_budget_type bt WHERE bt.dc_expense_budget_type_id = s.dc_expense_budget_type_id), N'ไม่ระบุแหล่งเงิน') AS fund_source,
             ISNULL((SELECT TOP 1 cost.c_name FROM NMU_DATACENTER.dbo.dc_cost cost WHERE cost.dc_cost_id = COALESCE(NULLIF(s.dc_cost2_id, 0), s.dc_cost_id)), N'ไม่ระบุหน่วยงาน') AS department_name,
@@ -71,8 +76,11 @@ $sql = "SELECT
             flow.paid_date,
             CASE WHEN ISNULL(flow.period_total, 0) > 0 AND flow.paid_total >= flow.period_total THEN 1 ELSE 0 END AS is_completed,
             CASE
+                WHEN s.i_type_bg = 10 AND NULLIF(LTRIM(RTRIM(s.c_code)), '') IS NULL
+                    AND ISNULL(flow.period_total, 0) = 0 THEN N'ขอออกเลขสัญญาก่อน (ยังไม่มี PR)'
                 WHEN ev.event_title IS NOT NULL THEN ev.event_title
                 WHEN s.i_enabled = 2 THEN N'ยกเลิก'
+                WHEN con.sp_tor_contract_id IS NOT NULL AND ISNULL(flow.period_total, 0) = 0 THEN N'จัดทำสัญญา (ยังไม่จัดทำงวด)'
                 WHEN con.sp_tor_contract_id IS NOT NULL THEN N'บริหารสัญญา'
                 WHEN s.tor_status_id IN (1,11,12,14,15,16,17,18,19,20,22,23,28,29,30,31) THEN N'อยู่ระหว่างดำเนินการ'
                 ELSE N'รอดำเนินการ'
@@ -149,12 +157,18 @@ foreach ($rows as $index => $row) {
 foreach (array_chunk(array_keys($rowIndexes), 400) as $ids) {
     $contractSql = "SELECT c.sp_tor_contract_id, c.sp_tor_id, c.c_code, c.f_total_amt,
         CONVERT(VARCHAR,c.d_doc_date,120) AS contract_date,
-        s.i_type_contract,s.i_purchase,s.i_type_bg,
+        s.i_type_contract,s.i_purchase,s.i_type_bg,c.parent_id AS parent_contract_id,
+        parent_contract.c_code AS parent_contract_code,
+        CASE WHEN s.i_type_bg IN (2,3,8) OR parent_pr.i_type_bg IN (2,3)
+            THEN 1 ELSE 0 END AS is_continuing_project,
         (SELECT COUNT(*) FROM dbo.sp_tor_hdr_period p WHERE p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_count,
         (SELECT SUM(ISNULL(pd.f_net_total_price,0)) FROM dbo.sp_tor_hdr_period p
          INNER JOIN dbo.sp_tor_dtl_period pd ON pd.sp_tor_hdr_period_id=p.sp_tor_hdr_period_id
          WHERE p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_amount
         FROM dbo.sp_tor_contract c INNER JOIN dbo.sp_tor s ON s.tor_id=c.sp_tor_id
+        LEFT JOIN dbo.sp_tor_contract parent_contract ON parent_contract.sp_tor_contract_id=c.parent_id
+            AND parent_contract.sp_tor_contract_id<>c.sp_tor_contract_id
+        LEFT JOIN dbo.sp_tor parent_pr ON parent_pr.tor_id=parent_contract.sp_tor_id
         WHERE c.i_enabled=1 AND c.sp_tor_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
         AND EXISTS (SELECT 1 FROM dbo.sp_tor_hdr_period p WHERE p.sp_tor_contract_id=c.sp_tor_contract_id)
         ORDER BY c.sp_tor_contract_id";

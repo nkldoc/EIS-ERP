@@ -4,8 +4,11 @@ include("../../lib/export/exportUtil.php");
 
 $export = new exportUtil();
 $title = defined('CUSTOMER_NAME_TH') ? CUSTOMER_NAME_TH : 'รายงาน';
-$year_en = isset($_REQUEST["year_en"]) ? $_REQUEST["year_en"] : date('Y');
+$year_en = (int)($_REQUEST['yearEn'] ?? $_REQUEST['year_en'] ?? date('Y'));
 $year_th = $year_en + 543;
+$summaryStatusLabels = array('unassigned'=>'ยังไม่จ่ายงาน (ปกติ)', 'assigned'=>'จ่ายงานแล้ว (ปกติ)', 'continuing'=>'โครงการต่อเนื่อง', 'other'=>'อื่น ๆ');
+$summaryStatus = $summaryStatusLabels[$_REQUEST['assignment_status'] ?? ''] ?? 'ทุกสถานะที่เลือก';
+$summaryPeriod = ($_REQUEST['all_summary_years'] ?? '') === '1' ? 'ทุกปีงบประมาณตั้งแต่ 2566' : 'ปีงบประมาณ ' . $year_th;
 
 // ดึงข้อมูล
 $data_json = List_QueryParam();
@@ -65,8 +68,8 @@ function thaiDate($dateStr)
 
 		<div class="row mb-4">
 			<div class="col-12 mb-3">
-				<h4 class="font-weight-bold">รายละเอียดข้อมูล PR (ปีงบประมาณ <?= $year_th ?>)</h4>
-				<p class="text-muted">รายการใบขอซื้อ/ขอจ้างทั้งหมดในระบบ</p>
+				<h4 class="font-weight-bold">รายละเอียดข้อมูล PR (<?= htmlspecialchars($summaryPeriod, ENT_QUOTES, 'UTF-8') ?>)</h4>
+				<p class="text-muted"><?= isset($_REQUEST['Performance_Summary']) ? htmlspecialchars($summaryStatus, ENT_QUOTES, 'UTF-8') : 'รายการใบขอซื้อ/ขอจ้างทั้งหมดในระบบ' ?></p>
 			</div>
 
 			<div class="col-md-3 col-sm-6 mb-3">
@@ -121,6 +124,10 @@ function thaiDate($dateStr)
 							<?php foreach ($data as $i => $row):
 								// Logic เลือกสี Badge ตามสถานะ (ตัวอย่าง)
 								$status = $row['sp_status_hdr'] ?? '-';
+                                $isContractReservation = (int)($row['i_type_bg'] ?? 0) === 10 && trim((string)($row['c_code'] ?? '')) === '';
+                                if ($isContractReservation) $status = 'ขอออกเลขสัญญาก่อน (ยังไม่มี PR)';
+                                $displayCode = trim((string)($row['c_code'] ?? '')) ?: (trim((string)($row['contract_code'] ?? '')) ?: 'ยังไม่ออกเลข PR');
+                                $displayName = trim((string)($row['c_name'] ?? '')) ?: ($isContractReservation ? 'รายการขอออกเลขสัญญาก่อน' : 'ยังไม่ระบุชื่อรายการ');
 								$badgeClass = 'bg-status-gray';
 								if (strpos($status, 'e-GP') !== false) $badgeClass = 'bg-status-blue';
 								elseif (strpos($status, 'อนุมัติ') !== false) $badgeClass = 'bg-status-green';
@@ -128,10 +135,10 @@ function thaiDate($dateStr)
 							?>
 								<tr>
 									<td class="text-center text-muted"><?= $i + 1 ?></td>
-									<td class="font-weight-bold text-primary"><?= $row['c_code'] ?? '-' ?></td>
+									<td class="font-weight-bold text-primary"><?= htmlspecialchars($displayCode, ENT_QUOTES, 'UTF-8') ?><?php if ($isContractReservation): ?><small class="d-block text-muted">เลขสัญญา · ยังไม่มีเลข PR</small><?php endif; ?></td>
 									<td style="vertical-align: top;">
 										<div class="text-left" style="min-width: 350px; white-space: normal; word-wrap: break-word; line-height: 1.4;">
-											<?= $row['c_name'] ?? '-' ?>
+											<?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?>
 										</div>
 									</td>
 									<td>
@@ -143,7 +150,7 @@ function thaiDate($dateStr)
 										<small class="text-muted"><?= $row['dc_sub_cost'] ?? '' ?></small>
 									</td>
 									<td>
-										<span class="badge-custom <?= $badgeClass ?>"><?= $status ?></span>
+										<span class="badge-custom <?= $badgeClass ?>"><?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?></span>
 									</td>
 									<td>
 										<div style="font-size:0.9rem;"><?= $row['dc_expense_budget_type'] ?? '-' ?></div>

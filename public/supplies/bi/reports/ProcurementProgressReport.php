@@ -11,7 +11,7 @@ if (empty($_SESSION['user_id'])) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Dashboard ติดตามงานจัดซื้อจัดจ้าง</title>
-    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261130-1">
+    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261201-4">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -104,9 +104,10 @@ if (empty($_SESSION['user_id'])) {
     </section>
     <section id="monthlyTab" class="tab-pane">
         <div class="tab-title"><div><h2>สรุปข้อมูลรายปี — ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</h2><p>รวมทุกประเภทเอกสารตามปีงบประมาณที่บันทึกเหมือนหน้าภาพรวม · เดือนจากเลข PR หากไม่มีใช้วันที่เริ่มดำเนินการ รายการไม่มีเดือนแสดงแยกไว้</p></div><button id="refreshYearlySummary" class="primary-button" type="button">ดึงข้อมูลรายปีใหม่</button></div>
-        <article class="panel"><div class="panel-heading"><h2>เปรียบเทียบเดือนเดียวกันกับปีก่อน</h2><div class="header-actions"><label>ปีงบประมาณ<select id="compareFiscalYear"></select></label><label>เดือน<select id="compareFiscalMonth"></select></label></div></div><div id="yearlyComparison" aria-live="polite"></div><p class="muted">เดือนปัจจุบันเป็นยอดถึงวันที่เรียกรายงาน เทียบกับยอดทั้งเดือนของปีก่อน</p></article>
-        <article class="panel"><h2>ตารางข้อมูลรายปี (จำนวน PR)</h2><p class="muted">ตัวกรองของส่วนนี้แยกจากตัวกรองภาพรวมด้านบน · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlySummaryTable" class="table-scroll dimension-summary-table" aria-live="polite"></div></article>
-        <article class="panel"><div class="panel-heading"><h2 id="yearlyChartTitle">วงเงิน PR รายเดือน แยกตามแหล่งเงิน</h2><label>มุมมอง <select id="yearlyChartMetric"><option value="amount">วงเงินตามแหล่งเงิน (ปีที่เลือกด้านบน)</option><option value="count">จำนวน PR เปรียบเทียบทุกปี</option></select></label></div><p class="muted">วงเงินจาก PR ไม่ใช่ยอดเบิกจ่าย · ตัวเลขบนกราฟหน่วยล้านบาท · ตารางด้านล่างแสดงจำนวนเงินเต็มหน่วยบาท</p><div class="chart-holder"><canvas id="yearlySummaryChart"></canvas></div><div id="yearlyFundingTable" class="table-scroll dimension-summary-table"></div></article>
+        <article class="panel"><div class="panel-heading"><h2>เปรียบเทียบช่วงเดือนที่เลือกกับปีก่อน</h2><div class="header-actions"><label>ปีงบประมาณ<select id="compareFiscalYear"></select></label><div class="month-filter-control"><span>เดือน</span><details class="month-multiselect"><summary id="selectedMonthsLabel">เลือกเดือน</summary><div class="month-select-popup"><div class="month-select-actions"><button type="button" id="selectAllFiscalMonths">Select all</button><button type="button" id="deselectAllFiscalMonths">Deselect all</button></div><div id="compareFiscalMonth" role="group" aria-label="เลือกเดือน"></div></div></details></div></div></div><div id="yearlyComparison" aria-live="polite"></div><p class="muted">ค่าเริ่มต้นเลือกตั้งแต่ตุลาคมถึงเดือนปัจจุบัน · เปรียบเทียบเดือนชุดเดียวกันกับปีก่อน</p></article>
+        <article class="panel" id="yearlyStatusSummaryPanel"><div class="yearly-table-heading"><h2>สรุปจำนวน PR แยกตามสถานะ</h2><div id="yearlyStatusFilters" class="yearly-status-filters" role="group" aria-label="สถานะการจ่ายงาน"><label><input type="checkbox" value="unassigned" checked> ยังไม่จ่ายงาน (ปกติ)</label><label><input type="checkbox" value="assigned" checked> จ่ายงานแล้ว (ปกติ)</label><label><input type="checkbox" value="continuing" checked> โครงการต่อเนื่อง</label><label><input type="checkbox" value="other" checked> อื่น ๆ</label></div></div><p class="muted">สรุปตามปีและเดือนที่เลือก · เลือกทุกเดือนจะรวมรายการไม่ระบุเดือนด้วย · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlyStatusTotals" aria-live="polite"></div></article>
+        <article class="panel" id="yearlyTablePanel"><div class="panel-heading"><h2>ตารางข้อมูลรายปี (จำนวน PR)</h2></div><p class="muted">เปรียบเทียบจำนวนรายเดือนของแต่ละปีงบประมาณ · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlySummaryTable" class="table-scroll dimension-summary-table" aria-live="polite"></div></article>
+        <article class="panel"><div class="panel-heading"><h2 id="yearlyChartTitle">วงเงิน PR รายเดือน แยกตามแหล่งเงิน</h2><label>มุมมอง <select id="yearlyChartMetric"><option value="amount">วงเงินตามแหล่งเงิน (ปีที่เลือกด้านบน)</option><option value="count" selected>จำนวน PR เปรียบเทียบทุกปี</option></select></label></div><p class="muted">วงเงินจาก PR ไม่ใช่ยอดเบิกจ่าย · ตัวเลขบนกราฟหน่วยล้านบาท · ตารางด้านล่างแสดงจำนวนเงินเต็มหน่วยบาท</p><div class="chart-holder"><canvas id="yearlySummaryChart"></canvas></div><div id="yearlyFundingTable" class="table-scroll dimension-summary-table"></div></article>
     </section>
     <section id="contractTab" class="tab-pane">
         <div class="tab-title"><div><h2>ภาพรวมการบริหารสัญญาและการเบิกจ่าย</h2><p>สรุปสัญญา งวดงาน การรับของ ตรวจรับ และการเบิกจ่ายตามตัวกรองรายงาน</p></div></div>
@@ -165,7 +166,12 @@ if (empty($_SESSION['user_id'])) {
     <p class="overlap-explanation">นับครั้งเดียวต่อ PR โดยจัดกลุ่มพบใบกันก่อนกลุ่มก่อหนี้ · “บันทึกใบกันเหลื่อมแล้ว” หมายถึงพบเลขใบกันในทะเบียนที่ใช้งาน ไม่ได้ยืนยันว่าอนุมัติหรือเบิกจ่ายแล้ว · PR และใบตรวจรับ/AP มี c_overlap ส่วน PO มีทั้ง c_overlap และ c_overlap2 · AP ที่ส่งเบิกตรวจ c_booking เพิ่มเติม · รายการที่มีคำเตือนยังต้องตรวจเลขและปีจากหลักฐาน</p>
     <div class="table-scroll overlap-dialog-table"><table><thead><tr><th>เลข PR / ดูรายละเอียด</th><th>โครงการ/รายการ</th><th>เลขสัญญา (PO)</th><th>เลขใบกันทั้งหมด</th><th>กลุ่มใบกัน</th><th>การก่อหนี้</th><th>ผลตรวจสอบ</th></tr></thead><tbody id="overlapDialogRows"></tbody></table></div>
 </dialog>
+<dialog id="dimensionDetailsDialog" class="overlap-dialog" aria-labelledby="dimensionDetailsTitle">
+    <header><div><h2 id="dimensionDetailsTitle">รายละเอียด PR ตามกลุ่มงาน</h2><p id="dimensionDetailsCount"></p></div><button id="closeDimensionDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
+    <div class="table-scroll"><table><thead><tr><th>เลข PR / สัญญา</th><th>โครงการ/รายการ</th><th>ประเภทงาน</th><th>สถานะ</th><th>เจ้าหน้าที่</th><th>หน่วยงาน</th><th>แหล่งเงิน</th><th>วงเงิน PR (บาท)</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="dimensionDetailsRows"></tbody></table></div>
+</dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
-<script src="../js/ProcurementProgressDashboard.js?v=20261130-10"></script>
-<script src="../js/ProcurementYearlySummary.js?v=20261130-3"></script>
+<script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261201-5"></script>
+<script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>

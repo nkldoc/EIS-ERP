@@ -3,6 +3,8 @@ include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
 
+require_once __DIR__ . "/ProcurementYearlyStatusFilter.php";
+
 $db = new DatabaseServer();
 $date = new i_date();
 
@@ -51,8 +53,22 @@ function List_QueryParam()
         if (!$psYear) { $psYear = (int)($_REQUEST['year'] ?? 0) - 543 + ((int)($_REQUEST['month'] ?? 0)>=10 ? 1 : 0); }
         $psMonth = (int)($_REQUEST['month'] ?? 0);
         $monthExpression = "CASE WHEN b.c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2)) ELSE MONTH(b.d_tor_date) END";
-        $where .= " AND TRY_CONVERT(INT,b.i_yyyy) = " . $psYear;
-        $where .= $psMonth === 0 ? " AND (" . $monthExpression . ") IS NULL" : " AND (" . $monthExpression . ") = " . $psMonth;
+        $yearExpression = "CASE WHEN TRY_CONVERT(INT,b.i_yyyy)<2500 THEN TRY_CONVERT(INT,b.i_yyyy)+543 ELSE TRY_CONVERT(INT,b.i_yyyy) END";
+        if (($_REQUEST['all_summary_years'] ?? '') === '1') {
+            $where .= " AND " . $yearExpression . " >=2566";
+        } else {
+            $where .= " AND " . $yearExpression . " = " . ($psYear < 2500 ? $psYear + 543 : $psYear);
+        }
+        if (isset($_REQUEST['fiscal_months'])) {
+            $fiscalMonths = array_filter(explode(',', (string)$_REQUEST['fiscal_months']), function($value) {
+                return ctype_digit($value) && intval($value)>=1 && intval($value)<=12;
+            });
+            $docMonths = array_unique(array_map(function($value) { $m=intval($value); return $m<=3 ? $m+9 : $m-3; }, $fiscalMonths));
+            $where .= $docMonths ? ' AND ('.$monthExpression.') IN ('.implode(',', $docMonths).')' : ' AND 1=0';
+        } elseif (($_REQUEST['all_months'] ?? '') !== '1') {
+            $where .= $psMonth === 0 ? " AND (" . $monthExpression . ") IS NULL" : " AND (" . $monthExpression . ") = " . $psMonth;
+        }
+        $where .= procurementYearlyStatusCondition("b");
         $typeCondition = "";
 	}
 	$sqlMain = "SET NOCOUNT ON 
@@ -74,8 +90,13 @@ function List_QueryParam()
 
 						,b.c_name
 						,b.c_code
+						,b.i_type_bg
+						,con.c_code AS contract_code
 						from sp_Tor a
 						inner join NMU_ERP..sp_Tor b on a.tor_id = b.tor_id 
+                        OUTER APPLY (SELECT TOP 1 c.c_code FROM NMU_ERP.dbo.sp_tor_contract c
+                            WHERE c.sp_tor_id=b.tor_id AND c.i_enabled=1
+                            ORDER BY c.sp_tor_contract_id DESC) con
 						where 1 = 1 
 						AND a.i_enabled = 1
 						{$typeCondition}
@@ -107,6 +128,8 @@ function List_QueryParam()
 				"sp_tor_id"                         => $row["pr_id"],
 				"c_code"                            => $row["c_code"],
 				"c_name"                            => $row["c_name"],
+                "i_type_bg"                         => intval($row["i_type_bg"]),
+                "contract_code"                     => $row["contract_code"],
 				// "tor_type"                          => $row["tor_type"],
 				"sp_emp"                         => $row["sp_emp"],
 				"sp_status_hdr"                       => $row["sp_status_hdr"],

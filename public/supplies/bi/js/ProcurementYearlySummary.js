@@ -1,8 +1,13 @@
 (function () {
   "use strict";
   var months = ["ตุลาคม", "พฤศจิกายน", "ธันวาคม", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน"];
-  var byYear = {}, fundRows = [], chart, loaded = false;
+  var statusRows = [], byYear = {}, fundRows = [], chart, loaded = false, appliedStatuses = "unassigned,assigned,continuing,other";
   function el(id) { return document.getElementById(id); }
+  function bangkokNow() {
+    var parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric'}).formatToParts(new Date());
+    var values={};parts.forEach(function(part){values[part.type]=Number(part.value);});
+    return {year:values.year,month:values.month};
+  }
   function num(value) { return Number(value).toLocaleString("th-TH"); }
   function esc(value) { return String(value).replace(/[&<>"']/g, function(c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function amount(value) { return Number(value).toLocaleString("th-TH", {minimumFractionDigits:2, maximumFractionDigits:2}); }
@@ -25,7 +30,7 @@
       labels.push("ไม่ระบุเดือน");
       var funds=Object.create(null);
       fundRows.forEach(function(row) {
-        if(Number(row.year_th)!==year)return;
+        if(year && Number(row.year_th)!==year)return;
         var month=Number(row.month_no), name=String(row.fund_source||"ไม่ระบุแหล่งเงิน");
         if(!Number.isInteger(month)||month<0||month>12)return;
         if(!funds[name])funds[name]=new Array(13).fill(0);
@@ -66,55 +71,113 @@
     return result;
   }
   function detailLink(year, month, count) {
+    if(Array.isArray(month)||!month)return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">'+num(count)+'</a>';
     var docYear = month <= 3 ? year - 1 : year, docMonth = month === 13 ? 0 : (month <= 3 ? month + 9 : month - 3);
-    return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?year=' + docYear + '&yearEn=' + (year - 543) + '&monthbg=' + month + '&month=' + docMonth + '&dc_expense_budget_type_id=0&bg_expense_id=0&Performance_Summary=1">' + num(count) + '</a>';
+    return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?year=' + docYear + '&yearEn=' + (year - 543) + '&monthbg=' + month + '&month=' + docMonth + '&dc_expense_budget_type_id=0&bg_expense_id=0&Performance_Summary=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(count) + '</a>';
+  }
+  function periodQuery(year, month) {
+    if(Array.isArray(month))return (year ? '&yearEn='+(year-543) : '&all_summary_years=1')+(month.length===12 ? '&all_months=1' : '&fiscal_months='+encodeURIComponent(month.join(',')));
+    return (year ? '&yearEn=' + (year-543) : '&all_summary_years=1') + (month ? '&month=' + (month<=3 ? month+9 : month-3) : '&all_months=1');
+  }
+  function periodCount(values, month) {
+    if(Array.isArray(month))return month.length===12 ? values.reduce(function(a,b){return a+b;},0) : month.reduce(function(sum,m){return sum+values[m-1];},0);
+    return month ? values[month-1] : values.reduce(function(a,b){return a+b;},0);
+  }
+  function statusGroups() {
+    return [['unassigned','\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e08\u0e48\u0e32\u0e22\u0e07\u0e32\u0e19 (\u0e1b\u0e01\u0e15\u0e34)'],['assigned','\u0e08\u0e48\u0e32\u0e22\u0e07\u0e32\u0e19\u0e41\u0e25\u0e49\u0e27 (\u0e1b\u0e01\u0e15\u0e34)'],['continuing','\u0e42\u0e04\u0e23\u0e07\u0e01\u0e32\u0e23\u0e15\u0e48\u0e2d\u0e40\u0e19\u0e37\u0e48\u0e2d\u0e07'],['other','\u0e2d\u0e37\u0e48\u0e19 \u0e46']];
+  }
+  function renderStatusTotals() {
+    var year=Number(el('compareFiscalYear').value), month=selectedFiscalMonths();
+    var totals={unassigned:0,assigned:0,continuing:0,other:0};
+    statusRows.forEach(function(row){if((!year||Number(row.year_th)===year)&&(month.length===12||month.indexOf(Number(row.month_no))>=0)&&appliedStatuses.split(',').indexOf(row.assignment_status)>=0)totals[row.assignment_status]+=Number(row.total_pr);});
+    var groups = statusGroups();
+    var periodLabel = 'แสดงข้อมูล: ' + selectedMonthsText() + ' · ' + (year ? 'ปีงบประมาณ ' + year : 'ทุกปีงบประมาณ (ตั้งแต่ 2566)');
+    var accumulatedTotal = groups.reduce(function(sum, group){return sum + totals[group[0]];}, 0);
+    var accumulatedLink = '<a class="yearly-accumulated-total" target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">ยอดสะสมรวม '+num(accumulatedTotal)+' รายการ</a>';
+    el('yearlyStatusTotals').innerHTML='<p class="yearly-selected-period"><strong>'+esc(periodLabel)+'</strong></p><div class="metric-grid">'+groups.map(function(group){return '<article class="metric-card"><div><span>'+group[1]+'</span><strong><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+(appliedStatuses.split(',').indexOf(group[0])>=0?group[0]:'')+'">'+num(totals[group[0]])+'</a></strong><small>PR</small></div></article>';}).join('')+'</div>';
+    el('yearlyStatusTotals').querySelector('.yearly-selected-period').insertAdjacentHTML('beforeend', ' · '+accumulatedLink);
   }
   function growth(current, previous) {
     return previous === 0 ? (current === 0 ? "0%" : "คำนวณ % ไม่ได้ (ปีก่อนเป็น 0)") : ((current - previous) >= 0 ? "+" : "") + ((current - previous) * 100 / previous).toFixed(1) + "%";
   }
   function renderComparison() {
-    var year = Number(el("compareFiscalYear").value), month = Number(el("compareFiscalMonth").value);
+    var year = Number(el("compareFiscalYear").value), month = selectedFiscalMonths();
+    renderStatusTotals();
+    if (!year) {
+      var total=Object.keys(byYear).reduce(function(sum,y){return sum+periodCount(byYear[y],month);},0);
+      el("yearlyComparison").innerHTML='<div class="metric-card"><div><span>'+el('compareFiscalYear').selectedOptions[0].textContent+' / '+selectedMonthsText()+'</span><strong><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(0,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">'+num(total)+'</a></strong><small>PR</small></div></div>';return;
+    }
     if (!byYear[year]) { el("yearlyComparison").textContent = "ไม่พบข้อมูลรายปี"; return; }
-    var current = byYear[year][month - 1], previous = byYear[year - 1] ? byYear[year - 1][month - 1] : null;
+    var current = periodCount(byYear[year],month), previous = byYear[year - 1] ? periodCount(byYear[year - 1],month) : null;
     var difference = previous === null ? null : current - previous;
-    el("yearlyComparison").innerHTML = '<div class="metric-grid"><article class="metric-card"><div><span>' + months[month - 1] + ' ปีงบประมาณ ' + year + '</span><strong>' + detailLink(year, month, current) + '</strong><small>รายการ PR</small></div></article><article class="metric-card"><div><span>เดือนเดียวกัน ปีงบประมาณ ' + (year - 1) + '</span><strong>' + (previous === null ? '—' : detailLink(year - 1, month, previous)) + '</strong><small>' + (previous === null ? 'ไม่มีข้อมูลปีก่อน' : 'รายการ PR') + '</small></div></article><article class="metric-card"><div><span>เปลี่ยนแปลงจากปีก่อน</span><strong>' + (difference === null ? '—' : (difference > 0 ? '+' : '') + num(difference)) + '</strong><small>' + (previous === null ? 'ไม่มีข้อมูลสำหรับเปรียบเทียบ' : growth(current, previous)) + '</small></div></article></div>';
+    el("yearlyComparison").innerHTML = '<div class="metric-grid"><article class="metric-card"><div><span>' + selectedMonthsText() + ' ปีงบประมาณ ' + year + '</span><strong>' + detailLink(year, month, current) + '</strong><small>รายการ PR</small></div></article><article class="metric-card"><div><span>เดือนเดียวกัน ปีงบประมาณ ' + (year - 1) + '</span><strong>' + (previous === null ? '—' : detailLink(year - 1, month, previous)) + '</strong><small>' + (previous === null ? 'ไม่มีข้อมูลปีก่อน' : 'รายการ PR') + '</small></div></article><article class="metric-card"><div><span>เปลี่ยนแปลงจากปีก่อน</span><strong>' + (difference === null ? '—' : (difference > 0 ? '+' : '') + num(difference)) + '</strong><small>' + (previous === null ? 'ไม่มีข้อมูลสำหรับเปรียบเทียบ' : growth(current, previous)) + '</small></div></article></div>';
   }
   function render() {
     var years = Object.keys(byYear).map(Number).sort(function (a, b) { return a - b; });
-    var selected = el("compareFiscalYear").value, now = new Date(), currentYear = now.getFullYear() + (now.getMonth() >= 9 ? 544 : 543);
-    el("compareFiscalYear").innerHTML = years.map(function (year) { return '<option value="' + year + '">' + year + '</option>'; }).join("");
-    el("compareFiscalYear").value = byYear[selected] ? selected : String(byYear[currentYear] ? currentYear : years[years.length - 1]);
-    var html = '<table><thead><tr><th>ปีงบประมาณ</th>' + months.concat(["ไม่ระบุเดือน"]).map(function (month) { return '<th>' + month + '</th>'; }).join("") + '<th>รวม</th></tr></thead><tbody>';
+    var selected = el("compareFiscalYear").value, now = bangkokNow(), currentYear = now.year + (now.month >= 10 ? 544 : 543);
+    if(years.indexOf(currentYear)<0)years.push(currentYear);
+    years.sort(function(a,b){return a-b;});
+    el("compareFiscalYear").innerHTML = '<option value="0">\u0e17\u0e38\u0e01\u0e1b\u0e35</option>' + years.map(function (year) { return '<option value="' + year + '">' + year + '</option>'; }).join("");
+    el("compareFiscalYear").value = selected === "0" || years.indexOf(Number(selected))>=0 ? selected : String(currentYear);
+    var html = '<table><thead><tr><th>ปีงบประมาณ</th>' + months.concat(["ไม่ระบุเดือน"]).map(function (month) { return '<th>' + month + '</th>'; }).join("") + statusGroups().map(function(group){return '<th>'+group[1]+'</th>';}).join('') + '<th>รวม</th></tr></thead><tbody>';
     years.forEach(function (year) {
+      if(!byYear[year])byYear[year]=new Array(13).fill(0);
       html += '<tr><th>' + year + '</th>' + byYear[year].map(function (value, index) {
         var previous = byYear[year - 1];
         return '<td>' + detailLink(year, index + 1, value) + (previous ? '<small>' + growth(value, previous[index]) + '</small>' : '') + '</td>';
-      }).join("") + '<td class="dimension-total">' + num(byYear[year].reduce(function (sum, value) { return sum + value; }, 0)) + '</td></tr>';
+      }).join("") + statusGroups().map(function(group){
+        var count=statusRows.reduce(function(sum,row){return sum+(Number(row.year_th)===year && row.assignment_status===group[0] && appliedStatuses.split(',').indexOf(group[0])>=0 ? Number(row.total_pr):0);},0);
+        return '<td><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,0)+'&assignment_status='+(appliedStatuses.split(',').indexOf(group[0])>=0?group[0]:'')+'">'+num(count)+'</a></td>';
+      }).join('') + '<td class="dimension-total">' + '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1&yearEn=' + (year-543) + '&all_months=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(byYear[year].reduce(function (sum, value) { return sum + value; }, 0)) + '</a>' + '</td></tr>';
     });
     el("yearlySummaryTable").innerHTML = years.length ? html + '</tbody></table>' : '<p class="empty-state">ไม่พบข้อมูลรายปี</p>';
     renderComparison();
     renderChart();
   }
-  function load() {
-    var button = el("refreshYearlySummary");
-    if (button.disabled) return;
-    button.disabled = true;
-    el("yearlySummaryTable").textContent = "กำลังโหลดข้อมูลรายปี...";
-    fetch("../api/List_Rep_Yearly_PR_Performance_Summary.php?fn=List_QueryParam", {credentials: "same-origin"})
-      .then(function (response) { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
-      .then(function (result) {
-        if (!Array.isArray(result.data)) throw new Error("รูปแบบข้อมูลรายปีไม่ถูกต้อง");
-        if (!Array.isArray(result.funds)) throw new Error("ไม่พบข้อมูลวงเงินแยกตามแหล่งเงิน");
-        fundRows=result.funds; byYear = groupRows(result.data); render(); loaded = true;
-      })
-      .catch(function (error) { el("yearlySummaryTable").textContent = "โหลดข้อมูลรายปีไม่สำเร็จ: " + error.message; })
-      .finally(function () { button.disabled = false; });
+  async function load() {
+    var button=el('refreshYearlySummary');
+    if(button.disabled)return;
+    button.disabled=true;
+    var filters=el('yearlyStatusFilters').querySelectorAll('input');
+    var progress=window.procurementLoadProgress('Yearly PR'), failure;
+    try {
+      var statuses=await progress.step('1/10',function(){return Array.prototype.filter.call(filters,function(input){return input.checked;}).map(function(input){return input.value;}).join(',');});
+      Array.prototype.forEach.call(filters,function(input){input.disabled=true;});
+      var response=await progress.step('2/10',function(){return fetch('../api/List_Rep_Yearly_PR_Performance_Summary.php?fn=List_QueryParam&assignment_status='+encodeURIComponent(statuses),{credentials:'same-origin'});});
+      await progress.step('3/10',function(){if(!response.ok)throw new Error('HTTP '+response.status);});
+      var result=await progress.step('4/10',function(){return response.json();});
+      await progress.step('5/10',function(){if(!Array.isArray(result.data))throw new Error('Invalid yearly data');});
+      await progress.step('6/10',function(){if(!Array.isArray(result.funds))throw new Error('Invalid funding data');fundRows=result.funds;});
+      await progress.step('7/10',function(){if(!Array.isArray(result.status_totals))throw new Error('Invalid status totals');statusRows=result.status_totals;});
+      await progress.step('8/10',function(){byYear=groupRows(result.data);appliedStatuses=statuses;});
+      await progress.step('9/10',render);
+      await progress.step('10/10',function(){loaded=true;});
+    } catch(error) {
+      failure=error;el('yearlySummaryTable').textContent=error.message;
+    } finally {
+      progress.finish(failure);button.disabled=false;
+      Array.prototype.forEach.call(filters,function(input){input.disabled=false;});
+    }
   }
-  el("compareFiscalMonth").innerHTML = months.map(function (month, index) { return '<option value="' + (index + 1) + '">' + month + '</option>'; }).join("");
-  el("compareFiscalMonth").value = String((new Date().getMonth() + 3) % 12 + 1);
-  el("compareFiscalMonth").addEventListener("change", renderComparison);
+  var currentFiscalMonth=(bangkokNow().month+2)%12+1;
+  el('compareFiscalMonth').innerHTML=months.map(function(month,index){return '<label><input type="checkbox" value="'+(index+1)+'"'+(index<currentFiscalMonth?' checked':'')+'> '+esc(month)+'</label>';}).join('');
+  function selectedFiscalMonths() {
+    return Array.prototype.filter.call(el('compareFiscalMonth').querySelectorAll('input'),function(input){return input.checked;}).map(function(input){return Number(input.value);});
+  }
+  function selectedMonthsText() {
+    var selected=selectedFiscalMonths();
+    return selected.length===12 ? '\u0e17\u0e38\u0e01\u0e40\u0e14\u0e37\u0e2d\u0e19' : selected.length ? selected.map(function(m){return months[m-1];}).join(', ') : '\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e40\u0e14\u0e37\u0e2d\u0e19';
+  }
+  function updateMonths() {
+    el('selectedMonthsLabel').textContent=selectedMonthsText();
+    if(loaded)renderComparison();
+  }
+  el('compareFiscalMonth').addEventListener('change',updateMonths);
+  [['selectAllFiscalMonths',true],['deselectAllFiscalMonths',false]].forEach(function(action){el(action[0]).addEventListener('click',function(){Array.prototype.forEach.call(el('compareFiscalMonth').querySelectorAll('input'),function(input){input.checked=action[1];});updateMonths();});});
+  updateMonths();
   el("compareFiscalYear").addEventListener("change", function(){renderComparison();renderChart();});
   el("yearlyChartMetric").addEventListener("change", renderChart);
+  el("yearlyStatusFilters").addEventListener("change", load);
   el("refreshYearlySummary").addEventListener("click", load);
   document.querySelector(".dashboard-tabs").addEventListener("click", function (event) {
     var button = event.target.closest("button");
@@ -123,4 +186,5 @@
       else if (chart) chart.resize();
     }
   });
+  load();
 })();

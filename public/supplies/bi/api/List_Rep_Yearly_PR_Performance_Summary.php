@@ -3,6 +3,8 @@ include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
 
+require_once __DIR__ . "/ProcurementYearlyStatusFilter.php";
+
 $db = new DatabaseServer();
 $date = new i_date();
 
@@ -13,13 +15,14 @@ $con = null;
 function List_QueryParam()
 {
 	global $db, $date, $root, $data, $con, $arr_status;
+	$statusCondition = procurementYearlyStatusCondition("s");
 	// Same active-document population and stored fiscal year as the overview.
 	$sqlMain = "SET NOCOUNT ON;
         ;WITH pr AS (
             SELECT CASE WHEN TRY_CONVERT(INT,i_yyyy)<2500 THEN TRY_CONVERT(INT,i_yyyy)+543 ELSE TRY_CONVERT(INT,i_yyyy) END AS year_th,
                 CASE WHEN c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) BETWEEN 1 AND 12
                     THEN TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) ELSE MONTH(d_tor_date) END AS doc_month
-            FROM NMU_ERP.dbo.sp_Tor WHERE i_enabled=1
+            FROM NMU_ERP.dbo.sp_Tor s WHERE i_enabled=1 {$statusCondition}
         ), monthly AS (
             SELECT year_th, CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END AS month_no,
                 COUNT(*) AS total_pr
@@ -52,7 +55,7 @@ function List_QueryParam()
             CASE WHEN s.c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2)) ELSE MONTH(s.d_tor_date) END AS doc_month,
             ISNULL(s.f_total_amt,0) AS amount,
             ISNULL((SELECT TOP 1 bt.c_name FROM NMU_DATACENTER.dbo.dc_expense_budget_type bt WHERE bt.dc_expense_budget_type_id=s.dc_expense_budget_type_id),N'ไม่ระบุแหล่งเงิน') AS fund_source
-        FROM NMU_ERP.dbo.sp_Tor s WHERE s.i_enabled=1
+        FROM NMU_ERP.dbo.sp_Tor s WHERE s.i_enabled=1 {$statusCondition}
     ) SELECT year_th, CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END AS month_no,
         fund_source,SUM(amount) AS amount
     FROM pr WHERE year_th>=2566
@@ -68,13 +71,28 @@ function List_QueryParam()
 		$fundRow['amount'] = floatval($fundRow['amount']);
 		$funds[] = $fundRow;
 	}
-	// exit;
+	$statusTotals = array();
+	$statusExpression = procurementYearlyStatusExpression('s');
+	$totalsSql = "WITH pr AS (SELECT {$statusExpression} AS assignment_status,
+        CASE WHEN TRY_CONVERT(INT,i_yyyy)<2500 THEN TRY_CONVERT(INT,i_yyyy)+543 ELSE TRY_CONVERT(INT,i_yyyy) END AS year_th,
+        CASE WHEN c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) ELSE MONTH(d_tor_date) END AS doc_month
+        FROM NMU_ERP.dbo.sp_Tor s WHERE i_enabled=1
+        ) SELECT assignment_status,year_th,CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END AS month_no,COUNT(*) AS total_pr
+        FROM pr WHERE year_th>=2566 GROUP BY assignment_status,year_th,doc_month";
+	$totalsStmt = $db->QueryParam($totalsSql, array());
+	if (!$totalsStmt) {
+		http_response_code(500);
+		echo json_encode(array('success'=>false,'message'=>'Cannot load status totals'));
+		return;
+	}
+	while ($row = $db->Fetch($totalsStmt)) $statusTotals[] = $row;
 	echo json_encode(array(
 		"debug"                 => true,
 		$root					=> ${$root},
 
 		"totalCount"            => $i,
 		"funds"                 => $funds,
+		"status_totals"         => $statusTotals,
 	));
 }
 $fn = $_GET['fn'] ?? '';
