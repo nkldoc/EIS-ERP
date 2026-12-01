@@ -172,6 +172,6 @@ if (empty($_SESSION['user_id'])) {
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261201-5"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261201-6"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>

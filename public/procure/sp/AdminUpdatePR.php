@@ -41,6 +41,7 @@ if (!isset($_SESSION['user_id'])) {
         </style>
         <script type="text/javascript" src="adminupdatepr/stores.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="adminupdatepr/FormAdd.js?_dc=<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="adminupdatepr/PRProductTypeEditor.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="adminupdatepr/FormGrid.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="adminupdatepr/FormGridDtl.js?_dc=<?= __VPRODUCT_; ?>"></script>
     </head>

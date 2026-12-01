@@ -16,6 +16,10 @@
       "อยู่ระหว่างดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
       "กำลังดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
       "บริหารสัญญา":"บันทึกสัญญาหรือใบสั่งซื้อแล้ว แต่ยังไม่ได้จัดทำงวดงาน",
+      "จัดทำสัญญา (ยังไม่จัดทำงวด)":"มีสัญญาที่เปิดใช้งาน แต่ยังไม่มีงวดงานเชื่อมกับสัญญาของ PR นี้",
+      "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)":"รายการประเภทขอออกเลขสัญญาก่อน ยังไม่มีเลข PR และยังไม่มีงวดงาน",
+      "ยกเลิก":"สถานะล่าสุดของรายการระบุว่ายกเลิก",
+      "ไม่ระบุสถานะ":"ไม่มีข้อมูลสถานะที่ใช้ระบุขั้นตอนของรายการได้",
       "บริหารสัญญา/งวด":"เริ่มจากเมนูจัดทำงวด เมื่อพบเลขที่งวด (period_id) อย่างน้อย 1 งวด",
       "รับของ":"เริ่มจากเมนูรับของ เมื่อมีวันที่รับของหรือเลขที่รับของของงวด",
       "ตรวจรับ":"เริ่มจากเมนูตรวจรับ เมื่อมีเลขที่ตรวจรับ (check_id) และวันที่หรือเลขที่ตรวจรับ",
@@ -127,7 +131,7 @@
     var canvas=el("dimensionChart"),oldError=document.querySelector(".dimension-error");if(oldError)oldError.remove();canvas.style.display="block";
     var axis=el("workloadAxis").value,colorField=el("workloadColor").value,axisTotals={},series={};
     var dimensionLabels={status:"สถานะ",owner_name:"เจ้าหน้าที่",procurement_type:"ประเภทงาน",method_name:"วิธีจัดหา",fund_source:"แหล่งเงิน"};document.querySelector(".dimension-heading h2").textContent="ปริมาณงานตาม"+dimensionLabels[axis]+" แยกสีตาม"+dimensionLabels[colorField];
-    function dimension(row,field){var value,current;if(field==="status"){current=stage(row);if(statusDescription(current)!=="สถานะจากเหตุการณ์ติดตามงานล่าสุดของ PR")return current;if(/ยกเลิก/.test(current))return "ยกเลิก";return "อื่น/ปัญหา";}if(field==="method_name")return procurementMethodLabel(row);value=row[field]||"ไม่ระบุ";if(field==="procurement_type"&&String(value).indexOf("จ้างไม่ได้ของ")>=0)return "จ้าง";return value;}
+    function dimension(row,field){var value;if(field==="status")return flowStatusLabel(row);if(field==="method_name")return procurementMethodLabel(row);value=row[field]||"ไม่ระบุ";if(field==="procurement_type"&&String(value).indexOf("จ้างไม่ได้ของ")>=0)return "จ้าง";return value;}
     filteredRows.forEach(function(r){var x=dimension(r,axis),key=dimension(r,colorField),value=workloadMetric==="amount"?Number(r.pr_amount||0)/1000000:1;axisTotals[x]=(axisTotals[x]||0)+value;series[key]=series[key]||{};series[key][x]=(series[key][x]||0)+value;});
     var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"],labels=Object.keys(axisTotals);
     if(axis==="status")labels.sort(function(a,b){var ai=statusOrder.indexOf(a),bi=statusOrder.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi);});else labels.sort(function(a,b){return axisTotals[b]-axisTotals[a];});if(axis==="owner_name")labels=labels.slice(0,30);
@@ -165,7 +169,11 @@
     if(!el('dimensionDetailsDialog').open)el('dimensionDetailsDialog').showModal();
   }
   function flowTypeLabel(row){var value=String(row.procurement_type||"ไม่ระบุ");return value.indexOf("จ้างไม่ได้ของ")>=0?"จ้าง":value;}
-  function flowStatusLabel(row){var current=stage(row);if(statusDescription(current)!=="สถานะจากเหตุการณ์ติดตามงานล่าสุดของ PR")return current;if(/ยกเลิก/.test(current))return "ยกเลิก";return "อื่น/ปัญหา";}
+  function flowStatusLabel(row){
+    var current=String(stage(row)||'').trim();
+    if(/^ยกเลิก/.test(current))return 'ยกเลิก';
+    return current || 'ไม่ระบุสถานะ';
+  }
   function renderSankey(){
     var holder=el("sankeyChart");if(!holder)return;holder.innerHTML="";if(!window.d3||!d3.sankey){holder.innerHTML='<div class="empty-state">ไม่สามารถโหลดส่วนแสดงผล Sankey ได้</div>';return;}
     var nodeMap={},linkMap={},palette=["#5046e5","#14a6dc","#12b886","#f59e0b","#e64398","#ef4444","#64748b","#7c3aed"];

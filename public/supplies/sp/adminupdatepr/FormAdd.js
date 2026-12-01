@@ -4209,6 +4209,11 @@ formAdd = function (args) {
                                         },
                                     }, ///i_purchase
                                     {
+                                        xtype: 'button', fieldLabel: '\u0e02\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e44\u0e14\u0e49\u0e21\u0e32',
+                                        text: '\u0e41\u0e01\u0e49\u0e44\u0e02 \u0e44\u0e21\u0e48\u0e21\u0e35\u0e02\u0e2d\u0e07 / \u0e27\u0e31\u0e2a\u0e14\u0e38 / \u0e04\u0e23\u0e38\u0e20\u0e31\u0e13\u0e11\u0e4c',
+                                        handler: function(){Ext.editPrProductType(Ext.select_row.id, Ext.getCmp('sp_tor_dtl_id').getValue());}
+                                    },
+                                    {
                                         xtype: "textfield",
                                         width: 150,
                                         fieldLabel: "ประเภท PR",
