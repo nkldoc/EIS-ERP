@@ -39,6 +39,7 @@ if ($keyword !== "") {
 $sql = "SELECT
             s.tor_id, s.c_code AS pr_code, s.c_name, s.i_yyyy, s.i_type_bg,
             ISNULL(s.sp_emp_id, 0) AS assigned_owner_id, ISNULL(s.plan_status, 0) AS plan_status,
+            s.plan_code,s.plan_seq,
             s.c_overlap AS pr_overlap_code, s.i_overlap AS pr_overlap_flag, s.i_yyyy_overlap AS pr_overlap_year,
             CONVERT(VARCHAR, s.d_tor_date, 120) AS procurement_start_date,
             CONVERT(VARCHAR, s.d_egp_date, 120) AS announcement_date,

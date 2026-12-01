@@ -173,12 +173,16 @@
   function dimensionDetailRows(status,column,field){
     return filteredRows.filter(function(row){return (!status||flowStatusLabel(row)===status)&&(!column||dimensionColumnValue(row,field)===column);});
   }
+  function prPlanCells(row){
+    var code=String(row.plan_code||'').trim(),match=code.match(/^(0[1-6])(?:-|$)/);
+    return '<td>'+esc(match?match[1]:'ไม่ระบุ')+'</td><td>'+esc(code||'ไม่ระบุ')+'</td><td>'+esc(row.plan_seq==null||row.plan_seq===''?'ไม่ระบุ':row.plan_seq)+'</td>';
+  }
   function openDimensionDetails(status,column,providedRows,providedTitle){
     var field=el('dimensionTableColumns').value,rows=providedRows||dimensionDetailRows(status,column,field);
     el('dimensionDetailsTitle').textContent=(status||'\u0e23\u0e27\u0e21\u0e17\u0e38\u0e01\u0e2a\u0e16\u0e32\u0e19\u0e30')+' \u00b7 '+(column||'\u0e23\u0e27\u0e21\u0e17\u0e38\u0e01\u0e2a\u0e16\u0e32\u0e19\u0e30');
     if(providedTitle)el('dimensionDetailsTitle').textContent=providedTitle;
     el('dimensionDetailsCount').textContent=number(rows.length)+' PR \u00b7 '+money(rows.reduce(function(sum,row){return sum+Number(row.pr_amount||0);},0));
-    el('dimensionDetailsRows').innerHTML=rows.map(function(row){return '<tr><td>'+esc(row.pr_code||row.contract_code||'\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</td><td class="overlap-project">'+esc(row.c_name||stage(row))+'</td><td>'+esc(flowTypeLabel(row))+'</td><td>'+esc(stage(row))+'</td><td>'+esc(row.owner_name)+'</td><td>'+esc(row.department_name)+'</td><td>'+esc(row.fund_source)+'</td><td>'+money(row.pr_amount)+'</td><td>'+number(row.period_total||0)+'</td><td>'+number(row.arrival_total||0)+'</td><td>'+number(row.inspection_total||0)+'</td><td>'+number(row.paid_total||0)+'</td></tr>';}).join('')||'<tr><td colspan="12">\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25</td></tr>';
+    el('dimensionDetailsRows').innerHTML=rows.map(function(row){return '<tr><td>'+esc(row.pr_code||row.contract_code||'\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</td><td class="overlap-project">'+esc(row.c_name||stage(row))+'</td><td>'+esc(flowTypeLabel(row))+'</td><td>'+esc(stage(row))+'</td>'+prPlanCells(row)+'<td>'+esc(row.owner_name)+'</td><td>'+esc(row.department_name)+'</td><td>'+esc(row.fund_source)+'</td><td>'+money(row.pr_amount)+'</td><td>'+number(row.period_total||0)+'</td><td>'+number(row.arrival_total||0)+'</td><td>'+number(row.inspection_total||0)+'</td><td>'+number(row.paid_total||0)+'</td></tr>';}).join('')||'<tr><td colspan="15">\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25</td></tr>';
     if(!el('dimensionDetailsDialog').open)el('dimensionDetailsDialog').showModal();
   }
   function flowTypeLabel(row){var value=String(row.procurement_type||"ไม่ระบุ");return value.indexOf("จ้างไม่ได้ของ")>=0?"จ้าง":value;}
