@@ -399,6 +399,23 @@
     var match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)/);
     return match ? match[3]+'/'+match[2]+'/'+(Number(match[1])+543)+' '+match[4]+' น.' : 'ไม่พบเวลาบันทึก';
   }
+  var problemHistoryRequest=0;
+  function renderProblemHistory(rows){
+    var levels=['ปกติ','มีปัญหาเล็กน้อย / ดำเนินการต่อได้','มีปัญหา / ไม่สามารถดำเนินการต่อได้'];
+    if(!rows.length)return '<p class="muted">ยังไม่มีประวัติการติดตาม</p>';
+    return '<table><thead><tr><th>ล่าสุด</th><th>วันที่บันทึก</th><th>ประเภทความก้าวหน้า</th><th>ระดับปัญหา</th><th>ความก้าวหน้า / รายละเอียดปัญหา</th><th>ผู้บันทึก</th></tr></thead><tbody>'+rows.map(function(row,index){
+      var level=Number(row.importance_level||0);
+      return '<tr><td>'+(index===0?'<b class="purple-text">ล่าสุด</b>':'')+'</td><td>'+esc(problemRecordedTime(row.recorded_at))+'</td><td>'+esc(row.progress_type||row.event_title||'ไม่ระบุ')+'</td><td><span class="level level-'+Math.min(2,Math.max(0,level))+'">'+esc(levels[level]||'ไม่ระบุ')+'</span></td><td class="problem-history-text">'+esc(row.event_detail||'ไม่ได้ระบุรายละเอียด')+'</td><td>'+esc(row.recorded_by||'ไม่ระบุผู้บันทึก')+'</td></tr>';
+    }).join('')+'</tbody></table>';
+  }
+  function loadProblemHistory(prId){
+    var request=++problemHistoryRequest;
+    el('problemDetailsHistory').textContent='กำลังโหลดประวัติการติดตาม...';
+    fetch('../api/List_ProcurementProgressHistory.php?pr_id='+encodeURIComponent(prId),{credentials:'same-origin'})
+      .then(function(response){if(!response.ok)throw new Error('โหลดประวัติไม่สำเร็จ (HTTP '+response.status+')');return response.json();})
+      .then(function(result){if(!result.success||!Array.isArray(result.data))throw new Error(result.msg||'ข้อมูลประวัติไม่ถูกต้อง');if(request===problemHistoryRequest)el('problemDetailsHistory').innerHTML=renderProblemHistory(result.data);})
+      .catch(function(error){if(request===problemHistoryRequest)el('problemDetailsHistory').textContent=error.message;});
+  }
   function openProblemDetails(prId){
     var row=filteredRows.find(function(item){return Number(item.tor_id)===Number(prId);});if(!row)return;
     var labels=['ปกติ','มีปัญหาเล็กน้อย / ดำเนินการต่อได้','มีปัญหา / ไม่สามารถดำเนินการต่อได้'];
@@ -407,6 +424,7 @@
     var fields=[['ระดับปัญหา',labels[Number(row.importance_level||0)]||'ไม่ระบุ'],['หัวข้อที่บันทึก',row.event_title||'ยังไม่มีบันทึกติดตามงาน'],['ประเภทการติดตาม',row.progress_type||'ไม่ระบุ'],['รายละเอียดปัญหา / ความคืบหน้า',row.event_detail||'ไม่ได้ระบุรายละเอียด'],['เวลาที่บันทึก',problemRecordedTime(row.progress_created)],['วันที่เหตุการณ์',row.event_date?String(row.event_date).slice(0,10):'ไม่ระบุ'],['เจ้าหน้าที่ผู้รับผิดชอบ PR',row.owner_name||'ไม่ระบุ']];
     el('problemDetailsContent').innerHTML='<p class="muted">ข้อมูลจากบันทึกติดตามงานล่าสุดที่ใช้แสดงป้ายระดับปัญหา</p><dl class="problem-detail-fields">'+fields.map(function(field){return '<dt>'+esc(field[0])+'</dt><dd>'+esc(field[1])+'</dd>';}).join('')+'</dl>';
     if(!el('problemDetailsDialog').open)el('problemDetailsDialog').showModal();
+    loadProblemHistory(row.tor_id);
   }
   function statusMatrix(rows,field,selectedStatus){
     var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];

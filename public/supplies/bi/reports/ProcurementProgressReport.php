@@ -11,7 +11,7 @@ if (empty($_SESSION['user_id'])) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Dashboard ติดตามงานจัดซื้อจัดจ้าง</title>
-    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261201-6">
+    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261201-7">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -172,10 +172,10 @@ if (empty($_SESSION['user_id'])) {
 </dialog>
 <dialog id="problemDetailsDialog" class="overlap-dialog" aria-labelledby="problemDetailsTitle">
     <header><div><h2 id="problemDetailsTitle">รายละเอียดปัญหา PR</h2><p id="problemDetailsProject"></p></div><button id="closeProblemDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
-    <div id="problemDetailsContent"></div>
+    <div class="problem-details-layout"><div id="problemDetailsContent"></div><section class="problem-history-section"><h3>ประวัติการติดตามทั้งหมด</h3><div id="problemDetailsHistory" class="table-scroll" aria-live="polite"></div></section></div>
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261201-10"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261201-11"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>
