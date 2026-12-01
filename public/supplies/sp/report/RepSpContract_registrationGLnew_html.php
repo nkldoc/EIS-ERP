@@ -371,7 +371,7 @@ function groupRowsByContract(data) {
 // เรียงแถวตามคำนำหน้าสัญญาก่อน (จ -> ซ -> พว.จ -> พว.ช -> พว.ซ -> อื่นๆ) แล้วจึงเรียงตามเลข 3 ตัวหลัง
 // เช่น จ.042188.1/2569 -> prefix "จ", เลข 042188 -> 188, ปี 2569 (ถ้าเลข 3 ตัวหลังเท่ากันเรียงตามเลขเต็มและปี)
 function sortByContractTail(data) {
-  const PREFIX_ORDER = ['จ', 'ช', 'ซ', 'พว.จ', 'พว.ช', 'พว.ซ'];
+  const PREFIX_ORDER = ['จ', 'ซ', 'ช', 'พว.จ', 'พว.ช', 'พว.ซ'];
   const parse = (code) => {
     const txt = String(code || '').trim();
     const m = txt.match(/^(.*?)\.(\d+)(?:\.\d+)?\s*\/\s*(\d{4})/);
