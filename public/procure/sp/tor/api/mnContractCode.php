@@ -12,6 +12,15 @@ $date = new i_date();
 $util = new apiUtil();
 
 $mode = $_REQUEST["mode"];
+if (in_array($mode, array('GENCODECST','SAVE_BACKDATE'), true)) {
+    require_once __DIR__ . '/ContractProductTypeGuard.php';
+    $productTypeError = contractProductTypeError($db, intval($_REQUEST['sp_tor_id'] ?? 0), intval($_REQUEST['sp_tor_contract_id'] ?? 0));
+    if ($productTypeError !== '') {
+        echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$productTypeError));
+        exit;
+    }
+}
+
 $table = "dbo.sp_tor_contract";
 $keyName = "sp_tor_contract_id";
 $data = $util->mnUser($_REQUEST);

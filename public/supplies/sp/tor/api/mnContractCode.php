@@ -12,6 +12,15 @@ $date = new i_date();
 $util = new apiUtil();
 
 $mode = $_REQUEST["mode"];
+if (in_array($mode, array('GENCODECST','SAVE_BACKDATE'), true)) {
+    require_once __DIR__ . '/ContractProductTypeGuard.php';
+    $productTypeError = contractProductTypeError($db, intval($_REQUEST['sp_tor_id'] ?? 0), intval($_REQUEST['sp_tor_contract_id'] ?? 0));
+    if ($productTypeError !== '') {
+        echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$productTypeError));
+        exit;
+    }
+}
+
 require_once __DIR__ . '/ContractBackdateApproval.php';
 $contractToday = (new DateTime('now', new DateTimeZone('Asia/Bangkok')))->format('Y-m-d');
 // A caller cannot bypass approval by selecting normal mode for a past date.

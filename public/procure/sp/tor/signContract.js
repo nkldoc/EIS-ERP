@@ -3506,7 +3506,8 @@ Ext.AppUx = function (app, menu) {
                                                     return;
                                                 } else {
                                                     Ext.SelectStore = null;
-                                                    Ext.cntContract();
+                                                    if (!Ext.validateSavedContractProductType()) return;
+                          Ext.cntContract();
                                                     var i_edit_type = document.getElementsByName("i_edit_type");
                                                     i_edit_type[0].checked = true;
                                                     // if(Ext.selectRow.data.i_purchase != 1 ){

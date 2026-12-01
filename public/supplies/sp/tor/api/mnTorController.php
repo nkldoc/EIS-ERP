@@ -5619,6 +5619,13 @@ switch ($mode) {
         exit;
 
     case "UP_SP_TOR_CONTRACT":
+        require_once __DIR__ . '/ContractProductTypeGuard.php';
+        $productTypeError = contractProductTypeError($db, intval($_REQUEST['sp_tor_id'] ?? 0));
+        if ($productTypeError !== '') {
+            echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$productTypeError));
+            exit;
+        }
+
 
         //  print_r($data);
         // exit();

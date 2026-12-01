@@ -3682,6 +3682,7 @@ function d_period_dateID_change() {
                           Ext.SelectStore = null;
                           Ext.storeCreditor.setBaseParam("id", Ext.HDR_ID);
                           Ext.storeCreditor.load({ params: { start: 0, limit: 20 } });
+                          if (!Ext.validateSavedContractProductType()) return;
                           Ext.cntContract();
                           var i_edit_type = document.getElementsByName("i_edit_type");
                           i_edit_type[0].checked = true;
