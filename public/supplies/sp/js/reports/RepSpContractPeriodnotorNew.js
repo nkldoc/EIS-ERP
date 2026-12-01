@@ -53,7 +53,7 @@ Ext.urlReportHTML = "report/RepSpContract_registrationGLnew_html.php"; // endpoi
                 width: 150,
                 forceSelection: true,
                 selectOnFocus: true,
-                value: level,
+                value: 1, // เริ่มต้นดูทั้งหมด (i_view = 1)
             });
         }
   Ext.sp_department = new Ext.data.JsonStore({
