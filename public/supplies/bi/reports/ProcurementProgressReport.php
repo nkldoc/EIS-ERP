@@ -167,8 +167,8 @@ if (empty($_SESSION['user_id'])) {
     <div class="table-scroll overlap-dialog-table"><table><thead><tr><th>เลข PR / ดูรายละเอียด</th><th>โครงการ/รายการ</th><th>เลขสัญญา (PO)</th><th>เลขใบกันทั้งหมด</th><th>กลุ่มใบกัน</th><th>การก่อหนี้</th><th>ผลตรวจสอบ</th></tr></thead><tbody id="overlapDialogRows"></tbody></table></div>
 </dialog>
 <dialog id="dimensionDetailsDialog" class="overlap-dialog" aria-labelledby="dimensionDetailsTitle">
-    <header><div><h2 id="dimensionDetailsTitle">รายละเอียด PR ตามกลุ่มงาน</h2><p id="dimensionDetailsCount"></p></div><button id="closeDimensionDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
-    <div class="table-scroll"><table><thead><tr><th>เลข PR / สัญญา</th><th>โครงการ/รายการ</th><th>ประเภทงาน</th><th>สถานะ</th><th>รหัสแผน (01–06)</th><th>เลขแผน</th><th>ลำดับแผน</th><th>เจ้าหน้าที่</th><th>หน่วยงาน</th><th>แหล่งเงิน</th><th>วงเงิน PR (บาท)</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="dimensionDetailsRows"></tbody></table></div>
+    <header><div><h2 id="dimensionDetailsTitle">รายละเอียด PR ตามกลุ่มงาน</h2><p id="dimensionDetailsCount"></p></div><div class="detail-actions"><button id="exportDimensionDetails" type="button" class="primary-button" disabled>Export Excel</button><button id="closeDimensionDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></div></header>
+    <div class="table-scroll"><table><thead><tr><th>เลข PR / สัญญา</th><th>เจ้าหน้าที่</th><th>โครงการ/รายการ</th><th>ประเภทงาน</th><th>สถานะ</th><th>รหัสแผน (01–06)</th><th>เลขแผน</th><th>ลำดับแผน</th><th>หน่วยงาน</th><th>แหล่งเงิน</th><th>วงเงิน PR (บาท)</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="dimensionDetailsRows"></tbody></table></div>
 </dialog>
 <dialog id="problemDetailsDialog" class="overlap-dialog" aria-labelledby="problemDetailsTitle">
     <header><div><h2 id="problemDetailsTitle">รายละเอียดปัญหา PR</h2><p id="problemDetailsProject"></p></div><button id="closeProblemDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
@@ -176,6 +176,6 @@ if (empty($_SESSION['user_id'])) {
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261201-12"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261202-2"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>
