@@ -1,0 +1,35 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('public/supplies/sp/tor/project.js', 'utf8');
+const start = source.indexOf('Ext.loadProjectExpenseYear = function');
+const end = source.indexOf('function win_project(', start);
+let year = 2570, value = '12', disabled = false, rows = [], alerts = 0;
+const requests = [];
+const store = {removeAll() { rows = []; }, loadData(data) { rows = data.data; },
+  findExact(key, val) { return rows.findIndex(row => row[key] === val); }};
+const expense = {getValue: () => value, clearValue() { value = ''; },
+  setValue(val) { value = val; }, getStore: () => store,
+  disable() { disabled = true; }, enable() { disabled = false; }};
+const Ext = {getCmp: id => id === 'project_expense_yearID' ? {getValue: () => year} : expense,
+  Ajax: {request: request => requests.push(request)}, decode: JSON.parse, isArray: Array.isArray,
+  showProjectRemain() {},
+  Msg: {alert() { alerts++; }}};
+vm.runInNewContext(source.slice(start, end), {Ext});
+Ext.loadProjectExpenseYear();
+assert.equal(requests[0].params.i_year, 2027);
+assert.equal(disabled, true);
+requests[0].callback({}, true, {responseText: JSON.stringify({data: [{id: '12', c_name: 'Book 2027'}]})});
+assert.equal(value, '12');
+assert.equal(disabled, false);
+year = 2026;
+Ext.loadProjectExpenseYear();
+assert.equal(requests[1].params.i_year, 2026);
+year = 2027;
+Ext.loadProjectExpenseYear();
+requests[1].callback({}, true, {responseText: JSON.stringify({data: [{id: '99'}]})});
+assert.equal(rows.length, 0, 'Ignore stale year response');
+requests[2].callback({}, false, {responseText: ''});
+assert.equal(alerts, 1);
+assert.equal(disabled, true, 'Do not allow selection of stale expenses after failure');
+console.log('Project expense year checks passed');

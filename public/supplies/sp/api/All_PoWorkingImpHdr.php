@@ -873,6 +873,26 @@ if ($_REQUEST["type"] == "dc_cost_all") {
             ${$root}[] = $temp;
         }
     }
+} else if ($_REQUEST["type"] == "project_expense_year") {
+    $year = filter_var($_REQUEST['i_year'] ?? null, FILTER_VALIDATE_INT);
+    if (!$year || $year < 1900 || $year > 2200) {
+        http_response_code(400);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('success' => false, 'data' => array(), 'msg' => 'กรุณาระบุปีงบประมาณเป็น ค.ศ.'));
+        exit;
+    }
+    $sqlMain = "SELECT a.bg_expense_id, a.c_code, ISNULL(b.c_name, a.c_name) AS c_name
+        FROM NMU_EIS.dbo.bg_expense a
+        LEFT JOIN NMU_EIS.dbo.bg_down_temp_dc_expense b ON a.bg_expense_id = b.bg_expense_id
+            AND b.i_step = 4 AND b.i_year = ?
+        WHERE a.i_enable = 1 AND a.i_last = 1 ORDER BY a.c_code";
+    $stmt = $db->QueryParam($sqlMain, array($year));
+    if ($stmt) {
+        while ($row = $db->Fetch($stmt)) {
+            $data[] = array('id' => (string)$row['bg_expense_id'], 'c_code' => $row['c_code'],
+                'c_name' => $row['c_code'] . ' : ' . $row['c_name'], 'c_name_excel' => $row['c_name']);
+        }
+    }
 } else if ($_REQUEST["type"] == "po_expense_expire") {
     $po_expense = "";
     if (@$_REQUEST["po_expense_id"] > 0) {
