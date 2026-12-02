@@ -36,6 +36,47 @@ $dc_cost_id = isset($_SESSION["dc_cost_id"]) ? intval($_SESSION["dc_cost_id"]) :
 $auditViewAllUserIds = [60132, 60131, 60130, 60964, 60965]; // nichaphat.khe, chayanit.kru, pattraporn.mee, phatthanan.art, suttinee.chu
 $isAuditViewAll = in_array(intval($_SESSION["user_id"] ?? 0), $auditViewAllUserIds, true);
 
+// Read-only numbering history; keep the checklist's organization visibility.
+if ($mode === 'LIST_ISSUED_CONTRACTS') {
+    header('Content-Type: application/json; charset=utf-8');
+    $day = $_REQUEST['issue_date'] ?? '';
+    $parsed = DateTime::createFromFormat('!Y-m-d', $day);
+    if (!$parsed || $parsed->format('Y-m-d') !== $day) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'data' => [], 'message' => 'กรุณาระบุวันที่ให้ถูกต้อง']);
+        exit;
+    }
+    $params = [$day, $parsed->modify('+1 day')->format('Y-m-d')];
+    $scope = '';
+    if (!$isAuditViewAll && !in_array($dc_cost_id, [0, 3, 38], true)) {
+        $scope = ' AND t.dc_cost2_id = ?';
+        $params[] = $dc_cost_id;
+    }
+    $sqlHistory = "SELECT g.c_gen AS contract_code, t.c_code AS pr_code,
+        t.c_name AS project_name, u.c_full_name AS issued_by,
+        CONVERT(varchar(19), COALESCE(g.d_gen_date, g.d_create), 120) AS issued_at,
+        CONVERT(varchar(10), g.d_create, 120) AS document_date
+        FROM dbo.sp_doc_gen g
+        OUTER APPLY (SELECT TOP 1 c.sp_tor_id FROM dbo.sp_tor_contract c
+                     WHERE c.c_code = g.c_gen ORDER BY c.sp_tor_contract_id DESC) contractRef
+        LEFT JOIN dbo.sp_tor t ON t.tor_id = contractRef.sp_tor_id
+        LEFT JOIN dbo.dc_user u ON u.dc_user_id = g.dc_user_create_id
+        WHERE g.dc_doc_id IN (1, 2, 3, 4, 5, 6)
+          AND COALESCE(g.d_gen_date, g.d_create) >= ?
+          AND COALESCE(g.d_gen_date, g.d_create) < ?" . $scope . "
+        ORDER BY COALESCE(g.d_gen_date, g.d_create) DESC, g.c_gen DESC";
+    $historyStmt = @sqlsrv_query($db->conn, $sqlHistory, $params);
+    if (!$historyStmt) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'data' => [], 'message' => 'ค้นหาประวัติออกเลขไม่สำเร็จ']);
+        exit;
+    }
+    $rows = [];
+    while ($row = $db->Fetch($historyStmt)) { $rows[] = $row; }
+    echo json_encode(['success' => true, 'data' => $rows, 'total' => count($rows)]);
+    exit;
+}
+
 $table = "dbo.sp_tor";
 $keyName = "tor_id";
 $data = $util->mnUser($_REQUEST);

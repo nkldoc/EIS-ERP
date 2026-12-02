@@ -65,6 +65,50 @@ const Timeline = (group, text) => {
     }
 
 };
+const showIssuedContracts = function () {
+    var issueDate = new Ext.form.DateField({format: 'd-m-Y', value: new Date(), allowBlank: false, width: 115});
+    var countLabel = new Ext.Toolbar.TextItem('');
+    var historyStore = new Ext.data.JsonStore({
+        url: 'tor/api/mnTorCheckList.php', root: 'data', totalProperty: 'total',
+        fields: ['contract_code', 'pr_code', 'project_name', 'issued_by', 'issued_at', 'document_date'],
+        listeners: {
+            load: function (store) { countLabel.setText('พบ ' + store.getCount() + ' รายการ'); },
+            exception: function () {
+                historyStore.removeAll();
+                countLabel.setText('ค้นหาไม่สำเร็จ');
+                Ext.Msg.alert('แจ้งเตือน', 'ค้นหาประวัติออกเลขไม่สำเร็จ กรุณาลองใหม่');
+            }
+        }
+    });
+    var loadHistory = function () {
+        if (!issueDate.isValid()) { return; }
+        countLabel.setText('กำลังค้นหา...');
+        historyStore.load({params: {mode: 'LIST_ISSUED_CONTRACTS',
+            issue_date: Ext.util.Format.gridDate(issueDate.getValue(), 'Y-m-d')}});
+    };
+    var encode = Ext.util.Format.htmlEncode;
+    var win = new Ext.Window({
+        title: 'สัญญา / ใบสั่งซื้อ / ใบสั่งจ้าง ที่ออกเลขตามวันที่ทำรายการ',
+        width: Math.min(1100, Ext.getBody().getViewSize().width - 30), height: 500,
+        modal: true, maximizable: true, layout: 'fit',
+        items: [new Ext.grid.GridPanel({
+            store: historyStore, stripeRows: true, loadMask: true,
+            viewConfig: {emptyText: 'ไม่พบรายการออกเลขในวันที่ค้นหา', deferEmptyText: false},
+            tbar: ['วันที่ออกเลขจริง : ', issueDate,
+                {text: 'ค้นหา', iconCls: 'icon-magnifier', handler: loadHistory}, '-', countLabel],
+            columns: [
+                {header: 'เลขสัญญา / ใบสั่ง', dataIndex: 'contract_code', width: 180, renderer: encode},
+                {header: 'เลข PR', dataIndex: 'pr_code', width: 140, renderer: encode},
+                {header: 'เรื่อง / โครงการ', dataIndex: 'project_name', width: 290, renderer: encode},
+                {header: 'ผู้ที่ออกเลข', dataIndex: 'issued_by', width: 160, renderer: encode},
+                {header: 'วันเวลาที่ออกเลขจริง', dataIndex: 'issued_at', width: 150, renderer: encode},
+                {header: 'วันที่เอกสาร', dataIndex: 'document_date', width: 100, renderer: encode}
+            ]
+        })]
+    });
+    win.show();
+    loadHistory();
+};
 const checkListDateRange = function () {
     var from = Ext.getCmp('checklist_date_from');
     var to = Ext.getCmp('checklist_date_to');
@@ -4864,6 +4908,11 @@ Ext.AppUx = function (app, menu) {
                                                 }
                                             }},
                                     ],
+                                },
+                                {
+                                    xtype: 'buttongroup', frame: false,
+                                    items: [{text: 'ค้นหาสัญญาที่ออกเลขตามวันที่', iconCls: 'icon-magnifier',
+                                        handler: showIssuedContracts}]
                                 },
                             ],
                             buttonAlign: "left",
