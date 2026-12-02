@@ -8562,7 +8562,7 @@ Ext.AppUx = function (app, menu) {
                                         scope: this,
                                     },
                                     {
-                                        text: "บันทึกความก้าวหน้า",
+                                        text: 'บันทึกความก้าวหน้า <span style="color:#d00;font-weight:bold;">New</span>',
                                         icon: "../images/icons/application_form_edit.png",
                                         handler: function () {
                                             Ext.openQuickProgress(Ext.selectRow, {

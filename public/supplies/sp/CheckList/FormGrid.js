@@ -4468,7 +4468,7 @@ Ext.AppUx = function (app, menu) {
                                         },
                                     },
                                     {
-                                        text: "บันทึกความก้าวหน้า",
+                                        text: 'บันทึกความก้าวหน้า <span style="color:#d00;font-weight:bold;">New</span>',
                                         icon: "../images/icons/application_form_edit.png",
                                         handler: function () {
                                             Ext.openQuickProgress(Ext.selectRow, {
@@ -4541,24 +4541,6 @@ Ext.AppUx = function (app, menu) {
                                         handler: function (e) {
                                             copyToClipboard(Ext.selectRow.data.d_doc_ref);
                                         },
-                                    },
-
-                                    {
-                                        text: "จัดการเอกสารและสถานะ การลงนาม",
-                                        icon: "../images/icons/text_signature.png",
-                                        hidden: !isIframe,
-                                        handler: function (e) {
-                                            //                        console.log(window.parent.Ext.getCmp('refresh-parentID'));
-
-                                            window.parent.Ext.globValue = Ext.apply({
-                                                pr_code: Ext.selectRow.get("c_code"),
-                                                c_name: Ext.selectRow.get("c_name"),
-                                                sp_tor_id: Ext.selectRow.get("id"),
-                                                tor_type_id: Ext.selectRow.get("tor_type_id"),
-                                            });
-                                            window.parent.Ext.getCmp("tabs-panel-sign").setActiveTab("tab-template"); //tab-pr
-                                        },
-                                        scope: this,
                                     },
                                 ],
                                 listeners: {
@@ -4670,25 +4652,6 @@ Ext.AppUx = function (app, menu) {
                                         handler: function (e) {
                                             Ext.buAct = "update";
                                             Ext.loadStore("edit", true); // app,data.load
-                                        },
-                                        scope: this,
-                                    },
-                                    {
-                                        text: "จัดการเอกสารและสถานะ การลงนาม",
-                                        icon: "../images/icons/text_signature.png",
-                                        hidden: !isIframe,
-                                        handler: function (e) {
-                                            //                        console.log(window.parent.Ext.getCmp('refresh-parentID'));
-
-                                            window.parent.Ext.globValue = Ext.apply({
-                                                sp_tor_id: Ext.selectRow.get("id"),
-                                                pr_code: Ext.selectRow.get("c_code"),
-                                                c_name: Ext.selectRow.get("c_name"),
-                                                tor_type_id: Ext.selectRow.get("tor_type_id"),
-                                                update: Ext.util.Format.date(new Date(), "Y-m-d H:i:s"),
-                                            });
-                                            window.parent.Ext.getCmp("tabs-panel-sign").setActiveTab("tab-template"); //tab-pr
-                                            window.parent.Ext.processTab();
                                         },
                                         scope: this,
                                     },

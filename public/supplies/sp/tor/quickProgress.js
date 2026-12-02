@@ -287,11 +287,11 @@
             menu.items.each(function (item) {
                 var text = String(item.text || "");
                 if (text.indexOf("จัดการข้อมูล View/Copy/Edit/Delete") >= 0) hasManage = true;
-                if (text === "บันทึกความก้าวหน้า") hasProgress = true;
+                if (text.indexOf("บันทึกความก้าวหน้า") === 0) hasProgress = true;
             });
             if (hasManage && !hasProgress && valueFrom(row, ["sp_tor_id", "id", "tor_id"])) {
                 menu.add({
-                    text: "บันทึกความก้าวหน้า",
+                    text: 'บันทึกความก้าวหน้า <span style="color:#d00;font-weight:bold;">New</span>',
                     icon: "../images/icons/application_form_edit.png",
                     handler: function () {
                         Ext.openQuickProgress(row, {
