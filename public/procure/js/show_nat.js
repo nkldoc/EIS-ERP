@@ -948,6 +948,11 @@ Ext.onReady(function () {
             localStorage.setItem("user_id", Ext.session.user_id);
             localStorage.setItem("menu_procure", Ext.isProcure_url);
         }
+        // Migrate remembered links from the retired dashboard to PR progress.
+        if (/^(?:\.\/)?sp\/dashBoard(?:\.php)?(?:[?#]|$)/i.test(localStorage.getItem("menu_procure") || '')) {
+            localStorage.setItem("menu_procure", "sp/tor_all.php?st=pro0001");
+            localStorage.setItem("menu_procureTxt", "PR สถานะการดำเนินงาน -> ออกเลขสัญญา(สญ)");
+        }
     } catch (e) {
         console.error(e, "Web Storage is not supported in this environment.");
     } finally {
@@ -1827,15 +1832,10 @@ Ext.onReady(function () {
                             iconCls: "icon-user-home",
                             handler: function () {
                                 Ext.getCmp("TreePanel1ID").root.reload();
-                                //                                var fullURL = 'sp/dashBoard?st=ST0000';
-                                //                                var fullNameSplit = fullURL.split("?");
-                                //                                var uri = fullNameSplit[0];
-                                //                                var method = (Ext.isEmpty(fullNameSplit[1])) ? '' : (fullNameSplit[1]);
-                                //                                Ext.page = Ext.apply({uri: uri, method: method});
-                                //                                Ext.History.add(uri);
-                                //                                Ext.getCmp("content-panel").update('<iframe id="mainContenID" onload="Ext.accessObj()" id="mainContenID" src="' + Ext.page.uri + '.php?' + Ext.page.method + '" frameborder="0" width="100%" height="100%"></iframe>');
-                                localStorage.setItem("menu_procure", "sp/dashBoard.php?st=pro0001");
-                                Ext.getCmp("content-panel").update('<iframe id="mainContenID" onload="Ext.accessObj()" src="./sp/dashBoard.php" frameborder="0" width="100%" height="100%"></iframe>');
+                                localStorage.setItem("menu_procure", "sp/tor_all.php?st=pro0001");
+                                localStorage.setItem("menu_procureTxt", "PR สถานะการดำเนินงาน -> ออกเลขสัญญา(สญ)");
+                                Ext.getCmp("content-panel").update('<iframe id="mainContenID" onload="Ext.accessObj()" src="./sp/tor_all.php" frameborder="0" width="100%" height="100%"></iframe>');
+                                Ext.History.add("sp/tor_all.php?st=pro0001");
                             },
                         },
                         {
@@ -2581,11 +2581,13 @@ Ext.onReady(function () {
                         text: "หน้าแรก",
                         handler: function () {
                             Ext.getCmp("TreePanel1ID").root.reload();
-                            var fullURL = "sp/dashBoard?st=ST0000";
+                            var fullURL = "sp/tor_all?st=pro0001";
                             var fullNameSplit = fullURL.split("?");
                             var uri = fullNameSplit[0];
                             var method = Ext.isEmpty(fullNameSplit[1]) ? "" : fullNameSplit[1];
                             Ext.page = Ext.apply({uri: uri, method: method});
+                            localStorage.setItem("menu_procure", "sp/tor_all.php?st=pro0001");
+                            localStorage.setItem("menu_procureTxt", "PR สถานะการดำเนินงาน -> ออกเลขสัญญา(สญ)");
                             Ext.History.add(uri);
                             Ext.getCmp("content-panel").update(
                                     '<iframe id="mainContenID" onload="Ext.accessObj()" src="' + Ext.page.uri + ".php?" + Ext.page.method + '" frameborder="0" width="100%" height="100%"></iframe>'

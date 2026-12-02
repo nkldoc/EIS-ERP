@@ -1,35 +1,18 @@
 <?PHP require_once("conf/config.php");
 ob_start();     // Turn on output buffering
-//Java Session
-require_once("java/Java.inc");
-$session = procure_java_session();
+// Use the same PHP session as the rest of procure.
+$user_name = $_SESSION["user_name"] ?? '';
+$user_id = $_SESSION["user_id"] ?? null;
+$dc_cost_id = $_SESSION["dc_cost_id"] ?? null;
+$sp_emp_id = $_SESSION["sp_emp_id"] ?? null;
 
-if (java_is_null($session->get("user_name"))) {
-    $session->put("user_name", $ss_username);
-}
-if (java_is_null($session->get("user_id"))) {
-    $session->put("user_id", $ss_user_id);
-}
-if (java_is_null($session->get("dc_cost_id"))) {
-    $session->put("dc_cost_id", $ss_cost_id);
-}
-if (java_is_null($session->get("sp_emp_id"))) {
-    $session->put("sp_emp_id", $ss_emp_id);
-}
-
-$user_name = java_values($session->get("user_name"));
-$user_id = java_values($session->get("user_id"));
-$dc_cost_id = java_values($session->get("dc_cost_id"));
-$sp_emp_id = java_values($session->get("sp_emp_id"));
-
-//Java check is null || php
-
-if ((!$user_id) || (!isset($_SESSION['user_id']))) {
-    echo "<script>window.location.href =\"access/signin.php\"</script>";
+if (!$user_id) {
+    echo '<script>window.location.href="/procure/access/signin.php";</script>';
     exit;
 }
 
-echo "<h1> Domain ".DOMAIN['th']." JAVA SESSION ::  {$user_name} ,{$user_id} ,{$dc_cost_id},{$sp_emp_id} </h1>"; 
+echo '<h1>' . htmlspecialchars((string) DOMAIN['th'], ENT_QUOTES, 'UTF-8')
+    . ' :: ' . htmlspecialchars((string) $user_name, ENT_QUOTES, 'UTF-8') . '</h1>';
 //exit();
 ?>
 <!DOCTYPE html> 
