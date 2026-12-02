@@ -82,7 +82,7 @@
 
         /* ---- ตั้งหัว modal ---- */
         const titleEl = document.getElementById("modalTitleText");
-        if (titleEl) titleEl.textContent = `รายละเอียด - e-bidding เดือน ${monthName} [ปีงบ ${fiscalYear}]`;
+        if (titleEl) titleEl.textContent = `รายละเอียด - เดือน ${monthName} [ปีงบ ${fiscalYear}]`;
 
         /* ---- reset state ---- */
         _modalShow("loader");
@@ -251,7 +251,7 @@
             if (!year || isNaN(m) || m < 1 || m > 12) return;
 
             if (!byYear[year]) byYear[year] = new Array(12).fill(0);
-            byYear[year][m - 1] = Number(r.cumulative_total ?? r.total_pr ?? 0) || 0;
+            byYear[year][m - 1] += Number(r.total_pr) || 0;
         });
 
         /* แสดงปีงบ 2566–2570 เสมอ (เติม 0 ถ้าปีนั้นไม่มีข้อมูล) */
@@ -259,6 +259,10 @@
         FIXED_YEARS.forEach((y) => { if (!byYear[y]) byYear[y] = new Array(12).fill(0); });
         const last5Years = FIXED_YEARS;
 
+        Object.keys(byYear).forEach((year) => {
+            let cumulative = 0;
+            byYear[year] = byYear[year].map((value) => (cumulative += value));
+        });
         const source = [monthHeader];
         last5Years.forEach((y) => source.push([y, ...byYear[y]]));
 
@@ -324,35 +328,16 @@
             return;
         }
 
-        const byYearCumulative = {};
-        const years = new Set();
-
-        rows.forEach((r) => {
-            const y = String(r.year_th);
-            const m = parseInt(r.month_no, 10);
-            if (!y || isNaN(m)) return;
-
-            years.add(y);
-            if (!byYearCumulative[y]) byYearCumulative[y] = new Array(13).fill(0);
-            byYearCumulative[y][m] = Number(r.cumulative_total ?? 0);
-        });
-
-        /* แสดงปีงบ 2566–2570 เสมอ (เติม 0 ถ้าปีนั้นไม่มีข้อมูล) */
-        const FIXED_YEARS = ["2566","2567","2568","2569","2570"];
-        FIXED_YEARS.forEach((y) => {
-            if (!byYearCumulative[y]) byYearCumulative[y] = new Array(13).fill(0);
-        });
-        const sortedYears = FIXED_YEARS;
-
         const byYearMonthly = {};
-        sortedYears.forEach((year) => {
-            byYearMonthly[year] = new Array(13).fill(0);
-            for (let m = 1; m <= 12; m++) {
-                const cur  = byYearCumulative[year][m];
-                const prev = byYearCumulative[year][m - 1] || 0;
-                byYearMonthly[year][m] = cur > 0 ? cur - prev : 0;
-            }
+        const years = new Set();
+        rows.forEach((r) => {
+            const y = String(r.year_th), m = Number(r.month_no);
+            if (!Number.isInteger(m) || m < 1 || m > 12) return;
+            years.add(y);
+            if (!byYearMonthly[y]) byYearMonthly[y] = new Array(13).fill(0);
+            byYearMonthly[y][m] += Number(r.total_pr) || 0;
         });
+        const sortedYears = Array.from(years).sort((a,b) => Number(a)-Number(b));
 
         let html = "";
         sortedYears.forEach((year) => {

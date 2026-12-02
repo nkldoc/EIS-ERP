@@ -1,4 +1,10 @@
 <?php
+require_once __DIR__ . '/../../conf/config.php';
+if (empty($_SESSION['user_id'])) {
+    header('Location: ../../access/signin.php');
+    exit;
+}
+
 // ===== Budget Dashboard Demo (PHP, with Data View colored by fund) =====
 
 if (isset($_GET['action']) && $_GET['action'] === 'data') {

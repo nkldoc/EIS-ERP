@@ -1,3 +1,10 @@
+<?php
+require_once __DIR__ . '/../../conf/config.php';
+if (empty($_SESSION['user_id'])) {
+    header('Location: ../../access/signin.php');
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="th">
 
@@ -8,7 +15,8 @@
         <link rel="icon" href="../../images/favicon.ico" type="image/x-icon">
         <title>Reply Report Dashboard - EIS รายงานทักท้วง</title>
 
-        <?php include("../lib/loadJs.php"); ?>
+        <?php
+ include("../lib/loadJs.php"); ?>
         <?php include("../lib/loadCss.php"); ?>
 
         <script src="../../ws_user/js/jquery.min.js"></script>

@@ -6,7 +6,13 @@
 // fn=List_Detail → JSON
 // ============================================================
 
-include("../../conf/config.php");
+require_once __DIR__ . '/../../conf/config.php';
+if (empty($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(array('success'=>false,'message'=>'Session expired'));
+    exit;
+}
+
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
 
@@ -20,20 +26,18 @@ $fn      = $_GET['fn']      ?? '';
 $monthbg = intval($_GET['monthbg'] ?? 0);  // fiscal month 1-12
 
 // year ที่ส่งมาคือ ปีปฏิทิน ค.ศ. (JS คำนวณแล้ว) แต่กัน edge case พ.ศ. ไว้ด้วย
+$fiscalYear = intval($_GET['yearEn'] ?? 0);
+if ($fiscalYear > 2400) $fiscalYear -= 543;
 $year_raw = intval($_GET['year'] ?? 0);
-$year_ce  = ($year_raw > 2400) ? $year_raw - 543 : $year_raw;
-
-// แปลง fiscalMonth → เดือน/ปีปฏิทิน ค.ศ. จริง
-// fiscal 1=ต.ค., 2=พ.ย., 3=ธ.ค. → ปีปฏิทิน = fiscal_year_CE - 1
-// fiscal 4=ม.ค. ... 12=ก.ย.      → ปีปฏิทิน = fiscal_year_CE
-// fiscal_year_CE = year_ce + 1 (เพราะ year ที่ JS ส่งคือปีก่อนหน้าของปีงบ)
-if ($monthbg >= 1 && $monthbg <= 3) {
-    $month_doc = $monthbg + 9;   // ต.ค.=10, พ.ย.=11, ธ.ค.=12
-    $year_doc  = $year_ce;       // ปีปฏิทินตรงกับที่ส่งมา
-} else {
-    $month_doc = $monthbg - 3;   // ม.ค.=1 ... ก.ย.=9
-    $year_doc  = $year_ce + 1;   // ปีปฏิทินถัดไป (เพราะ year ที่ JS ส่งคือปีก่อน)
+$year_ce = $year_raw > 2400 ? $year_raw-543 : $year_raw;
+if (!$fiscalYear) $fiscalYear = $year_ce + ($monthbg<=3 ? 1 : 0);
+if ($monthbg<1 || $monthbg>12 || $fiscalYear<1900 || $fiscalYear>2200) {
+    http_response_code(400);
+    echo json_encode(array('success'=>false,'message'=>'Invalid fiscal period'));
+    exit;
 }
+$month_doc = $monthbg<=3 ? $monthbg+9 : $monthbg-3;
+$year_doc = $fiscalYear - ($monthbg<=3 ? 1 : 0);
 
 // ===== fn router =====
 if ($fn === 'debug') {
@@ -72,73 +76,33 @@ function List_Detail()
 
     // ---- map สถานะ tor_status_id → ข้อความ ----
     // (ปรับ mapping ตาม master table จริงในระบบ)
-    $sqlMain = "
-        SELECT
-            t.tor_id,
-
-            /* เลขที่: ใช้ c_code ก่อน ถ้า NULL ใช้ d_doc_ref แทน */
-            ISNULL(NULLIF(t.c_code,''), ISNULL(t.d_doc_ref, '-'))   AS doc_no,
-
-            /* ชื่อโครงการ: ใช้ c_name ก่อน ถ้า NULL ใช้ c_name_egp แทน */
-            ISNULL(NULLIF(LTRIM(RTRIM(t.c_name)),''),
-                   ISNULL(NULLIF(LTRIM(RTRIM(t.c_name_egp)),''), '-'))  AS project_name,
-
-            /* ผู้รับผิดชอบ: แสดงชื่อจากตาราง sp_emp */
-            ISNULL((SELECT TOP 1 c_name FROM dbo.sp_emp WHERE sp_emp_id = t.sp_emp_id), CAST(t.sp_emp_id AS NVARCHAR(50))) AS officer,
-
-            /* วันที่ต่าง ๆ แปลงเป็น dd-mm-yyyy */
-            CONVERT(NVARCHAR(10), t.d_create,   105) AS d_create_display,
-            CONVERT(NVARCHAR(10), t.d_egp_date, 105) AS d_egp_date_display,
-            CONVERT(NVARCHAR(10), t.start_date, 105) AS d_contract_display,
-
-            /* วิธีดำเนินงาน */
-            CASE t.i_purchase
-                WHEN 1 THEN 'เฉพาะเจาะจง'
-                WHEN 2 THEN 'e-market'
-                WHEN 3 THEN 'e-bidding'
-                WHEN 4 THEN 'คัดเลือก'
-                ELSE        'อื่นๆ'
-            END AS method,
-
-            /* ประเภทสัญญา */
-            CASE t.i_type_contract
+    $sqlMain = "SELECT t.tor_id,
+        ISNULL(NULLIF(t.c_code,''),ISNULL(t.d_doc_ref,'-')) AS doc_no,
+        ISNULL(NULLIF(LTRIM(RTRIM(t.c_name)),''),'-') AS project_name,
+        ISNULL(emp.c_name,'-') AS officer,
+        CONVERT(VARCHAR(10),t.d_create,105) AS d_create_display,
+        CONVERT(VARCHAR(10),t.d_egp_date,105) AS d_egp_date_display,
+        CONVERT(VARCHAR(10),con.d_doc_date,105) AS d_contract_display,
+        ISNULL(method.c_name,'-') AS method,
+        CASE t.i_type_contract
                 WHEN 1 THEN 'สัญญา'
                 WHEN 2 THEN 'ใบสั่ง'
                 WHEN 3 THEN 'ข้อตกลง'
                 ELSE        '-'
             END AS contract_type,
-
-            /* จำนวนวัน (start→end) */
-            CASE
-                WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL
-                THEN DATEDIFF(DAY, t.start_date, t.end_date)
-                ELSE NULL
-            END AS n_days,
-
-            /* วงเงิน */
-            ISNULL(t.f_total_amt, 0) AS amount,
-
-            /* สถานะ: i_step >= 9 = ผ่านเกณฑ์, อื่นๆ = อยู่ระหว่างดำเนินการ */
-            CASE
-                WHEN t.i_step >= 9 THEN 'ผ่านเกณฑ์'
-                WHEN t.i_step  = 0 THEN 'อยู่ระหว่างดำเนินการ'
-                ELSE 'ไม่ผ่านเกณฑ์'
-            END AS status,
-
-            t.i_step
-
+        CASE WHEN t.d_tor_date IS NOT NULL AND con.d_doc_date IS NOT NULL THEN DATEDIFF(DAY,t.d_tor_date,con.d_doc_date) END AS n_days,
+        ISNULL(t.f_total_amt,0) AS amount,ISNULL(status.c_name,'-') AS status
         FROM dbo.sp_tor t
+        LEFT JOIN dbo.sp_emp emp ON emp.sp_emp_id=t.sp_emp_id
+        LEFT JOIN dbo.sp_type_status method ON method.sp_type_status_id=t.tor_type_id
+        LEFT JOIN dbo.sp_status_hdr status ON status.sp_status_hdr_id=t.tor_status_id
+        OUTER APPLY(SELECT TOP 1 c.d_doc_date FROM dbo.sp_tor_contract c WHERE c.sp_tor_id=t.tor_id AND c.i_enabled=1 ORDER BY c.sp_tor_contract_id DESC) con
+        WHERE t.i_enabled=1 AND t.i_type_bg=1 AND YEAR(t.d_create)=? AND MONTH(t.d_create)=?
+        ORDER BY t.d_create DESC,t.tor_id DESC";
 
-        WHERE t.i_enabled  = 1
-          AND t.i_type_bg  = 1
-          AND YEAR(t.d_create)  = " . intval($year_doc) . "
-          AND MONTH(t.d_create) = " . intval($month_doc) . "
+    $stmt = $db->QueryParam($sqlMain, array($year_doc,$month_doc));
 
-        ORDER BY t.d_create DESC;
-    ";
-
-    $stmt = $db->QueryParam($sqlMain, []);
-
+    if (!$stmt) { http_response_code(500); echo json_encode(array('success'=>false,'message'=>'Cannot load PR details')); return; }
     $data = [];
     $i    = 0;
 

@@ -5,7 +5,13 @@
 // โครงสร้าง response เหมือน NMU_supplies ทุกประการ
 // ============================================================
 
-include("../../conf/config.php");
+require_once __DIR__ . '/../../conf/config.php';
+if (empty($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(array('success'=>false,'message'=>'Session expired'));
+    exit;
+}
+
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
 
