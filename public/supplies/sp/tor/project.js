@@ -3493,7 +3493,7 @@ formAdd = function (event, record) {
      }
 } , {
     xtype: "buttongroup",
-    fieldLabel: "หมวดค่าใช้จ่าย **จะเปลี่ยนทุกปี",
+    fieldLabel: "ค่าใช้จ่าย/ชื่อโครงการ (ใช้ชื่อเดิมได้แล้ว)",
     items: [
         new Ext.form.ComboBox({
             mode: "local",
