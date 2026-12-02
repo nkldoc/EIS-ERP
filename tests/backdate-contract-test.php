@@ -6,6 +6,8 @@ class Rows {
     function __construct($rows = array()) { $this->rows = $rows; }
 }
 class BackdateDB {
+    public $expectedYear = 2570;
+    public $approvalDay = '2026-10-12';
     public $employeeCode = '074';
     public $approved = true;
     public $approvalConsumed = false;
@@ -25,20 +27,22 @@ class BackdateDB {
     function RollBackTran() { $this->rolledBack = true; }
     function Fetch($stmt) { return array_shift($stmt->rows); }
     function QueryParam($sql, $params) {
+        if (strpos($sql, 's.i_product_type') !== false) return new Rows(array(array('i_purchase' => 1, 'i_product_type' => 1)));
         if (strpos($sql, 'sp_contract_year') !== false) return new Rows(array(array('i_year_be' => 2570)));
         if (strpos($sql, 'FROM dbo.sp_emp') !== false) {
             checkBackdate($params === array($_REQUEST['mode'] === 'SAVE_BACKDATE' ? 21300 : 999), 'Employee comes from persisted TOR when saving');
             return new Rows(array(array('emp_code' => $this->employeeCode))); }
         if (strpos($sql, 'FROM dbo.sp_doc d') !== false) return new Rows(array(array('c_code' => 'พวช.ซ.', 'i_digit' => 4, 'next_value' => 9123)));
         if (strpos($sql, 'TOP 1') !== false) {
+            checkBackdate($params[1] === $this->expectedYear, 'Reference lookup uses issue fiscal year');
             $found = strpos($sql, 'd_create >=') !== false ? $this->sameDay : $this->hasPrevious;
-            return new Rows($found ? array(array('i_value' => 39122, 'c_gen' => 'พวช.ซ.0779122/2569')) : array());
+            return new Rows($found ? array(array('i_value' => 39122, 'c_gen' => 'พวช.ซ.0779122/' . $this->expectedYear)) : array());
         }
-        return new Rows($this->suffix ? array(array('c_gen' => 'พวช.ซ.0749122.' . $this->suffix . '/2569')) : array());
+        return new Rows($this->suffix ? array(array('c_gen' => 'พวช.ซ.0749122.' . $this->suffix . '/' . $this->expectedYear)) : array());
     }
 }
 function sqlsrv_query($db, $sql, $params = array()) {
-    if (strpos($sql, 'SELECT TOP 1 request_id') !== false) return new Rows($db->approved && $params === array(88,77,'2026-10-12',10) ? array(array('request_id'=>5)) : array());
+    if (strpos($sql, 'SELECT TOP 1 request_id') !== false) return new Rows($db->approved && $params === array(88,77,$db->approvalDay,10) ? array(array('request_id'=>5)) : array());
     if (strpos($sql, 'UPDATE dbo.sp_contract_backdate_request') !== false) { $db->approvalConsumed = true; return new Rows(); }
     if (strpos($sql, 'sp_getapplock') !== false) return new Rows(array(array('lock_result' => 0)));
     if (strpos($sql, 'SELECT c.c_code') !== false) return new Rows(array(array(
@@ -52,12 +56,13 @@ function sqlsrv_rows_affected($stmt) { return 1; }
 define('SQLSRV_FETCH_ASSOC', 2);
 function sqlsrv_fetch_array($stmt, $mode) { return array_shift($stmt->rows); }
 require_once __DIR__ . '/../public/supplies/sp/tor/api/ContractBackdateApproval.php';
+require_once __DIR__ . '/../public/supplies/sp/tor/api/ContractProductTypeGuard.php';
 function checkBackdate($condition, $message) {
     if (!$condition) throw new Exception($message);
 }
 function runBackdate($db, $mode = 'SAVE_BACKDATE', $day = '2026-10-12') {
     $_SESSION = array('user_id' => 10, 'dc_cost_id' => 20);
-    // Deliberately send incorrect doc/year: saving must use the persisted contract.
+    // Document type comes from the contract; year must come from the issue date.
     $_REQUEST = array('mode' => $mode, 'dc_doc_id' => 2, 'c_yyyy' => 2570,
         'id' => 77, 'sp_tor_contract_id' => 88, 'contract_date' => $day, 'sp_emp_id' => 999);
     $source = file_get_contents(__DIR__ . '/../public/supplies/sp/tor/api/mnContractCode.php');
@@ -65,6 +70,7 @@ function runBackdate($db, $mode = 'SAVE_BACKDATE', $day = '2026-10-12') {
     $end = strpos($source, '$table =');
     $source = substr($source, $start, $end - $start);
     $source = str_replace("require_once __DIR__ . '/ContractBackdateApproval.php';", '', $source);
+    $source = str_replace("require_once __DIR__ . '/ContractProductTypeGuard.php';", '', $source);
     $source = str_replace('exit;', 'throw new EndpointFinished();', $source);
     ob_start();
     try { eval($source); } catch (EndpointFinished $e) {}
@@ -72,15 +78,15 @@ function runBackdate($db, $mode = 'SAVE_BACKDATE', $day = '2026-10-12') {
 }
 $db = new BackdateDB();
 $result = runBackdate($db);
-checkBackdate($result['success'] && $result['code'] === 'พวช.ซ.0749122.1/2569', 'First suffix');
+checkBackdate($result['success'] && $result['code'] === 'พวช.ซ.0749122.1/2570', 'First suffix');
 checkBackdate($db->committed && !$db->rolledBack, 'Successful transaction');
 checkBackdate($db->approvalConsumed, 'Approval consumed in numbering transaction');
-checkBackdate(array_slice($db->insert, 0, 8) === array(4, 77, 2569, 39122, 10, 20, '2026-10-12', $result['code']), 'Document fields and parent running number');
-checkBackdate($db->insert[8] === "วันที่ออกเลข: 12-10-2569\r\nเลขสัญญา: พวช.ซ.0749122.1/2569\r\nประเภท: ย้อนหลัง (สัญญาซื้อ)", 'Stored numbering detail');
+checkBackdate(array_slice($db->insert, 0, 8) === array(4, 77, 2570, 39122, 10, 20, '2026-10-12', $result['code']), 'Document fields and parent running number');
+checkBackdate($db->insert[8] === "วันที่ออกเลข: 12-10-2569\r\nเลขสัญญา: พวช.ซ.0749122.1/2570\r\nประเภท: ย้อนหลัง (สัญญาซื้อ)", 'Stored numbering detail');
 checkBackdate($db->update[0] === $result['code'] && $db->update[4] === 88, 'Contract linked to generated number');
 $db = new BackdateDB(); $db->sameDay = false; $db->suffix = 2;
 $result = runBackdate($db);
-checkBackdate($result['success'] && $result['code'] === 'พวช.ซ.0749122.3/2569', 'Fallback and next suffix');
+checkBackdate($result['success'] && $result['code'] === 'พวช.ซ.0749122.3/2570', 'Fallback and next suffix');
 $db = new BackdateDB(); $db->failUpdate = true;
 $result = runBackdate($db);
 checkBackdate(!$result['success'] && $db->rolledBack && !$db->committed, 'Rollback on contract update failure');
@@ -120,4 +126,19 @@ $db = new BackdateDB(); $db->employeeCode = '';
 $result = runBackdate($db);
 checkBackdate(!$result['success'] && $db->rolledBack && !$db->insert, 'Missing employee code cannot issue number');
 
+foreach (array('2026-09-30' => 2569, '2026-10-01' => 2570, '2026-10-09' => 2570,
+    '2026-01-01' => 2569, '2025-12-31' => 2569) as $issueDay => $fiscalYear) {
+    foreach (array('PREVIEW_BACKDATE', 'SAVE_BACKDATE') as $testMode) {
+        $db = new BackdateDB();
+        $db->expectedYear = $fiscalYear;
+        $db->approvalDay = $issueDay;
+        $result = runBackdate($db, $testMode, $issueDay);
+        checkBackdate($result['success'] && substr($result['code'], -5) === '/' . $fiscalYear,
+            'Issue fiscal year for ' . $testMode . ' ' . $issueDay);
+        if ($testMode === 'SAVE_BACKDATE') {
+            checkBackdate($db->insert[2] === $fiscalYear && $db->committed,
+                'Stored year matches issue fiscal year');
+        }
+    }
+}
 echo "Backdate contract: all scenarios passed\n";

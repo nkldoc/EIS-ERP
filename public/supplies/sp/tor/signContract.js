@@ -1164,12 +1164,12 @@ PreviewBackdateContract = function (button) {
   var field = Ext.getCmp("d_contract_dateID"),
     contractDate = field.getValue(),
     purchase = Number(Ext.getCmp("i_purchaseID").getValue().inputValue),
-    contractType = Number(Ext.getCmp("i_type_contractID").getValue().inputValue),
-    year = Number(Ext.selectRow.get("i_yyyy"));
-  if (!field.isValid() || !Ext.isDate(contractDate) || !year) {
+    contractType = Number(Ext.getCmp("i_type_contractID").getValue().inputValue);
+  if (!field.isValid() || !Ext.isDate(contractDate)) {
     Ext.Msg.alert("แจ้งเตือน", "กรุณาระบุวันที่เริ่มสัญญาและปีงบประมาณให้ถูกต้อง");
     return;
   }
+  var year = contractDate.getFullYear() + 543 + (contractDate.getMonth() >= 9 ? 1 : 0);
   button.disable();
   Ext.Ajax.request({
     url: "tor/api/mnContractCode.php",
@@ -1177,7 +1177,7 @@ PreviewBackdateContract = function (button) {
     params: {
       mode: "PREVIEW_BACKDATE",
       dc_doc_id: purchase + (contractType == 2 ? 0 : 3),
-      c_yyyy: year < 2400 ? year + 543 : year,
+      c_yyyy: year,
       contract_date: contractDate.format("Y-m-d"),
       sp_emp_id: Ext.selectRow.data.sp_emp_id,
     },

@@ -42,7 +42,6 @@ if ($mode === 'PREVIEW_BACKDATE' || $mode === 'SAVE_BACKDATE') {
         exit;
     }
     $docId = isset($_REQUEST['dc_doc_id']) ? intval($_REQUEST['dc_doc_id']) : 0;
-    $year = isset($_REQUEST['c_yyyy']) ? intval($_REQUEST['c_yyyy']) : 0;
     $day = isset($_REQUEST['contract_date']) ? $_REQUEST['contract_date'] : '';
     $saving = $mode === 'SAVE_BACKDATE';
     $contractId = intval($_REQUEST['sp_tor_contract_id'] ?? 0);
@@ -72,8 +71,6 @@ if ($mode === 'PREVIEW_BACKDATE' || $mode === 'SAVE_BACKDATE') {
             exit;
         }
         $docId = intval($contract['i_purchase']) + (intval($contract['i_type_contract']) === 2 ? 0 : 3);
-        $year = intval($contract['i_yyyy']);
-        if ($year < 2400) $year += 543;
         $approvalId = backdateApprovalId($db->conn, $contractId, intval($_REQUEST['id'] ?? 0), $day, intval($_SESSION['user_id']));
         if (!$approvalId) {
             $db->RollBackTran();
@@ -82,6 +79,11 @@ if ($mode === 'PREVIEW_BACKDATE' || $mode === 'SAVE_BACKDATE') {
         }
     }
     $parsed = DateTime::createFromFormat('!Y-m-d', $day);
+    // Numbering follows the issue date's fiscal year, independently of the PR's budget.
+    // Thai fiscal years start on October 1; never trust a client-supplied year.
+    $year = ($parsed && $parsed->format('Y-m-d') === $day)
+        ? intval($parsed->format('Y')) + 543 + (intval($parsed->format('n')) >= 10 ? 1 : 0)
+        : 0;
     $result = array('success' => false, 'msg' => 'กรุณาตรวจสอบประเภทสัญญา ปี และวันที่เริ่มสัญญา');
     if ($docId >= 1 && $docId <= 6 && $year >= 2400 && $year <= 3000
             && $parsed && $parsed->format('Y-m-d') === $day) {
