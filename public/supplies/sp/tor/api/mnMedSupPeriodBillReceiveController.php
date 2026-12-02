@@ -1306,8 +1306,11 @@ switch ($mode) {
             $targets[] = $rt;
         }
         // ข้ามงวดที่เป็นผู้ขายคนนี้อยู่แล้ว
-        $targets = array_values(array_filter($targets, function ($t) use ($newCreditorId) {
-            return intval($t["dc_creditor_id"]) !== $newCreditorId;
+        $targets = array_values(array_filter($targets, function ($t) use ($newCreditorId, $newCr) {
+            // รหัสเจ้าหนี้ตรงแต่ข้อความชื่อ/เลขภาษีในงวดยังเป็นค่าเดิม -> ยังต้องแก้ข้อความให้ตรงทะเบียน
+            return intval($t["dc_creditor_id"]) !== $newCreditorId
+                || trim((string)($t["c_creditor_name"] ?? "")) !== trim((string)$newCr["c_name"])
+                || trim((string)($t["c_tax_number_imp"] ?? "")) !== trim((string)$newCr["c_tax_number_imp"]);
         }));
         if (empty($targets)) {
             $stmt = false;
