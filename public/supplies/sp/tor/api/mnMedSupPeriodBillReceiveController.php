@@ -1612,6 +1612,225 @@ switch ($mode) {
         }
         break;
 
+    case "CHANGE_EXPENSE":
+        // [ผู้ใช้ขอ] แก้รหัสค่าใช้จ่ายของงวด (นำเข้าจาก Excel ผิดรหัส) จากหน้ารายละเอียดงวด
+        //  - แก้ได้เมื่อยังไม่ออกใบเบิก D / ใบเบิกยังไม่เลยขั้น 0.30 / ใบเบิกถูกทักท้วง (3.00) กติกาเดียวกับ CHANGE_OVERLAP
+        //  - งวดที่ใช้ใบกันเหลื่อม: รหัสใหม่ต้องตรงกับรหัสค่าใช้จ่ายของใบกันทุกใบที่งวดใช้
+        //  - งวดที่จองเงินในระบบแล้ว (ไม่ใช้ใบกัน) ยังไม่รองรับ เพราะต้องย้ายการจองเงินด้วย
+        //  - check_only = 1 : ตรวจกติกาอย่างเดียว ยังไม่เขียนข้อมูล
+        $billId = intval($_REQUEST["sp_tor_period_bill_id"] ?? 0);
+        $newCode = trim((string) ($_REQUEST["c_expense_code"] ?? ""));
+        $checkOnly = !empty($_REQUEST["check_only"]);
+        if ($billId <= 0 || !preg_match('/^\d{12}$/', $newCode)) {
+            $stmt = false;
+            $errMsg = "กรุณาระบุรหัสค่าใช้จ่ายใหม่ (ตัวเลข 12 หลัก)";
+            break;
+        }
+        $bill = $db->GetDataBySQL(
+            "select sp_tor_period_bill_id, c_contract_code, i_period, isnull(c_ap_dept_type, '') as c_ap_dept_type,
+                    isnull(po_expense_id, 0) as po_expense_id, isnull(c_expense_name, '') as c_expense_name,
+                    isnull(c_debt_acc_code, '') as c_debt_acc_code,
+                    isnull(c_overlap, '') as c_overlap, isnull(c_overlap2, '') as c_overlap2, isnull(c_overlap3, '') as c_overlap3,
+                    case when isnull(bg_reserve_money_id, 0) + isnull(bg_reserve_money_id2, 0) + isnull(bg_reserve_money_id3, 0)
+                            + isnull(pr_bg_reserve_money_id, 0) + isnull(pr_bg_reserve_money_id2, 0) + isnull(pr_bg_reserve_money_id3, 0) > 0
+                         then 1 else 0 end as b_reserved
+               from NMU_ERP.dbo.sp_tor_period_bill where sp_tor_period_bill_id = ? and i_enabled = 1",
+            array($billId)
+        );
+        if (empty($bill) || !is_array($bill)) {
+            $stmt = false;
+            $errMsg = "ไม่พบงวดนี้ (อาจถูกยกเลิกไปแล้ว) กรุณารีเฟรชหน้า";
+            break;
+        }
+        $newExp = $db->GetDataBySQL(
+            "select top 1 bg_expense_id, c_code, c_name from " . DB_NMU_EIS . "bg_expense where c_code = ? order by bg_expense_id desc",
+            array($newCode)
+        );
+        if (empty($newExp) || !is_array($newExp)) {
+            $stmt = false;
+            $errMsg = "ไม่พบรหัสค่าใช้จ่าย " . $newCode . " ในระบบงบประมาณ";
+            break;
+        }
+        $newExpId = intval($newExp["bg_expense_id"]);
+        $oldExpId = intval($bill["po_expense_id"]);
+        $oldName = $bill["c_expense_name"];
+        $newName = $newExp["c_code"] . " : " . $newExp["c_name"];
+        if ($newExpId === $oldExpId) {
+            $stmt = false;
+            $errMsg = "งวดนี้เป็นรหัสค่าใช้จ่าย " . $newCode . " อยู่แล้ว ไม่มีอะไรต้องแก้";
+            break;
+        }
+        // IR ของงวด และห้ามใช้ IR ร่วมกับงวดอื่น (ใบเบิกใบเดียวมีค่าใช้จ่ายเดียว)
+        $irCodes = array();
+        $stmtI = $db->QueryParam(
+            "select distinct c_ir_code from NMU_ERP.dbo.sp_tor_period_bill_receive
+              where i_enabled = 1 and isnull(c_ir_code, '') <> '' and sp_tor_period_bill_id = ?",
+            array($billId)
+        );
+        while ($stmtI && ($ri = $db->Fetch($stmtI))) {
+            $irCodes[] = $ri["c_ir_code"];
+        }
+        $iPh = implode(",", array_fill(0, max(1, count($irCodes)), "?"));
+        if (!empty($irCodes)) {
+            $shared = intval($db->GetDataBySQL(
+                "select count(*) from NMU_ERP.dbo.sp_tor_period_bill_receive
+                  where i_enabled = 1 and c_ir_code in ({$iPh}) and sp_tor_period_bill_id <> ?",
+                array_merge($irCodes, array($billId))
+            ));
+            if ($shared > 0) {
+                $stmt = false;
+                $errMsg = "งวดนี้ใช้เลข IR ร่วมกับงวดอื่น ยังแก้ค่าใช้จ่ายอัตโนมัติไม่ได้ กรุณาติดต่อผู้ดูแลระบบ";
+                break;
+            }
+        }
+        // ใบกันเหลื่อมที่งวดนี้ใช้ (ที่งวดและที่รายการรับของ)
+        $overlaps = array();
+        foreach (array($bill["c_overlap"], $bill["c_overlap2"], $bill["c_overlap3"]) as $ov) {
+            if (trim($ov) !== "") {
+                $overlaps[trim($ov)] = true;
+            }
+        }
+        if (intval($db->GetDataBySQL("select case when col_length('NMU_ERP.dbo.sp_tor_period_bill_receive', 'c_overlap') is not null then 1 else 0 end", array()))) {
+            $stmtOv = $db->QueryParam(
+                "select distinct c_overlap from NMU_ERP.dbo.sp_tor_period_bill_receive
+                  where i_enabled = 1 and isnull(c_overlap, '') <> '' and sp_tor_period_bill_id = ?",
+                array($billId)
+            );
+            while ($stmtOv && ($ro = $db->Fetch($stmtOv))) {
+                $overlaps[trim($ro["c_overlap"])] = true;
+            }
+        }
+        $overlaps = array_keys($overlaps);
+        if (empty($overlaps) && intval($bill["b_reserved"]) === 1) {
+            $stmt = false;
+            $errMsg = "งวดนี้จองเงินในระบบแล้ว การเปลี่ยนค่าใช้จ่ายต้องย้ายการจองเงินด้วย ยังไม่รองรับ กรุณาติดต่อผู้ดูแลระบบ";
+            break;
+        }
+        $ovCost = ($bill["c_ap_dept_type"] === "APF") ? 50 : (($bill["c_ap_dept_type"] === "APPS") ? 38 : 82);
+        foreach ($overlaps as $ov) {
+            $ovExpId = intval($db->GetDataBySQL(
+                "select top 1 bg_expense_id from " . DB_NMU_EIS . "vw_bg_budget_overlap where c_code_ref = ? and dc_cost_id = ? order by i_year desc",
+                array($ov, $ovCost)
+            ));
+            if ($ovExpId !== $newExpId) {
+                $ovExpCode = $ovExpId > 0 ? (string) $db->GetDataBySQL("select top 1 c_code + ' : ' + c_name from " . DB_NMU_EIS . "bg_expense where bg_expense_id = ?", array($ovExpId)) : "";
+                $stmt = false;
+                $errMsg = "ใบกันเหลื่อม " . $ov . ($ovExpCode !== "" ? " เป็นของค่าใช้จ่าย " . $ovExpCode : " ไม่พบในระบบงบประมาณ")
+                    . " จึงเปลี่ยนเป็น " . $newCode . " ไม่ได้";
+                break 2;
+            }
+        }
+        // ใบเบิก D ที่ยังใช้งานของงวดนี้ (ผ่านเลข IR)
+        $wdRows = array();
+        $hasWdColE = intval($db->GetDataBySQL("select case when col_length('NMU_ERP.dbo.sp_tor_period_bill_checking', 'c_code_ref') is not null then 1 else 0 end", array()));
+        if ($hasWdColE && !empty($irCodes)) {
+            $stmtW = $db->QueryParam(
+                "select distinct h.c_code_ref, h.po_working_hdr_id, h.i_status_last, convert(float, h.i_sub_status) as sub_status
+                   from NMU_ERP.dbo.sp_tor_period_bill_checking c
+                  inner join " . DB_NMU_EIS . "po_working_hdr h on h.po_working_hdr_id = c.po_working_hdr_id and h.i_enable = 1
+                  where c.i_enabled = 1 and c.c_ir_code in ({$iPh})",
+                $irCodes
+            );
+            while ($stmtW && ($rw = $db->Fetch($stmtW))) {
+                $wdRows[] = $rw;
+            }
+        }
+        $blockedWd = array();
+        foreach ($wdRows as $rw) {
+            $okDraft = intval($rw["i_status_last"]) === 0 && floatval($rw["sub_status"]) <= 0.30;
+            $okProtest = intval($rw["i_status_last"]) === 3 && floatval($rw["sub_status"]) == 3.0;
+            if (!$okDraft && !$okProtest) {
+                $blockedWd[] = $rw["c_code_ref"] . " (ขั้น " . number_format(floatval($rw["sub_status"]), 2) . ")";
+            }
+        }
+        if (!empty($blockedWd)) {
+            $stmt = false;
+            $errMsg = "ไม่สามารถแก้ค่าใช้จ่ายได้ เนื่องจากใบเบิก " . implode(", ", $blockedWd) . " ส่งเรื่องไปแล้ว (ที่แก้ได้คือยังไม่ถึงขั้น 0.40 หรือถูกทักท้วงเท่านั้น)";
+            break;
+        }
+        $responseExtra["old_expense"] = $oldName;
+        $responseExtra["new_expense"] = $newName;
+        $responseExtra["wd_codes"] = array_map(function ($w) { return $w["c_code_ref"]; }, $wdRows);
+        if ($checkOnly) {
+            $stmt = true; // ผ่านกติกา ยังไม่เขียนข้อมูล
+            break;
+        }
+
+        // บัญชีตั้งหนี้ตามหมวดค่าใช้จ่าย (กติกาเดียวกับ medsupDebtAccId ใน po/api/List_poReg.php ของ EIS)
+        $accOf = function ($expId) use ($db) {
+            $override = array(1326 => 752, 2010 => 752, 2017 => 752);
+            if (isset($override[$expId])) {
+                return $override[$expId];
+            }
+            $id = intval($db->GetDataBySQL(
+                "select top 1 d.dc_acc_id from NMU_DATACENTER.dbo.dc_bg_acc_hdr h
+                  inner join NMU_DATACENTER.dbo.dc_bg_acc_dtl d on d.dc_bg_acc_hdr_id = h.dc_bg_acc_hdr_id and d.i_enable = 1 and d.i_type_dr_cr = 1
+                  inner join NMU_DATACENTER.dbo.dc_acc a on a.dc_acc_id = d.dc_acc_id
+                  where h.i_enable = 1 and h.bg_expense_id = ? and a.c_code like '5%'
+                  order by d.dc_bg_acc_dtl_id",
+                array($expId)
+            ));
+            return $id > 0 ? $id : 1065;
+        };
+        $oldAcc = $accOf($oldExpId);
+        $newAcc = $accOf($newExpId);
+        $uidE = $_SESSION["user_id"] ?? null;
+        $ucostE = $_SESSION["dc_cost_id"] ?? null;
+        // 1) งวด (รหัสบัญชีตั้งหนี้จาก Excel ที่เป็นของค่าใช้จ่ายเดิม ล้างออกให้จับคู่ตามค่าใช้จ่ายใหม่)
+        $stmt = $db->QueryParam(
+            "update NMU_ERP.dbo.sp_tor_period_bill
+                set po_expense_id = ?, c_expense_name = ?, c_debt_acc_code = null,
+                    dc_user_update_id = ?, dc_user_update_cost_id = ?, d_update = getdate()
+              where i_enabled = 1 and sp_tor_period_bill_id = ?",
+            array($newExpId, $newName, $uidE, $ucostE, $billId)
+        );
+        if (!$stmt) {
+            $errMsg = "แก้ค่าใช้จ่ายของงวดไม่สำเร็จ";
+            break;
+        }
+        // 2) รายละเอียดตรวจรับของ IR
+        if (!empty($irCodes) && $oldName !== "") {
+            $stmt = $db->QueryParam(
+                "update NMU_ERP.dbo.sp_tor_period_bill_checking
+                    set c_item_name = replace(c_item_name, ?, ?), dc_user_update_id = ?, dc_user_update_cost_id = ?, d_update = getdate()
+                  where i_enabled = 1 and c_ir_code in ({$iPh}) and charindex(?, c_item_name) > 0",
+                array_merge(array($oldName, $newName, $uidE, $ucostE), $irCodes, array($oldName))
+            );
+            if (!$stmt) {
+                $errMsg = "แก้ค่าใช้จ่ายในรายละเอียดตรวจรับไม่สำเร็จ";
+                break;
+            }
+        }
+        // 3) ใบเบิก EIS ที่ยังแก้ได้: ค่าใช้จ่ายและบัญชีตั้งหนี้ (ใบที่ออกใหม่แทนใบเดิมจะคัดลอกค่าจากตรงนี้)
+        foreach ($wdRows as $rw) {
+            $wdId = intval($rw["po_working_hdr_id"]);
+            $ok = $db->QueryParam(
+                "update " . DB_NMU_EIS . "po_working_dtl set bg_expense_id = ?, c_detail = replace(c_detail, ?, ?)
+                  where po_working_hdr_id = ? and bg_expense_id = ?",
+                array($newExpId, $oldName, $newName, $wdId, $oldExpId)
+            );
+            $ok = $ok && $db->QueryParam(
+                "update d set d.bg_expense_id = ?
+                   from " . DB_NMU_EIS . "po_working_begin_dtl d
+                  inner join " . DB_NMU_EIS . "po_working_begin_hdr b on b.po_working_begin_hdr_id = d.po_working_begin_hdr_id
+                  where b.po_working_hdr_id = ? and d.bg_expense_id = ?",
+                array($newExpId, $wdId, $oldExpId)
+            );
+            $ok = $ok && $db->QueryParam(
+                "update i set i.dc_acc_id = ?
+                   from " . DB_NMU_EIS . "po_working_begin_item i
+                  inner join " . DB_NMU_EIS . "po_working_begin_hdr b on b.po_working_begin_hdr_id = i.po_working_begin_hdr_id
+                  where b.po_working_hdr_id = ? and i.dc_acc_id = ?",
+                array($newAcc, $wdId, $oldAcc)
+            );
+            if (!$ok) {
+                $stmt = false;
+                $errMsg = "แก้ใบเบิก " . $rw["c_code_ref"] . " ไม่สำเร็จ";
+                break 2;
+            }
+        }
+        break;
+
     default:
         $stmt = false;
         break;

@@ -1839,6 +1839,98 @@ function winDeliverWorkMedSup(rec) {
         owin.show();
     }
 
+    // [ผู้ใช้ขอ] แก้รหัสค่าใช้จ่ายของงวด (นำเข้าผิดรหัส) - เซิร์ฟเวอร์ (mode CHANGE_EXPENSE) ตรวจใบกัน/ใบเบิกแล้วบันทึก
+    function winChangeExpense() {
+        var enc = Ext.util.Format.htmlEncode;
+        var codeField = new Ext.form.TextField({
+            fieldLabel: "รหัสค่าใช้จ่ายใหม่",
+            anchor: "100%",
+            allowBlank: false,
+            maxLength: 12,
+            emptyText: "ตัวเลข 12 หลัก เช่น 030300120001"
+        });
+        function sendExp(extra, cb) {
+            Ext.Ajax.request({
+                url: "tor/api/mnMedSupPeriodBillReceiveController.php",
+                method: "POST",
+                params: Ext.apply({
+                    mode: "CHANGE_EXPENSE",
+                    sp_tor_period_bill_id: periodId,
+                    c_expense_code: Ext.util.Format.trim(codeField.getValue() || "")
+                }, extra),
+                success: function (res) {
+                    var r;
+                    try {
+                        r = Ext.util.JSON.decode(res.responseText);
+                    } catch (e) {
+                        Ext.Msg.alert("แจ้งเตือน", "แก้ค่าใช้จ่ายไม่สำเร็จ");
+                        return;
+                    }
+                    if (r.reval !== 0) {
+                        Ext.Msg.alert("แจ้งเตือน", r.msg || "แก้ค่าใช้จ่ายไม่สำเร็จ");
+                        return;
+                    }
+                    cb(r);
+                },
+                failure: function () {
+                    Ext.Msg.alert("แจ้งเตือน", "แก้ค่าใช้จ่ายไม่สำเร็จ");
+                }
+            });
+        }
+        var ewin = new Ext.Window({
+            title: "แก้ค่าใช้จ่าย - สัญญา " + rec.get("c_contract_code") + " งวดที่ " + rec.get("i_period"),
+            width: 560,
+            modal: true,
+            closeAction: "destroy",
+            bodyStyle: "padding:10px;",
+            items: [{
+                xtype: "form",
+                border: false,
+                labelWidth: 120,
+                items: [
+                    {xtype: "displayfield", fieldLabel: "ค่าใช้จ่ายเดิม", anchor: "100%", value: enc(rec.get("c_expense_name"))},
+                    codeField,
+                    {xtype: "displayfield", hideLabel: true, style: "color:#888;",
+                     value: "งวดที่ใช้ใบกันเหลื่อม รหัสใหม่ต้องตรงกับใบกัน แก้ได้เมื่อใบเบิกยังไม่ถึงขั้น 0.40 หรือถูกทักท้วง"}
+                ]
+            }],
+            buttons: [
+                {
+                    text: "บันทึก",
+                    iconCls: "icon-save",
+                    handler: function () {
+                        if (!codeField.isValid()) {
+                            Ext.Msg.alert("แจ้งเตือน", "กรุณากรอกรหัสค่าใช้จ่ายใหม่");
+                            return;
+                        }
+                        sendExp({check_only: 1}, function (c) {
+                            var msg = "แก้ค่าใช้จ่าย<br><b>" + enc(c.old_expense) + "</b><br>เป็น<br><b>" + enc(c.new_expense) + "</b>" +
+                                ((c.wd_codes || []).length ? "<br>ใบเบิกที่เกี่ยวข้อง: " + c.wd_codes.map(enc).join(", ") : "") +
+                                "<br><br>ยืนยันใช่หรือไม่?";
+                            Ext.Msg.confirm("ยืนยันแก้ค่าใช้จ่าย", msg, function (b) {
+                                if (b !== "yes") {
+                                    return;
+                                }
+                                sendExp({}, function () {
+                                    ewin.destroy();
+                                    Ext.storeDeliverMedSupList.reload();
+                                    Ext.Msg.alert("สำเร็จ", "แก้ค่าใช้จ่ายเรียบร้อยแล้ว กรุณาเปิดหน้ารายละเอียดงวดใหม่เพื่อดูค่าล่าสุด", function () {
+                                        var w = Ext.getCmp("win-deliver-medsupID");
+                                        if (w) {
+                                            w.destroy();
+                                        }
+                                    });
+                                });
+                            });
+                        });
+                    }
+                },
+                {text: "ยกเลิก", iconCls: "icon-clear", handler: function () { ewin.destroy(); }}
+            ]
+        });
+        ewin.show();
+    }
+
     new Ext.Window({
         id: "win-deliver-medsupID",
         title: "รายละเอียดงวดที่ " + rec.get("i_period") + " - เลขที่สัญญา " + rec.get("c_contract_code"),
@@ -1878,7 +1970,14 @@ function winDeliverWorkMedSup(rec) {
                                 ]
                             },
                             {fieldLabel: "ชื่อโครงการ", value: rec.get("c_project_name")},
-                            {fieldLabel: "ชื่อค่าใช้จ่าย", value: rec.get("c_expense_name")},
+                            {
+                                xtype: "compositefield",
+                                fieldLabel: "ชื่อค่าใช้จ่าย",
+                                items: [
+                                    {xtype: "displayfield", flex: 1, value: rec.get("c_expense_name")},
+                                    {xtype: "button", text: "แก้ค่าใช้จ่าย", iconCls: "icon-edit", handler: winChangeExpense}
+                                ]
+                            },
                             {
                                 xtype: "compositefield",
                                 fieldLabel: "ผู้ขาย/ผู้รับจ้าง",
