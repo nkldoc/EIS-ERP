@@ -739,6 +739,33 @@ Ext.AppUx = function (app, menu) {
                             Ext.getCmp("winEmpTorID").destroy();
                         },
                     },
+                    {
+                        text: "ยกเลิกวางบิล (กลับรอวางบิล)",
+                        iconCls: "icon-cancel",
+                        handler: function () {
+                            Ext.Msg.confirm("ยืนยันยกเลิกวางบิล", "ต้องการยกเลิกเลขและรอบวางบิล เพื่อกลับสถานะรอวางบิล?", function (btn) {
+                                if (btn !== 'yes') return;
+                                Ext.Ajax.request({
+                                    url: "tor/api/mnCheckBilling.php",
+                                    method: "POST",
+                                    params: {mode: "CANCEL_PRE_BILLING", sp_check_period_hdr_id: rec.get('id')},
+                                    success: function (response) {
+                                        var result;
+                                        try { result = Ext.decode(response.responseText); }
+                                        catch (e) { Ext.Msg.alert("ข้อผิดพลาด", "ไม่สามารถอ่านผลการยกเลิกวางบิลได้"); return; }
+                                        if (result.reval !== 0) {
+                                            Ext.Msg.alert("ข้อผิดพลาด", result.msg);
+                                            return;
+                                        }
+                                        Ext.getCmp("tabpanel1").getStore().reload();
+                                        Ext.getCmp("winEmpTorID").destroy();
+                                        Ext.Msg.alert("สำเร็จ", "ยกเลิกวางบิลแล้ว สถานะตรวจรับกลับเป็นรอวางบิล");
+                                    },
+                                    failure: function () { Ext.Msg.alert("ข้อผิดพลาด", "ไม่สามารถติดต่อ Server ได้"); }
+                                });
+                            });
+                        }
+                    },
                 ],
             });
             wind.show();
@@ -1008,7 +1035,7 @@ Ext.AppUx = function (app, menu) {
             id: 'frm-searchID',
             title: "ค้นหารายการ PR",
             width: 800,
-            height: 250,
+            height: 280,
             layout: "fit",
             //                     modal: true,
             plain: true,
@@ -1144,6 +1171,10 @@ Ext.AppUx = function (app, menu) {
                                             name: "i_status_checking",
                                             inputValue: 3,
                                             boxLabel: "รายการวางบิลเดือนที่แล้ว"
+                                        }, {
+                                            name: "i_status_checking",
+                                            inputValue: 4,
+                                            boxLabel: "รายการที่ยังไม่ทำเบิก"
                                         }
                                     ]
                                 }

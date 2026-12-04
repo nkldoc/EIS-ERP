@@ -280,6 +280,64 @@ switch ($mode) {
         $stmt = $db->QueryParam($sql, $arrParam);
 
         break;
+    case "CANCEL_PRE_BILLING":
+        try {
+        // This legacy wrapper prints SQL errors and exits. Use a checked query here
+        // so cancellation always rolls back and returns a JSON response on failure.
+        $cancelQuery = function ($sql, $params) use ($db) {
+            $result = @sqlsrv_query($db->conn, $sql, $params);
+            if ($result === false) {
+                error_log('CANCEL_PRE_BILLING: ' . json_encode(sqlsrv_errors()));
+                throw new RuntimeException('Billing cancellation query failed');
+            }
+            return $result;
+        };
+        $cancelId = (int) ($_POST['sp_check_period_hdr_id'] ?? 0);
+        $cancelError = null;
+        if (empty($_SESSION['user_id']) || empty($_SESSION['dc_cost_id']) || $cancelId <= 0) {
+            $cancelError = "กรุณาเข้าสู่ระบบและเลือกรายการวางบิล";
+        } else {
+            // Lock the checking row until both billing records have been reset.
+            $checkStmt = $cancelQuery("SELECT i_status_checking, i_status_billing, po_working_hdr_id
+                FROM dbo.sp_check_period_hdr WITH (UPDLOCK, HOLDLOCK)
+                WHERE sp_check_period_hdr_id = ?", array($cancelId));
+            $check = $db->Fetch($checkStmt);
+            $withdrawStmt = $cancelQuery("SELECT sp_check_period_hdr_id FROM dbo.sp_withdraw WITH (UPDLOCK, HOLDLOCK)
+                WHERE sp_check_period_hdr_id = ? AND i_enable = 1", array($cancelId));
+            $billingStmt = $cancelQuery("SELECT sp_check_period_hdr_id FROM dbo.sp_check_billing_dtl WITH (UPDLOCK, HOLDLOCK)
+                WHERE sp_check_period_hdr_id = ?", array($cancelId));
+            if (!$check || (int) $check['i_status_checking'] !== 1) {
+                $cancelError = "ไม่พบรายการตรวจรับที่ยืนยันแล้ว";
+            } elseif (!empty($check['po_working_hdr_id']) || $db->Fetch($withdrawStmt) || $db->Fetch($billingStmt)
+                || (int) $check['i_status_billing'] > 4) {
+                $cancelError = "รายการนี้ถูกนำไปทำเบิกจ่ายแล้ว ไม่สามารถยกเลิกวางบิลได้";
+            }
+        }
+        if ($cancelError !== null) {
+            $db->RollBackTran();
+            echo json_encode(array("reval" => 1, "success" => "Error", "msg" => $cancelError));
+            exit;
+        }
+        $audit = array($_SESSION['user_id'], $_SESSION['dc_cost_id'], date('Y-m-d H:i:s'), $cancelId);
+        $stmt = $cancelQuery("UPDATE dbo.sp_check_period_hdr
+            SET i_status_billing = NULL, sp_bg_billing_dtl_id = NULL,
+                d_post_billing_date = NULL, d_reg_billing_date = NULL,
+                dc_user_update_id = ?, dc_user_update_cost_id = ?, d_update = ?
+            WHERE sp_check_period_hdr_id = ?", $audit);
+        // Keep the billing item and its supporting documents; remove only the issued code and round.
+        $stmt2 = $cancelQuery("UPDATE dbo.sp_check_billing_items
+            SET c_code = NULL, sp_bg_billing_dtl_id = 0, c_name = NULL,
+                dc_user_update_id = ?, dc_user_update_cost_id = ?, d_update = ?
+            WHERE sp_check_period_hdr_id = ?", $audit);
+        $id = $cancelId;
+        } catch (Throwable $error) {
+            $db->RollBackTran();
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array("reval" => 1, "success" => "Error",
+                "msg" => "ยกเลิกวางบิลไม่สำเร็จ กรุณาลองใหม่หรือติดต่อผู้ดูแลระบบ"));
+            exit;
+        }
+        break;
     case "UPDATE_PRE_BILLING":
 
         $data['d_post_billing_date'] = !empty($data['d_doc_arrive_dt']) ? $date->bc_to_ad($data['d_doc_arrive_dt']) : null;

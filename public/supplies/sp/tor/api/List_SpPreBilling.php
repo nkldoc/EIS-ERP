@@ -393,7 +393,17 @@ if ($type == "WITHDRAW") {
         $wh .= ($c_name != "") ? " and a.c_name like '%{$c_name}%'" : "";
         $wh .= ($c_checking != "") ? " and a.c_code like '%{$c_checking}%'" : "";
         $wh .= ($c_code != "") ? " and e.c_code like '%{$c_code}%'" : "";
-        $wh .= ($c_billing != "") ? " and a.c_billing_code like '%{$c_billing}%'" : "";
+        if ($c_billing != "") {
+            $wh .= " and (a.c_billing_code like ? or exists (
+                select 1 from dbo.sp_check_billing_items bi
+                where bi.sp_check_period_hdr_id = a.sp_check_period_hdr_id and bi.c_code like ?
+            ))";
+            $billingSearch = '%' . $c_billing . '%';
+            $arrParam[] = $billingSearch;
+            $arrParam[] = $billingSearch;
+            $arrCountParam[] = $billingSearch;
+            $arrCountParam[] = $billingSearch;
+        }
         if ($sp_emp_name !== '') {
             $wh .= " and exists (
                         select 1
@@ -409,14 +419,24 @@ if ($type == "WITHDRAW") {
             $arrCountParam[] = $nameSearch;
         }
     }
-    if ($i_status_checking == 3) {
+    if ($i_status_checking == 4) {
+        // Include every billing stage, excluding records already used for withdrawal.
+        $d_doc_arrive_dt = " and a.i_status_checking = 1
+            and isnull(a.po_working_hdr_id,0) = 0
+            and not exists (
+                select 1 from dbo.sp_withdraw wd
+                where wd.sp_check_period_hdr_id = a.sp_check_period_hdr_id and wd.i_enable = 1
+            )";
+    } else if ($i_status_checking == 3) {
         $d_doc_arrive_dt = " and a.i_status_checking = 1 and a.i_status_billing is null ";
     } else if ($i_status_checking == 2) {
         $d_doc_arrive_dt = " and a.i_status_billing>=4";
     } else {
         $d_doc_arrive_dt = "  and a.d_doc_arrive_dt <= (select d_end_date from sp_bg_billing_dtl where d_billing_date = {$dateConfig})";
     }
-    $wh .= ($i_status_checking == 2) ? " and a.i_status_billing>=4" : " and isnull(a.i_status_billing,0)=0 and a.i_status_checking=1";
+    if ($i_status_checking != 4) {
+        $wh .= ($i_status_checking == 2) ? " and a.i_status_billing>=4" : " and isnull(a.i_status_billing,0)=0 and a.i_status_checking=1";
+    }
     $sqlTempTable = "select a.sp_check_period_hdr_id ,h.i_period
                         , isnull(a.dc_creditor_id,e.dc_creditor_id) as dc_creditor_id
                         , row_number() over (order by a.sp_check_period_hdr_id DESC) as row
