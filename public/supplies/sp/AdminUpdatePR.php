@@ -24,6 +24,7 @@ if (!isset($_SESSION['user_id'])) {
         <script type="text/javascript" src="../lib/right/GrantPermission.php?_dc=<?= __VPRODUCT_; ?>&f=<?php echo $permissionDir; ?>/AdminUpdatePR.php"></script>
         <!-- System ERP :: -->
         <script type="text/javascript">
+            Ext.prLifecycleAvailable = <?= (intval($_SESSION['i_type_user'] ?? 0) === 2 || intval($_SESSION['dc_center_user'] ?? 0) === 1) ? 'true' : 'false'; ?>;
             if (!Ext.isEmpty(Ext.session)) {
                 console.log(Ext.session);
             } else {
@@ -71,7 +72,8 @@ if (!isset($_SESSION['user_id'])) {
             }
         </style>
         <script type="text/javascript" src="adminupdatepr/stores.js?_dc=<?= __VPRODUCT_; ?>"></script>
-        <script type="text/javascript" src="adminupdatepr/FormAdd.js?_dc=<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="adminupdatepr/PRLifecycle.js?_dc=<?= filemtime(__DIR__ . '/adminupdatepr/PRLifecycle.js'); ?>"></script>
+        <script type="text/javascript" src="adminupdatepr/FormAdd.js?_dc=<?= filemtime(__DIR__ . '/adminupdatepr/FormAdd.js'); ?>"></script>
         <script type="text/javascript" src="adminupdatepr/PRProductTypeEditor.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="adminupdatepr/FormGrid.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="adminupdatepr/FormGridDtl.js?_dc=<?= __VPRODUCT_; ?>"></script>

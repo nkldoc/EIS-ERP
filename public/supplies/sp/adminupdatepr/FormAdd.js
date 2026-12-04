@@ -3540,6 +3540,13 @@ formAdd = function (args) {
                                                     showCustomEditForm(Ext.selectRow);
                                                 },
                                             },
+                                            {
+                                                xtype: "button",
+                                                iconCls: "icon-cancel",
+                                                text: Number(Ext.selectRow.get('i_enabled')) === 2 ? "ใช้งาน PR ทั้งชุด" : "ยกเลิก PR ทั้งชุด",
+                                                hidden: !Ext.prLifecycleAvailable,
+                                                handler: function () { Ext.openPRLifecycle(Ext.selectRow, this); }
+                                            },
                                         ],
                                     },
                                     {
