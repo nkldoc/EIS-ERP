@@ -10,6 +10,7 @@ if (empty($_SESSION['user_id'])) {
 }
 
 require_once __DIR__ . '/ProcurementReportScope.php';
+require_once __DIR__ . '/ProcurementReportStatus.php';
 $db = new DatabaseServer();
 $periodKey = procurementReportPeriodKey('p');
 $year = isset($_REQUEST['year']) ? intval($_REQUEST['year']) : 0;
@@ -145,6 +146,7 @@ $stmt = $db->QueryParam($sql, $params);
 $rows = array();
 if ($stmt) {
     while ($row = $db->Fetch($stmt)) {
+        $row['current_progress'] = procurementReportStatus($row['current_progress']);
         $row['i_yyyy'] = !empty($row['i_yyyy']) && intval($row['i_yyyy']) < 2500
             ? intval($row['i_yyyy']) + 543 : intval($row['i_yyyy']);
         $row['pr_amount'] = floatval($row['pr_amount']);

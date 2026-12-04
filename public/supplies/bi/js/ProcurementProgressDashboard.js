@@ -51,7 +51,7 @@
     if (Number(row.period_total)) return "บริหารสัญญา";
     if (Number(row.i_type_bg) === 10 && !String(row.pr_code || '').trim()) return "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)";
     var current=String(row.current_progress||'').trim();
-    if(current==='จัดทำสัญญา (ยังไม่จัดทำงวด)'||current==='บริหารสัญญา/งวด')return 'บริหารสัญญา';
+    if(/^(?:จัดทำสัญญา\s*\(\s*ยังไม่จัดทำงวด\s*\)|บริหารสัญญา\s*\/\s*งวด)$/.test(current))return 'บริหารสัญญา';
     return current || "อยู่ระหว่างดำเนินการ";
   }
   function applyFilters() {

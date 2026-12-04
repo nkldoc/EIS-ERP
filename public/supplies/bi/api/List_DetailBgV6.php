@@ -4,6 +4,7 @@ include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
 
 require_once __DIR__ . "/ProcurementYearlyStatusFilter.php";
+require_once __DIR__ . '/ProcurementReportStatus.php';
 
 $db = new DatabaseServer();
 $date = new i_date();
@@ -134,7 +135,7 @@ function List_QueryParam()
                 "contract_code"                     => $row["contract_code"],
 				// "tor_type"                          => $row["tor_type"],
 				"sp_emp"                         => $row["sp_emp"],
-				"sp_status_hdr"                       => $row["sp_status_hdr"],
+				"sp_status_hdr"                       => procurementReportStatus($row["sp_status_hdr"]),
 				"dc_department"                       => $row["dc_department"],
 				"dc_cost"                           => $row["dc_cost"],
 				"dc_cost_id2"                       => $row["dc_cost_id2"],

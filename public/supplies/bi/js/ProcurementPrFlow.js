@@ -21,6 +21,8 @@
     return rows.filter(function(row){var id=String(row.tor_id);if(seen.has(id))return false;seen.add(id);return true;});
   }
   function model(rows, group, assigned, stage) {
+    var rawStage=stage;
+    stage=function(row){var value=String(rawStage(row)||'').trim();return /^(?:จัดทำสัญญา\s*\(\s*ยังไม่จัดทำงวด\s*\)|บริหารสัญญา\s*\/\s*งวด)$/.test(value)?'บริหารสัญญา':value;};
     rows=uniqueRows(rows);
     var categoryRows=rows.filter(function(row){return !group || category(row)===group;});
     var statusRows=categoryRows.filter(function(row){return !assigned || owner(row)===assigned;});

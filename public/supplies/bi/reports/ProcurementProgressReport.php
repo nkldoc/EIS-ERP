@@ -188,7 +188,7 @@ if (empty($_SESSION['user_id'])) {
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
 <script src="../js/ProcurementDetailTools.js?v=20261204-1"></script>
-<script src="../js/ProcurementPrFlow.js?v=20261204-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261204-6"></script>
+<script src="../js/ProcurementPrFlow.js?v=20261204-status-merged"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261204-status-merged"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>
