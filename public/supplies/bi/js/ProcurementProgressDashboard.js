@@ -59,7 +59,7 @@
   function updateReportContext(){var from=appliedReport.from,to=appliedReport.to,fund=appliedReport.fund||"รวมทุกแหล่งเงิน",yearText=from===to?from:(from+" – "+to),now=new Date(),reportedAt=now.toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});el("reportContext").innerHTML='<strong>รายงานปีงบประมาณ '+esc(yearText)+'</strong><span>แหล่งเงิน: '+esc(fund)+'</span><small>'+number(filteredRows.length)+' รายการ</small><small class="report-generated-at">ณ วันที่เรียกรายงาน '+esc(reportedAt)+' น.</small>';document.title='Dashboard จัดซื้อจัดจ้าง | ปีงบประมาณ '+yearText+' | '+fund;}
   function renderMetrics() {
     var total = filteredRows.length, completed = filteredRows.filter(function (r) { return Number(r.is_completed) === 1; }).length;
-    var contract = filteredRows.filter(function (r) { return Number(r.period_total) > 0; }).length;
+    var contract = filteredRows.filter(function (r) { return Number(r.sp_tor_contract_id) > 0; }).length;
     var assigned = filteredRows.filter(function (r) { return Number(r.assigned_owner_id) > 0; }).length;
     var planned = filteredRows.filter(function (r) { return Number(r.plan_status) === 1; }).length;
     var overlap = filteredRows.filter(function (r) { return !!r.overlap_status && r.overlap_status !== "ไม่เข้าข่ายกันเหลื่อม"; }).length;

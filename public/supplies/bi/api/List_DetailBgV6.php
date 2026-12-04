@@ -68,6 +68,8 @@ function List_QueryParam()
         } elseif (($_REQUEST['all_months'] ?? '') !== '1') {
             $where .= $psMonth === 0 ? " AND (" . $monthExpression . ") IS NULL" : " AND (" . $monthExpression . ") = " . $psMonth;
         }
+        require_once __DIR__ . "/ProcurementReportScope.php";
+        $where .= " AND " . procurementReportScope("b");
         $where .= procurementYearlyStatusCondition("b");
         $typeCondition = "";
 	}

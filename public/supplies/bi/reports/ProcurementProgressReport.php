@@ -20,7 +20,7 @@ if (empty($_SESSION['user_id'])) {
 <body>
 <main class="dashboard-shell">
     <header class="dashboard-header">
-        <div class="dashboard-brand"><h1><span class="title-icon">▧</span> Dashboard ติดตามงานจัดซื้อจัดจ้าง</h1><p>รายงานภาพรวมและระบบแจ้งเตือน (KPI) จากข้อมูลระบบจัดซื้อจัดจ้างของ EIS</p></div>
+        <div class="dashboard-brand"><h1><span class="title-icon">▧</span> Dashboard ติดตามงานจัดซื้อจัดจ้าง</h1><p>นับ PR ภายในปี ไม่ซ้ำ · ตัดรายการยกมาจากปีก่อน โครงการต่อเนื่องหลัก และรายการไม่มี TOR</p></div>
         <div id="reportContext" class="report-context" aria-live="polite"><strong>รายงานปีงบประมาณ</strong><span>กำลังโหลดข้อมูล...</span></div>
         <div class="header-actions">
             <label>ปีงบประมาณเริ่มต้น <select id="yearFromFilter"></select></label>
@@ -103,7 +103,7 @@ if (empty($_SESSION['user_id'])) {
         <div id="detailSummary" class="detail-summary" aria-live="polite"></div>
     </section>
     <section id="monthlyTab" class="tab-pane">
-        <div class="tab-title"><div><h2>สรุปข้อมูลรายปี — ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</h2><p>รวมทุกประเภทเอกสารตามปีงบประมาณที่บันทึกเหมือนหน้าภาพรวม · เดือนจากเลข PR หากไม่มีใช้วันที่เริ่มดำเนินการ รายการไม่มีเดือนแสดงแยกไว้</p></div><button id="refreshYearlySummary" class="primary-button" type="button">ดึงข้อมูลรายปีใหม่</button></div>
+        <div class="tab-title"><div><h2>สรุปข้อมูลรายปี — ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</h2><p>ใช้ PR ชุดเดียวกับภาพรวม · ปีงบประมาณต้องตรงกับปีจากเลข PR · ตัดโครงการต่อเนื่องหลัก รายการยกมาจากปีก่อน และรายการไม่มี TOR · PR ย่อยที่เริ่มภายในปีนับหนึ่งครั้ง</p></div><button id="refreshYearlySummary" class="primary-button" type="button">ดึงข้อมูลรายปีใหม่</button></div>
         <article class="panel"><div class="panel-heading"><h2>เปรียบเทียบช่วงเดือนที่เลือกกับปีก่อน</h2><div class="header-actions"><label>ปีงบประมาณ<select id="compareFiscalYear"></select></label><div class="month-filter-control"><span>เดือน</span><details class="month-multiselect"><summary id="selectedMonthsLabel">เลือกเดือน</summary><div class="month-select-popup"><div class="month-select-actions"><button type="button" id="selectAllFiscalMonths">Select all</button><button type="button" id="deselectAllFiscalMonths">Deselect all</button></div><div id="compareFiscalMonth" role="group" aria-label="เลือกเดือน"></div></div></details></div></div></div><div id="yearlyComparison" aria-live="polite"></div><p class="muted">ค่าเริ่มต้นเลือกตั้งแต่ตุลาคมถึงเดือนปัจจุบัน · เปรียบเทียบเดือนชุดเดียวกันกับปีก่อน</p></article>
         <article class="panel" id="yearlyStatusSummaryPanel"><div class="yearly-table-heading"><h2>สรุปจำนวน PR แยกตามสถานะ</h2><div id="yearlyStatusFilters" class="yearly-status-filters" role="group" aria-label="สถานะการจ่ายงาน"><label><input type="checkbox" value="unassigned" checked> ยังไม่จ่ายงาน (ปกติ)</label><label><input type="checkbox" value="assigned" checked> จ่ายงานแล้ว (ปกติ)</label><label><input type="checkbox" value="continuing" checked> โครงการต่อเนื่อง</label><label><input type="checkbox" value="other" checked> อื่น ๆ</label></div></div><p class="muted">สรุปตามปีและเดือนที่เลือก · เลือกทุกเดือนจะรวมรายการไม่ระบุเดือนด้วย · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlyStatusTotals" aria-live="polite"></div></article>
         <article class="panel" id="yearlyTablePanel"><div class="panel-heading"><h2>ตารางข้อมูลรายปี (จำนวน PR)</h2></div><p class="muted">เปรียบเทียบจำนวนรายเดือนของแต่ละปีงบประมาณ · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlySummaryTable" class="table-scroll dimension-summary-table" aria-live="polite"></div></article>
@@ -116,7 +116,7 @@ if (empty($_SESSION['user_id'])) {
             <article class="panel ratio-card"><div><b>◴ ความคืบหน้าการเบิกจ่าย (ภาพรวม)</b><strong class="green-text" id="paymentPercent">0%</strong></div><div class="progress green-bar"><span id="paymentBar"></span></div><footer><span>เบิกจ่ายสมบูรณ์: <b id="paidJobs">0</b> รายการ</span><span>รวมที่ต้องจัดการ: <b id="managedJobs">0</b> รายการ</span></footer></article>
         </div>
     <section id="pipelineSection" class="panel">
-        <div class="panel-heading"><h2>ความคืบหน้าจาก งวด → รับของ → ตรวจรับ → เบิกจ่ายสมบูรณ์</h2><span class="muted">คำนวณจาก period_id / check_id / po_working_id และสถานะเบิกจ่ายจริง</span></div><div class="pipeline-grid" id="pipelineGrid"></div>
+        <div class="panel-heading"><h2>ความคืบหน้าจาก งวด → รับของ → ตรวจรับ → เบิกจ่ายสมบูรณ์</h2><span class="muted">เฉพาะงวดใช้งาน · สัญญาเดียวกัน เลขงวดเดียวกันนับหนึ่งงวด · งวดแยกเงิน/งานต้องครบทุกส่วนจึงถือว่าเสร็จ</span></div><div class="pipeline-grid" id="pipelineGrid"></div>
     </section>
         <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 2 สัญญาและงวดงาน แยกตามแหล่งเงิน</h2><p class="muted">เฉพาะสัญญาที่จัดทำงวด · คลิกจำนวนเพื่อดูรายละเอียดสัญญา</p></div><label>แสดงตาม <select id="contractFundMode"><option value="contract">สัญญา / วงเงินสัญญา</option><option value="installment">งวด / วงเงินงวด</option></select></label></div><div id="contractFundTable" class="table-scroll"></div></article>
         <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 3 สัญญารายเดือน แยกตามประเภท</h2><p class="muted">ใช้เดือนจากวันที่สัญญา · คลิกแท่งกราฟหรือจำนวนในตารางเพื่อดูรายละเอียด</p></div><label>แสดง <select id="contractMonthMetric"><option value="count">จำนวนสัญญา</option><option value="amount">วงเงินสัญญา (บาท)</option></select></label></div><div class="chart-holder"><canvas id="contractMonthChart"></canvas></div><div id="contractMonthTable" class="table-scroll"></div></article>
@@ -176,6 +176,6 @@ if (empty($_SESSION['user_id'])) {
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261202-2"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261204-1"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>
