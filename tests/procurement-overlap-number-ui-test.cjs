@@ -14,7 +14,7 @@ vm.runInContext('openDimensionDetails("","",rows,"PR กันเหลื่อ
 assert(elements.dimensionDetailsDialog.open);
 assert(elements.dimensionDetailsRows.innerHTML.includes('69-A / 69-B / &lt;script&gt;'));
 assert(!elements.dimensionDetailsRows.innerHTML.includes('<script>'));
-assert.equal(sheets[0][0].length,16);assert.equal(sheets[0][1].length,16);
+assert.equal(sheets[0][0].length,20);assert.equal(sheets[0][1].length,20);
 assert.equal(sheets[0][0][15],'เลขใบกันเหลื่อมปี');assert.equal(sheets[0][1][15],'69-A / 69-B / <script>');
 assert.equal(sheets[0][1][10],1250);assert.equal(sheets[1].at(-1)[1],1250);
 console.log('PASS: overlap numbers in metric drilldown and Excel; deduplication, both slots, escaping, unchanged amount totals');

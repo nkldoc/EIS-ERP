@@ -81,9 +81,9 @@ $sql = "SELECT
             CASE
                 WHEN s.i_type_bg = 10 AND NULLIF(LTRIM(RTRIM(s.c_code)), '') IS NULL
                     AND ISNULL(flow.period_total, 0) = 0 THEN N'ขอออกเลขสัญญาก่อน (ยังไม่มี PR)'
+                WHEN ev.event_title IN (N'จัดทำสัญญา (ยังไม่จัดทำงวด)', N'บริหารสัญญา/งวด') THEN N'บริหารสัญญา'
                 WHEN ev.event_title IS NOT NULL THEN ev.event_title
                 WHEN s.i_enabled = 2 THEN N'ยกเลิก'
-                WHEN con.sp_tor_contract_id IS NOT NULL AND ISNULL(flow.period_total, 0) = 0 THEN N'จัดทำสัญญา (ยังไม่จัดทำงวด)'
                 WHEN con.sp_tor_contract_id IS NOT NULL THEN N'บริหารสัญญา'
                 WHEN s.tor_status_id IN (1,11,12,14,15,16,17,18,19,20,22,23,28,29,30,31) THEN N'อยู่ระหว่างดำเนินการ'
                 ELSE N'รอดำเนินการ'
@@ -196,7 +196,15 @@ foreach (array_chunk(array_keys($rowIndexes), 400) as $ids) {
     }
 }
 require_once __DIR__ . '/ProcurementOverlap.php';
+require_once __DIR__ . '/ProcurementDocuments.php';
 try {
+    $rows = procurementDocumentsEnrich($rows, function ($sql, $params) use ($db) {
+        $stmt = sqlsrv_query($db->conn, $sql, $params);
+        if (!$stmt) throw new RuntimeException('Document query failed');
+        $result = array();
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) $result[] = $row;
+        return $result;
+    });
     $rows = procurementOverlapEnrich($rows, function ($sql, $params) use ($db) {
         $stmt = sqlsrv_query($db->conn, $sql, $params);
         if (!$stmt) throw new RuntimeException('Overlap query failed');
@@ -205,9 +213,9 @@ try {
         return $result;
     });
 } catch (Throwable $error) {
-    error_log('Procurement overlap: ' . $error->getMessage());
+    error_log('Procurement document references: ' . $error->getMessage());
     http_response_code(500);
-    echo json_encode(array('success' => false, 'msg' => 'Cannot load overlap evidence'));
+    echo json_encode(array('success' => false, 'msg' => 'Cannot load document references or overlap evidence'));
     exit;
 }
 echo json_encode(array("success" => true, "data" => $rows), JSON_UNESCAPED_UNICODE);

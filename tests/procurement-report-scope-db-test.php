@@ -6,6 +6,7 @@ $conn=@sqlsrv_connect(DB_SERVER,array('Database'=>'NMU_ERP','UID'=>DB_USER,'PWD'
 if (!$conn) throw new RuntimeException('Database unavailable');
 require __DIR__.'/../public/supplies/bi/api/ProcurementReportScope.php';
 require __DIR__.'/../public/supplies/bi/api/ProcurementYearlyStatusFilter.php';
+require __DIR__.'/../public/supplies/bi/api/ProcurementDocuments.php';
 function reportQuery($sql,$params=array()) {
     global $conn;
     $stmt=sqlsrv_query($conn,$sql,$params,array('QueryTimeout'=>60));
@@ -25,6 +26,14 @@ $where=' WHERE '.$scope.' AND s.i_yyyy BETWEEN ? AND ?';
 $sql=reportAssignment('List_ProcurementProgress.php','sql',compact('where','periodKey'));
 $overview=reportQuery($sql,array(2027,2027));
 $ids=array_column($overview,'tor_id');
+$withDocuments=procurementDocumentsEnrich($overview,function($sql,$params){return reportQuery($sql,$params);});
+reportCheck(array_column($withDocuments,'tor_id')===$ids,'Document references must not duplicate or remove PRs');
+$documentCount=0;
+foreach($withDocuments as $row) foreach($row['document_records'] as $doc) {
+    reportCheck((int)$doc['sp_tor_id']===(int)$row['tor_id'],'Document must belong to the same PR');
+    $documentCount++;
+}
+reportCheck($documentCount>0,'Live document references should be populated');
 reportCheck(count($ids)===count(array_unique($ids)),'Overview must contain unique PRs');
 foreach($overview as $r) {
     reportCheck($r['paid_total']<=$r['period_total'],'Paid periods cannot exceed installments');

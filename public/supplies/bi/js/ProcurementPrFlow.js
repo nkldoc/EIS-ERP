@@ -7,7 +7,7 @@
     {key:"unknown", label:"ยังไม่ระบุแผน", color:"gray"}
   ];
   var owners = [{key:"assigned",label:"มอบหมายเจ้าหน้าที่แล้ว"},{key:"unassigned",label:"ยังไม่มอบหมายเจ้าหน้าที่"}];
-  var statusOrder = ["รอดำเนินการ","อยู่ระหว่างดำเนินการ","จัดทำสัญญา (ยังไม่จัดทำงวด)","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
+  var statusOrder = ["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
   var selectedGroup = "", selectedOwner = "", currentRows = [], getStage, getType, openDetails, scopes = [];
   function esc(value) { return String(value == null ? "" : value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   function num(value) { return Number(value || 0).toLocaleString("th-TH"); }

@@ -169,5 +169,14 @@ function List_QueryParam()
 		}
 	}
 
+    if (($_REQUEST['Performance_Summary'] ?? '') == 1) {
+        require_once __DIR__ . '/ProcurementDocuments.php';
+        ${$root} = procurementDocumentsEnrich(${$root}, function ($sql, $params) use ($db) {
+            $stmt = $db->QueryParam($sql, $params);
+            $result = array();
+            while ($row = $db->Fetch($stmt)) $result[] = $row;
+            return $result;
+        });
+    }
 	return json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
 }
