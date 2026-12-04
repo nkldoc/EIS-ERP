@@ -21,6 +21,24 @@ if (in_array($mode, array('GENCODECST','SAVE_BACKDATE'), true)) {
     }
 }
 
+// เลขสัญญาใช้ปีงบประมาณตามวันที่สัญญา ไม่ใช้ปีของ PR และไม่เชื่อปีที่หน้าจอส่งมา (ym_0)
+$contractYear = 0;
+if ($mode === 'GENCODECST') {
+    require_once __DIR__ . '/ContractFiscalYear.php';
+    $contractDay = trim((string)($_REQUEST['contract_date'] ?? ''));
+    if ($contractDay === '') {
+        // หน้าที่ไม่ได้ส่งวันที่มา ใช้วันที่ที่บันทึกไว้ในสัญญา
+        $contractDay = (string) $db->GetDataBySQL(
+            "SELECT CONVERT(varchar(10), d_doc_date, 23) FROM dbo.sp_tor_contract WHERE sp_tor_contract_id = ? AND sp_tor_id = ?",
+            array(intval($_REQUEST['sp_tor_contract_id'] ?? 0), intval($_REQUEST['id'] ?? 0)));
+    }
+    $contractYear = contractFiscalYearBE($contractDay);
+    if (!$contractYear) {
+        echo json_encode(array('success'=>false,'reval'=>1,'msg'=>'กรุณาระบุและบันทึกวันที่สัญญาให้ถูกต้องก่อนออกเลขสัญญา'));
+        exit;
+    }
+}
+
 $table = "dbo.sp_tor_contract";
 $keyName = "sp_tor_contract_id";
 $data = $util->mnUser($_REQUEST);
@@ -50,7 +68,7 @@ if($data['mode']=="RETURNWARANTY"){
         dd_0: date_dd,
         sp_typ_id_0: Ext.selectRow.data.tor_type_id,
         bg_type_id_0: Ext.selectRow.data.dc_expense_budget_type_id,*/
-    $data['ym'] = $_REQUEST['ym_0']; //วันที่เซนสัญญา 21 10 01 :: 20211001 2
+    $data['ym'] = (string) $contractYear; // ปีงบประมาณ พ.ศ. ตามวันที่สัญญา
     $data['dd'] = $_REQUEST['dd_0']; //วันที่เซนสัญญา 21 10 01 :: 20211001 3
     $data['dc_user_create_id'] = $data['dc_user_update_id'];
     $data['dc_user_create_cost_id'] = $data['dc_user_update_cost_id'];
