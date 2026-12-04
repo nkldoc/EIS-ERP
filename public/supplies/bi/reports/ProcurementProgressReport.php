@@ -11,7 +11,7 @@ if (empty($_SESSION['user_id'])) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Dashboard ติดตามงานจัดซื้อจัดจ้าง</title>
-    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261202-1">
+    <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261204-2">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -38,6 +38,12 @@ if (empty($_SESSION['user_id'])) {
             <article class="metric-card"><div><span>PR ตามแผน</span><strong id="plannedJobs">0</strong><small class="purple-text">รายการที่ระบุสถานะตามแผน</small></div><i class="purple">◎</i></article>
             <article class="metric-card"><div><span>PR กันเหลื่อมปี</span><strong id="overlapJobs">0</strong><small id="overlapPercent" class="green-text">0% ของ PR ทั้งหมด</small></div><i class="green">◴</i></article>
         </div>
+        <article class="panel pr-flow-panel" aria-labelledby="prFlowTitle">
+            <div class="panel-heading"><div><h2 id="prFlowTitle">เส้นทาง PR จากแผนสู่การดำเนินงาน</h2><p class="muted">คลิกจำนวนเพื่อดู PR และเลขใบกัน · เลือกขั้นตอนถัดไปเพื่อเจาะตามเส้นทาง</p></div><button id="resetPrFlow" type="button" class="swap-button" disabled>↺ แสดงทุกเส้นทาง</button></div>
+            <p id="prFlowPath" class="pr-flow-path" aria-live="polite">PR ทั้งหมด</p>
+            <div id="prFlowBoard" class="pr-flow-board" aria-label="ผังเส้นทาง PR"></div>
+            <p class="pr-flow-note">แต่ละ PR อยู่หนึ่งกลุ่ม: หากเป็นกันเหลื่อมปีจัดในกลุ่มกันเหลื่อมปีก่อนตามแผน/นอกแผน · ผลรวมแต่ละขั้นเท่ากับจำนวน PR ของเส้นทางที่เลือก · ประเภทงานใต้สถานะคลิกดูรายละเอียดได้</p>
+        </article>
         <article class="panel chart-panel" hidden aria-hidden="true">
             <div class="panel-heading"><h2>♧ ภาระงานแยกตามเจ้าหน้าที่</h2><div class="workload-controls"><div class="segmented" id="groupButtons"><button class="active" data-group="procurement_type">แยกตามประเภท</button><button data-group="method_name">แยกตามวิธีจัดหา</button><button data-group="fund_source">แยกตามแหล่งเงิน</button></div><select id="workloadMethodFilter" aria-label="กรองวิธีจัดหา"><option value="">รวมทุกวิธีจัดหา</option><option value="ebidding">E-Bidding</option><option value="selection">คัดเลือก</option><option value="specific_over">เฉพาะเจาะจง (&gt; 5 แสน)</option><option value="specific_under">เฉพาะเจาะจง (≤ 5 แสน)</option></select></div></div>
             <div class="chart-holder"><canvas id="workloadChart"></canvas></div>
@@ -99,7 +105,7 @@ if (empty($_SESSION['user_id'])) {
     </section>
     <section id="detailSection" class="panel overview-extra">
         <div class="panel-heading detail-heading"><div><h2>ตารางสรุปภาพรวมทั้งหมด</h2><p class="muted">แสดงสถานะล่าสุดและกระบวนการเบิกจ่ายของแต่ละ PR</p></div><div class="detail-actions"><button id="exportDetailsButton" class="primary-button" type="button">Export Excel ทั้งหมด</button><input id="keywordFilter" placeholder="ค้นหาเลข PR / โครงการ / เจ้าหน้าที่"></div></div>
-        <div class="table-scroll detail-table"><table><thead><tr><th>เลข PR</th><th>โครงการ/รายการ</th><th>เจ้าหน้าที่</th><th>แหล่งเงิน</th><th>ประเภท</th><th>ตามแผน/นอกแผน</th><th>กันเหลื่อมปี</th><th>สถานะล่าสุด PR</th><th>สถานะใบกันเหลื่อม</th><th>ระดับปัญหา</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="detailRows"></tbody></table></div>
+        <div class="table-scroll detail-table"><table><thead><tr><th>เลข PR</th><th>โครงการ/รายการ</th><th>เจ้าหน้าที่</th><th>แหล่งเงิน</th><th>ประเภท</th><th>ตามแผน/นอกแผน</th><th>กันเหลื่อมปี</th><th>สถานะล่าสุด PR</th><th>สถานะใบกันเหลื่อม</th><th>ระดับปัญหา</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th><th>เลขใบกันเหลื่อมปี</th></tr></thead><tbody id="detailRows"></tbody></table></div>
         <div id="detailSummary" class="detail-summary" aria-live="polite"></div>
     </section>
     <section id="monthlyTab" class="tab-pane">
@@ -163,12 +169,12 @@ if (empty($_SESSION['user_id'])) {
 </dialog>
 <dialog id="overlapDialog" class="overlap-dialog" aria-labelledby="overlapDialogTitle">
     <header><div><h2 id="overlapDialogTitle">รายละเอียดใบกันเหลื่อม</h2><p id="overlapDialogCount" class="muted"></p></div><button id="closeOverlapDialog" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
-    <p class="overlap-explanation">นับครั้งเดียวต่อ PR โดยจัดกลุ่มพบใบกันก่อนกลุ่มก่อหนี้ · “บันทึกใบกันเหลื่อมแล้ว” หมายถึงพบเลขใบกันในทะเบียนที่ใช้งาน ไม่ได้ยืนยันว่าอนุมัติหรือเบิกจ่ายแล้ว · PR และใบตรวจรับ/AP มี c_overlap ส่วน PO มีทั้ง c_overlap และ c_overlap2 · AP ที่ส่งเบิกตรวจ c_booking เพิ่มเติม · รายการที่มีคำเตือนยังต้องตรวจเลขและปีจากหลักฐาน</p>
+    <p class="overlap-explanation">แสดงเลขใบกันทั้งหมดที่เชื่อมกับ PR สัญญา การจองใช้ และตรวจรับ · การพบทะเบียนใบกันยังไม่ยืนยันว่าบันทึกใช้หรือเบิกจ่ายแล้ว · คลิกเลข PR เพื่อดูแหล่งข้อมูลและปีของใบกัน · รายการที่มีคำเตือนควรตรวจสอบหลักฐานเพิ่มเติม</p>
     <div class="table-scroll overlap-dialog-table"><table><thead><tr><th>เลข PR / ดูรายละเอียด</th><th>โครงการ/รายการ</th><th>เลขสัญญา (PO)</th><th>เลขใบกันทั้งหมด</th><th>กลุ่มใบกัน</th><th>การก่อหนี้</th><th>ผลตรวจสอบ</th></tr></thead><tbody id="overlapDialogRows"></tbody></table></div>
 </dialog>
 <dialog id="dimensionDetailsDialog" class="overlap-dialog" aria-labelledby="dimensionDetailsTitle">
     <header><div><h2 id="dimensionDetailsTitle">รายละเอียด PR ตามกลุ่มงาน</h2><p id="dimensionDetailsCount"></p></div><div class="detail-actions"><button id="exportDimensionDetails" type="button" class="primary-button" disabled><svg class="excel-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M14 3H5v18h14V8zM14 3v5h5M8 11l6 7m0-7-6 7"/></svg><span>Export Excel</span></button><button id="closeDimensionDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></div></header>
-    <div class="table-scroll"><table><thead><tr><th>เลข PR / สัญญา</th><th>เจ้าหน้าที่</th><th>โครงการ/รายการ</th><th>ประเภทงาน</th><th>สถานะ</th><th>รหัสแผน (01–06)</th><th>เลขแผน</th><th>ลำดับแผน</th><th>หน่วยงาน</th><th>แหล่งเงิน</th><th>วงเงิน PR (บาท)</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th></tr></thead><tbody id="dimensionDetailsRows"></tbody></table></div>
+    <div class="table-scroll"><table><thead><tr><th>เลข PR / สัญญา</th><th>เจ้าหน้าที่</th><th>โครงการ/รายการ</th><th>ประเภทงาน</th><th>สถานะ</th><th>รหัสแผน (01–06)</th><th>เลขแผน</th><th>ลำดับแผน</th><th>หน่วยงาน</th><th>แหล่งเงิน</th><th>วงเงิน PR (บาท)</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th><th>เลขใบกันเหลื่อมปี</th></tr></thead><tbody id="dimensionDetailsRows"></tbody></table></div>
 </dialog>
 <dialog id="problemDetailsDialog" class="overlap-dialog" aria-labelledby="problemDetailsTitle">
     <header><div><h2 id="problemDetailsTitle">รายละเอียดปัญหา PR</h2><p id="problemDetailsProject"></p></div><button id="closeProblemDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
@@ -176,6 +182,7 @@ if (empty($_SESSION['user_id'])) {
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261204-1"></script>
+<script src="../js/ProcurementPrFlow.js?v=20261204-1"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261204-3"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>
