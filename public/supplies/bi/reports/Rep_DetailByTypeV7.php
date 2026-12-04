@@ -191,6 +191,7 @@ function thaiDate($dateStr)
 		// 2. Export Excel Function
 		function exportToExcel() {
 			var wb = XLSX.utils.table_to_book(document.getElementById('prTable'), {
+				display: true,
 				sheet: "PR Data"
 			});
 			var wbout = XLSX.write(wb, {
@@ -217,6 +218,17 @@ function thaiDate($dateStr)
 			window.URL.revokeObjectURL(url);
 		}
 	</script>
+    <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261204-1">
+    <script src="../js/ProcurementDetailTools.js?v=20261204-1"></script>
+    <script>
+    (function(){
+        var rows=<?= json_encode($data, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE) ?>;
+        window.procurementDetailTools.appendDocuments('prTableBody',rows);
+        window.procurementDetailTools.attach('prTableBody',rows);
+        var legacy=document.getElementById('searchInput');
+        if(legacy&&legacy.closest('.search-box'))legacy.closest('.search-box').hidden=true;
+    }());
+    </script>
 </body>
 
 </html>

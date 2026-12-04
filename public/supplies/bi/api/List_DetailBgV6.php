@@ -4,6 +4,7 @@ include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
 
 require_once __DIR__ . "/ProcurementYearlyStatusFilter.php";
+require_once __DIR__ . '/ProcurementReportStatus.php';
 
 $db = new DatabaseServer();
 $date = new i_date();
@@ -68,6 +69,8 @@ function List_QueryParam()
         } elseif (($_REQUEST['all_months'] ?? '') !== '1') {
             $where .= $psMonth === 0 ? " AND (" . $monthExpression . ") IS NULL" : " AND (" . $monthExpression . ") = " . $psMonth;
         }
+        require_once __DIR__ . "/ProcurementReportScope.php";
+        $where .= " AND " . procurementReportScope("b");
         $where .= procurementYearlyStatusCondition("b");
         $typeCondition = "";
 	}
@@ -132,7 +135,7 @@ function List_QueryParam()
                 "contract_code"                     => $row["contract_code"],
 				// "tor_type"                          => $row["tor_type"],
 				"sp_emp"                         => $row["sp_emp"],
-				"sp_status_hdr"                       => $row["sp_status_hdr"],
+				"sp_status_hdr"                       => procurementReportStatus($row["sp_status_hdr"]),
 				"dc_department"                       => $row["dc_department"],
 				"dc_cost"                           => $row["dc_cost"],
 				"dc_cost_id2"                       => $row["dc_cost_id2"],
@@ -167,5 +170,14 @@ function List_QueryParam()
 		}
 	}
 
+    if (($_REQUEST['Performance_Summary'] ?? '') == 1) {
+        require_once __DIR__ . '/ProcurementDocuments.php';
+        ${$root} = procurementDocumentsEnrich(${$root}, function ($sql, $params) use ($db) {
+            $stmt = $db->QueryParam($sql, $params);
+            $result = array();
+            while ($row = $db->Fetch($stmt)) $result[] = $row;
+            return $result;
+        });
+    }
 	return json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
 }

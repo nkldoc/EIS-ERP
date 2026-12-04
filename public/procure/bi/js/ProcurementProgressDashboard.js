@@ -15,12 +15,10 @@
       "รอดำเนินการ":"เริ่มจากเมนูจัดทำ PR แต่ยังไม่เข้าสู่ขั้นตอนดำเนินการจัดซื้อ และยังไม่มีสัญญาหรืองวดงาน",
       "อยู่ระหว่างดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
       "กำลังดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
-      "บริหารสัญญา":"บันทึกสัญญาหรือใบสั่งซื้อแล้ว แต่ยังไม่ได้จัดทำงวดงาน",
-      "จัดทำสัญญา (ยังไม่จัดทำงวด)":"มีสัญญาที่เปิดใช้งาน แต่ยังไม่มีงวดงานเชื่อมกับสัญญาของ PR นี้",
+      "บริหารสัญญา":"มีสัญญาหรือใบสั่งซื้อแล้ว รวมทั้งที่ยังไม่จัดทำงวดและจัดทำงวดแล้ว ก่อนเข้าสู่ขั้นรับของหรือตรวจรับ",
       "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)":"รายการประเภทขอออกเลขสัญญาก่อน ยังไม่มีเลข PR และยังไม่มีงวดงาน",
       "ยกเลิก":"สถานะล่าสุดของรายการระบุว่ายกเลิก",
       "ไม่ระบุสถานะ":"ไม่มีข้อมูลสถานะที่ใช้ระบุขั้นตอนของรายการได้",
-      "บริหารสัญญา/งวด":"เริ่มจากเมนูจัดทำงวด เมื่อพบเลขที่งวด (period_id) อย่างน้อย 1 งวด",
       "รับของ":"เริ่มจากเมนูรับของ เมื่อมีวันที่รับของหรือเลขที่รับของของงวด",
       "ตรวจรับ":"เริ่มจากเมนูตรวจรับ เมื่อมีเลขที่ตรวจรับ (check_id) และวันที่หรือเลขที่ตรวจรับ",
       "ขอเบิกจ่าย":"เอกสารเบิกจ่ายที่ใช้งานมีสถานะตั้งแต่ 2 ขึ้นไป (ส่งตรวจรับ) และยังไม่ครบเงื่อนไขเบิกจ่ายสมบูรณ์",
@@ -46,9 +44,11 @@
     if (Number(row.billing_total)) return "ขอเบิกจ่าย";
     if (Number(row.inspection_total)) return "ตรวจรับ";
     if (Number(row.arrival_total)) return "รับของ";
-    if (Number(row.period_total)) return "บริหารสัญญา/งวด";
+    if (Number(row.period_total)) return "บริหารสัญญา";
     if (Number(row.i_type_bg) === 10 && !String(row.pr_code || '').trim()) return "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)";
-    return row.current_progress || "อยู่ระหว่างดำเนินการ";
+    var current=String(row.current_progress||'').trim();
+    if(/^(?:จัดทำสัญญา\s*\(\s*ยังไม่จัดทำงวด\s*\)|บริหารสัญญา\s*\/\s*งวด)$/.test(current))return 'บริหารสัญญา';
+    return current || "อยู่ระหว่างดำเนินการ";
   }
   function applyFilters() {
     var fund = appliedReport.fund, keyword = el("keywordFilter").value.toLowerCase();
@@ -145,7 +145,7 @@
     var dimensionLabels={status:"สถานะ",owner_name:"เจ้าหน้าที่",procurement_type:"ประเภทงาน",method_name:"วิธีจัดหา",fund_source:"แหล่งเงิน"};document.querySelector(".dimension-heading h2").textContent="ปริมาณงานตาม"+dimensionLabels[axis]+" แยกสีตาม"+dimensionLabels[colorField];
     function dimension(row,field){var value;if(field==="status")return flowStatusLabel(row);if(field==="method_name")return procurementMethodLabel(row);value=row[field]||"ไม่ระบุ";if(field==="procurement_type"&&String(value).indexOf("จ้างไม่ได้ของ")>=0)return "จ้าง";return value;}
     filteredRows.forEach(function(r){var x=dimension(r,axis),key=dimension(r,colorField),value=workloadMetric==="amount"?Number(r.pr_amount||0)/1000000:1;axisTotals[x]=(axisTotals[x]||0)+value;series[key]=series[key]||{};series[key][x]=(series[key][x]||0)+value;});
-    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"],labels=Object.keys(axisTotals);
+    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"],labels=Object.keys(axisTotals);
     if(axis==="status")labels.sort(function(a,b){var ai=statusOrder.indexOf(a),bi=statusOrder.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi);});else labels.sort(function(a,b){return axisTotals[b]-axisTotals[a];});if(axis==="owner_name")labels=labels.slice(0,30);
     var keys=Object.keys(series).sort(),datasets=keys.map(function(key,index){return {label:key,data:labels.map(function(label){return series[key][label]||0;}),backgroundColor:colors[index%colors.length],borderWidth:0,borderRadius:3};});
     if(dimensionChart)dimensionChart.destroy();
@@ -157,7 +157,7 @@
     function columnValue(row){return dimensionColumnValue(row,field);}
     function empty(){return {count:0,amount:0};}function add(target,row){target.count++;target.amount+=Number(row.pr_amount||0);}
     filteredRows.forEach(function(row){var status=flowStatusLabel(row),column=columnValue(row);matrix[status]=matrix[status]||{};matrix[status][column]=matrix[status][column]||empty();columnTotals[column]=columnTotals[column]||empty();rowTotals[status]=rowTotals[status]||empty();add(matrix[status][column],row);add(columnTotals[column],row);add(rowTotals[status],row);});
-    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์","อื่น/ปัญหา","ยกเลิก"],statuses=Object.keys(matrix).sort(function(a,b){var ai=statusOrder.indexOf(a),bi=statusOrder.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi);}),columns=Object.keys(columnTotals).sort(function(a,b){return columnTotals[b].count-columnTotals[a].count;});
+    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์","อื่น/ปัญหา","ยกเลิก"],statuses=Object.keys(matrix).sort(function(a,b){var ai=statusOrder.indexOf(a),bi=statusOrder.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi);}),columns=Object.keys(columnTotals).sort(function(a,b){return columnTotals[b].count-columnTotals[a].count;});
     function cell(value,total){if(!value||(!value.count&&!value.amount))return '<td class="dimension-zero">–</td>';var cls=total?' class="dimension-total"':'';if(dimensionTableMetric==="amount")return '<td'+cls+'><b>'+Number(value.amount/1000000).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})+'</b><small>ลบ.</small></td>';if(dimensionTableMetric==="both")return '<td'+cls+'><b>'+number(value.count)+'</b><small>'+Number(value.amount/1000000).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})+' ลบ.</small></td>';return '<td'+cls+'><b>'+number(value.count)+'</b></td>';}
     function detailCell(value,total,status,column){
       var html=cell(value,total);
@@ -222,7 +222,7 @@
     filteredRows.forEach(function(row){if(selectedMethod&&procurementMethodGroup(row)!==selectedMethod)return;var value=sankeyMetric==="amount"?Number(row.pr_amount||0):1;if(value<=0)return;var type=flowTypeLabel(row),method=procurementMethodLabel(row),status=flowStatusLabel(row),typeId="t|"+type,methodId="m|"+method,statusId="s|"+status;node(typeId,type,0);node(methodId,method,1);node(statusId,status,2);link(typeId,methodId,value);link(methodId,statusId,value);});
     var nodes=Object.keys(nodeMap).map(function(k){return nodeMap[k];}),links=Object.keys(linkMap).map(function(k){return linkMap[k];});if(!links.length){holder.innerHTML='<div class="empty-state">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</div>';return;}
     var width=Math.max(760,holder.clientWidth||1200),maxLayer=Math.max.apply(null,[0,1,2].map(function(layer){return nodes.filter(function(n){return n.layer===layer;}).length;})),height=Math.min(760,Math.max(470,maxLayer*46+70));
-    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์","อื่น/ปัญหา","ยกเลิก"];
+    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์","อื่น/ปัญหา","ยกเลิก"];
     var graph=d3.sankey().nodeId(function(d){return d.id;}).nodeSort(function(a,b){
       if(a.layer===2&&b.layer===2){var ai=statusOrder.indexOf(a.label),bi=statusOrder.indexOf(b.label);return (ai<0?99:ai)-(bi<0?99:bi)||a.label.localeCompare(b.label);}
       return a.index-b.index;
@@ -238,7 +238,7 @@
     function fundBreakdown(field){var funds={};filteredRows.forEach(function(row){var amount=Number(row[field]||0),fund=row.fund_source||"ไม่ระบุแหล่งเงิน";if(amount>0)funds[fund]=(funds[fund]||0)+amount;});return Object.keys(funds).map(function(name){return {name:name,amount:funds[name]};}).sort(function(a,b){return b.amount-a.amount;});}
     function fundHtml(field){var funds=fundBreakdown(field);return '<div class="pipeline-funds">'+(funds.length?funds.map(function(fund){return '<div><span title="'+esc(fund.name)+'">'+esc(fund.name)+'</span><b>'+money(fund.amount)+'</b></div>';}).join(''):'<div class="pipeline-fund-empty">ยังไม่มียอดเงินตามแหล่งเงิน</div>')+'</div>';}
     var total=filteredRows.length, steps=[["1. จัดทำงวด",filteredRows.filter(function(r){return Number(r.period_total)>0;}).length,sum("period_amount"),"period_amount","มี period_id"],["2. รับของ",filteredRows.filter(function(r){return Number(r.arrival_total)>0;}).length,sum("arrival_amount"),"arrival_amount","มีวันที่/เลขรับของ"],["3. ตรวจรับ",filteredRows.filter(function(r){return Number(r.inspection_total)>0;}).length,sum("inspection_amount"),"inspection_amount","มี check_id และข้อมูลตรวจรับ"],["4. เบิกจ่ายสมบูรณ์",filteredRows.filter(function(r){return Number(r.is_completed)>0;}).length,sum("paid_amount"),"paid_amount","ทุกงวดมี po_working และสถานะ ≥ 11"]];
-    var pipelineStatuses=["บริหารสัญญา/งวด","รับของ","ตรวจรับ","เบิกจ่ายสมบูรณ์"];
+    var pipelineStatuses=["บริหารสัญญา","รับของ","ตรวจรับ","เบิกจ่ายสมบูรณ์"];
     el("pipelineGrid").innerHTML=steps.map(function(s,i){var p=percent(s[1],total);return '<article class="pipeline-step"'+statusTitle(pipelineStatuses[i])+'><header><b>'+s[0]+'</b><strong>'+number(s[1])+'</strong></header>'+(i===0?'<p class="pipeline-contract-count">จำนวนสัญญา: <button type="button" class="overlap-count" id="contractDetailsButton">'+number(sum("period_contract_total"))+'</button> สัญญา</p>':'')+'<div class="pipeline-amount"><span>ยอดเงินรวม</span><b>'+money(s[2])+'</b></div>'+fundHtml(s[3])+'<div class="progress green-bar"><span style="width:'+p+'%"></span></div><small>'+p+'% · '+s[4]+'</small></article>';}).join("");
   }
   var contractDetailScope = {}, contractMonthChart, selectedContractItems = [];
@@ -360,7 +360,7 @@
   }
   function renderStatus() {
     var selected=el("statusOwnerFilter").value, rows=selected?filteredRows.filter(function(r){return r.owner_name===selected;}):filteredRows, counts={}, matrix={};
-    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
+    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
     rows.forEach(function(r){var key=stage(r), overlap=r.overlap_status||"ไม่เข้าข่ายกันเหลื่อม";counts[key]=(counts[key]||0)+1;matrix[key]=matrix[key]||{};matrix[key][overlap]=(matrix[key][overlap]||0)+1;}); var labels=Object.keys(counts).sort(function(a,b){var ai=statusOrder.indexOf(a),bi=statusOrder.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi)||a.localeCompare(b);}), values=labels.map(function(k){return counts[k];});
     if(statusChart) statusChart.destroy();
     statusChart=new Chart(el("statusChart"),{type:"doughnut",data:{labels:labels,datasets:[{data:values,backgroundColor:colors,borderWidth:3,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"63%",plugins:{legend:{position:"bottom"},tooltip:{backgroundColor:"#17243a",titleColor:"#fff",bodyColor:"#e6eef8",padding:14,cornerRadius:10,displayColors:true,callbacks:{afterLabel:function(c){return statusTooltipLines(c.label);}}}}}});
@@ -370,7 +370,7 @@
     el("statusRows").innerHTML=labels.length?body:'<tr><td colspan="8">ไม่พบข้อมูล</td></tr>';
   }
   function detailStatusCounts() {
-    var counts = new Map(), order = ["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
+    var counts = new Map(), order = ["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
     filteredRows.forEach(function (r) { var status = stage(r); counts.set(status, (counts.get(status) || 0) + 1); });
     return Array.from(counts.keys()).sort(function (a, b) {
       var ai = order.indexOf(a), bi = order.indexOf(b);
@@ -453,7 +453,7 @@
     loadProblemHistory(row.tor_id);
   }
   function statusMatrix(rows,field,selectedStatus){
-    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","บริหารสัญญา/งวด","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
+    var statusOrder=["รอดำเนินการ","อยู่ระหว่างดำเนินการ","บริหารสัญญา","รับของ","ตรวจรับ","ขอเบิกจ่าย","เบิกจ่ายสมบูรณ์"];
     function compareStatus(a,b){var ai=statusOrder.indexOf(a),bi=statusOrder.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi)||a.localeCompare(b);}
     if(selectedStatus)rows=rows.filter(function(row){return stage(row)===selectedStatus;});
     var scope=matrixDetailScopes.push({rows:rows,field:field})-1;

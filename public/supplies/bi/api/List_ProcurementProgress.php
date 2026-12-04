@@ -9,13 +9,16 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
+require_once __DIR__ . '/ProcurementReportScope.php';
+require_once __DIR__ . '/ProcurementReportStatus.php';
 $db = new DatabaseServer();
+$periodKey = procurementReportPeriodKey('p');
 $year = isset($_REQUEST['year']) ? intval($_REQUEST['year']) : 0;
 $yearFrom = isset($_REQUEST['year_from']) ? intval($_REQUEST['year_from']) : 0;
 $yearTo = isset($_REQUEST['year_to']) ? intval($_REQUEST['year_to']) : 0;
 $keyword = isset($_REQUEST['keyword']) ? trim($_REQUEST['keyword']) : "";
 $params = array();
-$where = " WHERE s.i_enabled = 1 ";
+$where = " WHERE " . procurementReportScope("s");
 if ($year > 0) {
     $where .= " AND s.i_yyyy = ? ";
     $params[] = $year > 2500 ? $year - 543 : $year;
@@ -79,9 +82,9 @@ $sql = "SELECT
             CASE
                 WHEN s.i_type_bg = 10 AND NULLIF(LTRIM(RTRIM(s.c_code)), '') IS NULL
                     AND ISNULL(flow.period_total, 0) = 0 THEN N'ขอออกเลขสัญญาก่อน (ยังไม่มี PR)'
+                WHEN ev.event_title IN (N'จัดทำสัญญา (ยังไม่จัดทำงวด)', N'บริหารสัญญา/งวด') THEN N'บริหารสัญญา'
                 WHEN ev.event_title IS NOT NULL THEN ev.event_title
                 WHEN s.i_enabled = 2 THEN N'ยกเลิก'
-                WHEN con.sp_tor_contract_id IS NOT NULL AND ISNULL(flow.period_total, 0) = 0 THEN N'จัดทำสัญญา (ยังไม่จัดทำงวด)'
                 WHEN con.sp_tor_contract_id IS NOT NULL THEN N'บริหารสัญญา'
                 WHEN s.tor_status_id IN (1,11,12,14,15,16,17,18,19,20,22,23,28,29,30,31) THEN N'อยู่ระหว่างดำเนินการ'
                 ELSE N'รอดำเนินการ'
@@ -89,7 +92,7 @@ $sql = "SELECT
         FROM dbo.sp_tor s
         OUTER APPLY (SELECT TOP 1 c.sp_tor_contract_id, c.c_code, c.f_total_amt, c.d_doc_date, c.d_due_date,
                             c.i_overlap, c.c_overlap, c.bg_reserve_overlap_id
-                     FROM dbo.sp_tor_contract c WHERE c.sp_tor_id = s.tor_id AND c.i_enabled = 1
+                     FROM dbo.sp_tor_contract c WHERE c.sp_tor_id = s.tor_id AND c.i_enabled = 1 AND ISNULL(c.i_notor,0)=0
                      ORDER BY c.sp_tor_contract_id DESC) con
         OUTER APPLY (SELECT TOP 1 e.sp_tor_event_id, e.event_type, e.event_title,
                             e.event_detail, e.event_date, e.d_create, e.sp_status_hdr_name, e.importance_level
@@ -99,7 +102,7 @@ $sql = "SELECT
         OUTER APPLY (SELECT TOP 1 h.po_working_hdr_id
                      FROM dbo.sp_tor_hdr_period p
                      INNER JOIN dbo.sp_check_period_hdr h ON h.sp_tor_hdr_period_id = p.sp_tor_hdr_period_id
-                     WHERE p.sp_tor_contract_id = con.sp_tor_contract_id
+                     WHERE p.i_enabled=1 AND h.i_enabled=1 AND p.sp_tor_contract_id = con.sp_tor_contract_id
                      ORDER BY h.sp_check_period_hdr_id DESC) chk
         LEFT JOIN NMU_EIS.dbo.po_working_hdr pay ON pay.po_working_hdr_id = chk.po_working_hdr_id
         OUTER APPLY (
@@ -115,7 +118,13 @@ $sql = "SELECT
                    SUM(CASE WHEN x.has_paid = 1 THEN x.period_amount ELSE 0 END) AS paid_amount,
                    CONVERT(VARCHAR, MAX(x.paid_date), 120) AS paid_date
             FROM (
-                SELECT p.sp_tor_hdr_period_id, fc.sp_tor_contract_id,
+                SELECT y.sp_tor_contract_id, y.installment_key,
+                    SUM(y.period_amount) AS period_amount,
+                    MIN(y.has_arrival) AS has_arrival, MIN(y.has_inspection) AS has_inspection,
+                    MIN(y.has_billing) AS has_billing, MIN(y.has_paid) AS has_paid,
+                    MAX(y.paid_date) AS paid_date
+                FROM (
+                SELECT p.sp_tor_hdr_period_id, fc.sp_tor_contract_id, {$periodKey} AS installment_key,
                        ISNULL((SELECT SUM(ISNULL(pd.f_net_total_price, 0))
                                FROM dbo.sp_tor_dtl_period pd
                                WHERE pd.sp_tor_hdr_period_id = p.sp_tor_hdr_period_id), 0) AS period_amount,
@@ -126,7 +135,8 @@ $sql = "SELECT
                        (SELECT MAX(pwd.d_update) FROM dbo.sp_check_period_hdr pdh INNER JOIN NMU_EIS.dbo.po_working_hdr pwd ON pwd.po_working_hdr_id = pdh.po_working_hdr_id WHERE pdh.sp_tor_hdr_period_id = p.sp_tor_hdr_period_id AND pdh.i_enabled = 1 AND pwd.i_enable = 1 AND ISNULL(pwd.i_status_last, 0) >= 11) AS paid_date
                 FROM dbo.sp_tor_contract fc
                 INNER JOIN dbo.sp_tor_hdr_period p ON p.sp_tor_contract_id = fc.sp_tor_contract_id
-                WHERE fc.sp_tor_id = s.tor_id AND fc.i_enabled = 1
+                WHERE p.i_enabled=1 AND fc.sp_tor_id = s.tor_id AND fc.i_enabled = 1 AND ISNULL(fc.i_notor,0)=0
+                ) y GROUP BY y.sp_tor_contract_id, y.installment_key
             ) x
         ) flow
         {$where}
@@ -136,6 +146,7 @@ $stmt = $db->QueryParam($sql, $params);
 $rows = array();
 if ($stmt) {
     while ($row = $db->Fetch($stmt)) {
+        $row['current_progress'] = procurementReportStatus($row['current_progress']);
         $row['i_yyyy'] = !empty($row['i_yyyy']) && intval($row['i_yyyy']) < 2500
             ? intval($row['i_yyyy']) + 543 : intval($row['i_yyyy']);
         $row['pr_amount'] = floatval($row['pr_amount']);
@@ -162,16 +173,16 @@ foreach (array_chunk(array_keys($rowIndexes), 400) as $ids) {
         parent_contract.c_code AS parent_contract_code,
         CASE WHEN s.i_type_bg IN (2,3,8) OR parent_pr.i_type_bg IN (2,3)
             THEN 1 ELSE 0 END AS is_continuing_project,
-        (SELECT COUNT(*) FROM dbo.sp_tor_hdr_period p WHERE p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_count,
+        (SELECT COUNT(DISTINCT {$periodKey}) FROM dbo.sp_tor_hdr_period p WHERE p.i_enabled=1 AND p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_count,
         (SELECT SUM(ISNULL(pd.f_net_total_price,0)) FROM dbo.sp_tor_hdr_period p
          INNER JOIN dbo.sp_tor_dtl_period pd ON pd.sp_tor_hdr_period_id=p.sp_tor_hdr_period_id
-         WHERE p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_amount
+         WHERE p.i_enabled=1 AND p.sp_tor_contract_id=c.sp_tor_contract_id) AS installment_amount
         FROM dbo.sp_tor_contract c INNER JOIN dbo.sp_tor s ON s.tor_id=c.sp_tor_id
         LEFT JOIN dbo.sp_tor_contract parent_contract ON parent_contract.sp_tor_contract_id=c.parent_id
             AND parent_contract.sp_tor_contract_id<>c.sp_tor_contract_id
         LEFT JOIN dbo.sp_tor parent_pr ON parent_pr.tor_id=parent_contract.sp_tor_id
-        WHERE c.i_enabled=1 AND c.sp_tor_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
-        AND EXISTS (SELECT 1 FROM dbo.sp_tor_hdr_period p WHERE p.sp_tor_contract_id=c.sp_tor_contract_id)
+        WHERE c.i_enabled=1 AND ISNULL(c.i_notor,0)=0 AND c.sp_tor_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
+        AND EXISTS (SELECT 1 FROM dbo.sp_tor_hdr_period p WHERE p.i_enabled=1 AND p.sp_tor_contract_id=c.sp_tor_contract_id)
         ORDER BY c.sp_tor_contract_id";
     $contractStmt = $db->QueryParam($contractSql, $ids);
     if (!$contractStmt) {
@@ -187,7 +198,15 @@ foreach (array_chunk(array_keys($rowIndexes), 400) as $ids) {
     }
 }
 require_once __DIR__ . '/ProcurementOverlap.php';
+require_once __DIR__ . '/ProcurementDocuments.php';
 try {
+    $rows = procurementDocumentsEnrich($rows, function ($sql, $params) use ($db) {
+        $stmt = sqlsrv_query($db->conn, $sql, $params);
+        if (!$stmt) throw new RuntimeException('Document query failed');
+        $result = array();
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) $result[] = $row;
+        return $result;
+    });
     $rows = procurementOverlapEnrich($rows, function ($sql, $params) use ($db) {
         $stmt = sqlsrv_query($db->conn, $sql, $params);
         if (!$stmt) throw new RuntimeException('Overlap query failed');
@@ -196,9 +215,9 @@ try {
         return $result;
     });
 } catch (Throwable $error) {
-    error_log('Procurement overlap: ' . $error->getMessage());
+    error_log('Procurement document references: ' . $error->getMessage());
     http_response_code(500);
-    echo json_encode(array('success' => false, 'msg' => 'Cannot load overlap evidence'));
+    echo json_encode(array('success' => false, 'msg' => 'Cannot load document references or overlap evidence'));
     exit;
 }
 echo json_encode(array("success" => true, "data" => $rows), JSON_UNESCAPED_UNICODE);
