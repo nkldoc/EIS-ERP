@@ -9910,6 +9910,9 @@ function showCustomEditForm(rec) {
                 var win = new Ext.Window({
                         title: '111 แก้ไขข้อมูล (Custom) ' + rec.get('gl_dr'),
                         id: 'win-edit-custom-form',
+                        header: !Ext.adminDetailEditor,
+                        closable: !Ext.adminDetailEditor,
+                        maximized: !!Ext.adminDetailEditor,
                         layout: 'fit',
                         modal: true,
                         maximizable: true,
@@ -11316,6 +11319,12 @@ function showCustomEditForm(rec) {
                 };
                 win.show();
                 loadRecordToTabs(rec);
+                if (Ext.adminDetailEditor) {
+                        Ext.getCmp('tabpanel-edit-custom').setActiveTab(Ext.adminDetailEditor.tab);
+                        win.getFooterToolbar().hide();
+                        win.doLayout();
+                        return;
+                }
                 if (Ext.addCheckingParentSelector) Ext.addCheckingParentSelector(Ext.getCmp('tab-receive-custom'), rec);
                 // remember this period id so we can reopen after F5
                 if (rec && rec.data && rec.data.sp_tor_hdr_period_id) {
@@ -19179,7 +19188,7 @@ Ext.onReady(function () {
         Ext.AppUx("SP", Ext.codeMenu); //app & show menu
 
         // if a booking period was open before reload, reopen it now
-        var recJson = localStorage.getItem('lastBookingRec');
+        var recJson = Ext.adminDetailEditor ? null : localStorage.getItem('lastBookingRec');
         if (recJson) {
                 try {
                         var recObj = Ext.decode(recJson);
@@ -19216,6 +19225,19 @@ Ext.onReady(function () {
                                                         store.load({
                                                                 callback: function (records, operation, success) {
                                                                         if (success) {
+                                                                                if (Ext.adminDetailEditor && store === Ext.storeDtl && !Ext.adminDetailEditor.opened) {
+                                                                                        var selected = null;
+                                                                                        Ext.each(records, function (record) {
+                                                                                                if (Number(record.get('sp_check_period_hdr_id')) === Ext.adminDetailEditor.checkId) selected = record;
+                                                                                        });
+                                                                                        if (!selected) {
+                                                                                                reject('ไม่พบใบตรวจรับที่เลือก หรือรายการถูกยกเลิกแล้ว');
+                                                                                                return;
+                                                                                        }
+                                                                                        Ext.adminDetailEditor.opened = true;
+                                                                                        Ext.selectRow = selected;
+                                                                                        showCustomEditForm(selected);
+                                                                                }
                                                                                 resolve(store); // โหลดสำเร็จ ส่งสัญญานไปต่อ
                                                                         } else {
                                                                                 reject('ไม่สามารถโหลดข้อมูล Store ได้'); // โหลดพัง ส่งสัญญาณหยุด
@@ -19253,11 +19275,13 @@ Ext.onReady(function () {
                                         } //  loadAllStores();
 
                                         function loadAllStoresWithChain() {
+                                                if (Ext.adminDetailEditor) Ext.storeDtl.setBaseParam('admin_detail_check_id', Ext.adminDetailEditor.checkId);
                                                 Promise.all([
                                                         loadStorePromise(Ext.storeDtl),
                                                         loadStorePromise(Ext.bg_budget_year)
                                                 ]).catch(function (error) {
                                                         console.error('Initial checking data load failed:', error);
+                                                        if (Ext.adminDetailEditor) Ext.Msg.alert('เปิดแท็บแก้ไข', String(error));
                                                 });
                                         }
                                         loadAllStoresWithChain();

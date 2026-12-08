@@ -352,13 +352,61 @@
         var requestParams = id ? {sp_tor_contract_id: id} : {sp_tor_id: torId};
         if (options.adminPrManagement) requestParams.admin_pr_management = 1;
         if (Number(options.sp_check_period_hdr_id) > 0) requestParams.sp_check_period_hdr_id = Number(options.sp_check_period_hdr_id);
-        var tabs = new Ext.TabPanel({activeTab: options.initialTab || 0, border: false, deferredRender: false, items: [
+        var detailTabItems = [
             {title: 'PR / แหล่งเงิน / รายการ', autoScroll: true, bodyStyle: 'padding:12px', html: 'กำลังโหลดข้อมูล...'},
             {title: 'ผู้เสนอราคา / ผู้ชนะ', autoScroll: true, bodyStyle: 'padding:12px'},
             {title: 'สัญญา / งวด', autoScroll: true, bodyStyle: 'padding:12px'},
             {title: 'ตรวจรับ / เลขเบิก', autoScroll: true, bodyStyle: 'padding:12px'},
             {title: 'ตรวจสอบก่อนส่งเบิก', autoScroll: true, bodyStyle: 'padding:12px'}
-        ]});
+        ];
+        var adminTabTitles = ['ข้อมูลตรวจรับพัสดุ/ครุภัณฑ์', 'แหล่งเงิน/ประเภทงบและค่าใช้จ่าย/รายการย่อย', 'การจองงบประมาณ ปีปัจจุบัน/กันเหลื่อม'];
+        if (options.allowAdminEdit) Ext.each(adminTabTitles, function (title) {
+            detailTabItems.push({title: title, autoScroll: false, bodyStyle: 'padding:0', html: 'กำลังโหลดข้อมูล...'});
+        });
+        var tabs = new Ext.TabPanel({activeTab: options.initialTab || 0, border: false, deferredRender: false,
+            enableTabScroll: true, items: detailTabItems});
+        function renderAdminTabs(data) {
+            if (!options.allowAdminEdit) return;
+            Ext.each(adminTabTitles, function (title, index) {
+                var panel = tabs.items.get(5 + index);
+                if (!data.can_admin_edit || !data.checks.length) {
+                    panel.update('<p style="padding:12px">' + (data.can_admin_edit ? 'ยังไม่มีใบตรวจรับสำหรับ PR/สัญญานี้' : 'เฉพาะ Admin เท่านั้น') + '</p>');
+                    return;
+                }
+                var selectedId = Number(panel.adminCheckId || options.sp_check_period_hdr_id || 0);
+                var found = false, choices = '';
+                Ext.each(data.checks, function (check) { if (Number(check.sp_check_period_hdr_id) === selectedId) found = true; });
+                if (!found) selectedId = Number(data.checks[0].sp_check_period_hdr_id);
+                Ext.each(data.checks, function (check) {
+                    var checkId = Number(check.sp_check_period_hdr_id);
+                    choices += '<option value="' + checkId + '"' + (checkId === selectedId ? ' selected' : '') + '>' +
+                        encode((check.c_code || check.c_arrive_code || ('ตรวจรับ ID ' + checkId)) + ' / งวดที่ ' + (check.payment_period || check.i_period || '-')) + '</option>';
+                });
+                panel.adminCheckId = selectedId;
+                panel.update('<div style="height:100%"><div style="padding:8px;box-sizing:border-box;height:42px;background:#f4f7fb">ใบตรวจรับ ' +
+                    '<select class="admin-custom-check" style="max-width:65%">' + choices + '</select> ' +
+                    '<button type="button" class="admin-custom-refresh">โหลดข้อมูลใหม่</button></div>' +
+                    '<iframe class="admin-custom-frame" title="' + encode(title) + '" style="display:block;width:100%;height:calc(100% - 42px);border:0"></iframe></div>');
+                function loadEditor(force) {
+                    var frame = panel.body.dom.querySelector('.admin-custom-frame');
+                    if (!frame || (!force && frame.getAttribute('src'))) return;
+                    frame.src = '/supplies/sp/checking.php?admin_detail_check_id=' + panel.adminCheckId + '&admin_detail_tab=' + index;
+                }
+                panel.loadAdminEditor = loadEditor;
+                if (!panel.adminEventsBound) {
+                    panel.adminEventsBound = true;
+                    panel.on('activate', function () { if (panel.loadAdminEditor) panel.loadAdminEditor(false); });
+                    panel.body.on('change', function (event, select) {
+                        panel.adminCheckId = Number(select.value);
+                        panel.loadAdminEditor(true);
+                    }, null, {delegate: '.admin-custom-check'});
+                    panel.body.on('click', function (event) {
+                        event.stopEvent(); panel.loadAdminEditor(true);
+                    }, null, {delegate: '.admin-custom-refresh'});
+                }
+                if (tabs.getActiveTab() === panel) loadEditor(false);
+            });
+        }
         var analysisRun = 0;
         var amountTorId = 0;
         function editAmounts() {
@@ -432,6 +480,7 @@
                 amountTorId = data.pr.length ? Number(data.pr[0].tor_id) : 0;
                 amountButton.setVisible(!!data.can_admin_edit);
                 amountButton.setDisabled(!data.can_admin_edit || !amountTorId);
+                renderAdminTabs(data);
                 var overviewFunding = fundingOverview(data);
                 var parentHtml = '';
                 if (data.parentPr && data.parentPr.length) {

@@ -1611,6 +1611,19 @@ switch ($mode) {
             $where = ' and bb.sp_emp_id = ' . $sp_emp_id;
         }
 
+        // Embedded Admin tabs load one inspection without inheriting the main grid filters.
+        if (isset($_REQUEST['admin_detail_check_id'])) {
+            $adminDetailCheckId = intval($_REQUEST['admin_detail_check_id']);
+            if (intval($_SESSION['dc_center_user'] ?? 0) !== 1 || $adminDetailCheckId <= 0) {
+                http_response_code(403);
+                echo json_encode(array('success'=>false,'msg'=>'ไม่มีสิทธิ์เปิดแท็บแก้ไข ADMIN'));
+                exit;
+            }
+            $where = '';
+            $wh = ' AND cc.sp_check_period_hdr_id = ?';
+            $arrParam[] = $adminDetailCheckId;
+            $arrCountParam[] = $adminDetailCheckId;
+        }
         $sqlTempTable = "select cc.sp_check_period_hdr_id,s.sp_po_id
                                 , cc.sp_tor_hdr_period_id
 				, cc.c_arrive_code
