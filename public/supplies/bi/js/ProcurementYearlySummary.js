@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var months = ["ตุลาคม", "พฤศจิกายน", "ธันวาคม", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน"];
-  var statusRows = [], byYear = {}, fundRows = [], chart, loaded = false, appliedStatuses = "unassigned,assigned,continuing,other";
+  var statusRows = [], byYear = {}, fundRows = [], chart, loaded = false, appliedStatuses = "unassigned,assigned,other";
   var appliedWorkline='',worklineOptions=[];
   function el(id) { return document.getElementById(id); }
   function bangkokNow() {
@@ -87,11 +87,11 @@
     return month ? values[month-1] : values.reduce(function(a,b){return a+b;},0);
   }
   function statusGroups() {
-    return [['unassigned','\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e08\u0e48\u0e32\u0e22\u0e07\u0e32\u0e19 (\u0e1b\u0e01\u0e15\u0e34)'],['assigned','\u0e08\u0e48\u0e32\u0e22\u0e07\u0e32\u0e19\u0e41\u0e25\u0e49\u0e27 (\u0e1b\u0e01\u0e15\u0e34)'],['continuing','\u0e42\u0e04\u0e23\u0e07\u0e01\u0e32\u0e23\u0e15\u0e48\u0e2d\u0e40\u0e19\u0e37\u0e48\u0e2d\u0e07'],['other','\u0e2d\u0e37\u0e48\u0e19 \u0e46']];
+    return [['unassigned','\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e08\u0e48\u0e32\u0e22\u0e07\u0e32\u0e19 (\u0e1b\u0e01\u0e15\u0e34)'],['assigned','\u0e08\u0e48\u0e32\u0e22\u0e07\u0e32\u0e19\u0e41\u0e25\u0e49\u0e27 (\u0e1b\u0e01\u0e15\u0e34)'],['other','\u0e2d\u0e37\u0e48\u0e19 \u0e46']];
   }
   function renderStatusTotals() {
     var year=Number(el('compareFiscalYear').value), month=selectedFiscalMonths();
-    var totals={unassigned:0,assigned:0,continuing:0,other:0};
+    var totals={unassigned:0,assigned:0,other:0};
     statusRows.forEach(function(row){if((!year||Number(row.year_th)===year)&&(month.length===12||month.indexOf(Number(row.month_no))>=0)&&appliedStatuses.split(',').indexOf(row.assignment_status)>=0)totals[row.assignment_status]+=Number(row.total_pr);});
     var groups = statusGroups();
     var periodLabel = 'แสดงข้อมูล: ' + selectedMonthsText() + ' · ' + (year ? 'ปีงบประมาณ ' + year : 'ทุกปีงบประมาณ (ตั้งแต่ 2566)');

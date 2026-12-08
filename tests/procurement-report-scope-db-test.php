@@ -126,5 +126,5 @@ $scopeFixture=reportQuery("WITH s AS (SELECT * FROM (VALUES
  (11,1,2027,0,0,'PR25691000007'),
  (12,1,2027,1,0,'PR25691000008/2570')) v(tor_id,i_enabled,i_yyyy,i_type_bg,i_is_notor,c_code))
  SELECT tor_id FROM s WHERE {$scope} ORDER BY tor_id");
-reportCheck(array_map('intval',array_column($scopeFixture,'tor_id'))===array(1,8,11,12),'Scope excludes old/continuing/no-TOR/inactive/invalid dates and preserves current-year child PRs');
+reportCheck(array_map('intval',array_column($scopeFixture,'tor_id'))===array(1,8,11),'Scope excludes old/continuing/no-TOR/inactive/invalid dates and PRs with a year suffix');
 echo json_encode(array('overview_pr'=>count($overview),'monthly_pr'=>$monthlyTotal,'status_pr'=>$statusTotal,'detail_pr'=>count($detail),'periods'=>array_sum(array_column($overview,'period_total')),'contracts_with_periods'=>count($contracts),'fund_amount'=>$fundTotal),JSON_PRETTY_PRINT),"\nPASS: actual report SQL, identical populations and amounts, installment grouping\n";
