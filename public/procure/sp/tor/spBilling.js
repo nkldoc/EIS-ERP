@@ -1714,7 +1714,7 @@ Ext.AppUx = function (app, menu) {
                                             this.store.load({
                                                 callback: function (record, operation, success) {
                                                     if (success) {
-                                                        Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("c_name"));
+                                                        Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("id"));
                                                     }
                                                 },
                                             });
