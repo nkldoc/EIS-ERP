@@ -177,17 +177,28 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
         }
     }
 } else if ($_REQUEST["type"] == "sp_tor_score_emp") { //[sp_type_status_id]
-    $sqlMain = " SELECT  e.c_name
+    $i_yyyy = intval($_REQUEST["i_yyyy"] ?? 0);
+    $scoreCte = "WITH score_year AS (
+                    SELECT v.*
+                    FROM [NMU_ERP].[dbo].[view_sp_tor_work_socore] v";
+    $arrParam = array();
+    if ($i_yyyy > 0) {
+        $scoreCte .= " INNER JOIN [NMU_ERP].[dbo].[sp_tor] t ON t.tor_id=v.sp_tor_id
+                    WHERE t.i_yyyy=?";
+        $arrParam[] = $i_yyyy;
+    }
+    $scoreCte .= ")";
+    $sqlMain = $scoreCte . " SELECT  e.c_name
 		    , a.[dc_department_id]
                     , a.[dc_department_type_id]
                     , a.[c_name] as c_department
                     , a.[i_seq]
                     , a.[i_show]
-                        , isnull((select count(sp_tor_id) from [NMU_ERP].[dbo].sp_tor_work_score where sp_emp_id=e.sp_emp_id),0) as c_tor_id
+                        , isnull((select count(sp_tor_id) from score_year where sp_emp_id=e.sp_emp_id),0) as c_tor_id
                         , sum(b.score) as score
                 FROM dbo.sp_emp e
 		inner join [NMU_ERP].[dbo].[sp_department] a on a.dc_department_id = e.dc_department_id
-                left join [NMU_ERP].[dbo].[view_sp_tor_work_socore] b on b.sp_emp_id=e.sp_emp_id
+                left join score_year b on b.sp_emp_id=e.sp_emp_id
                -- where [dc_department_type_id]=?
                 group by  e.sp_emp_id
                     , e.c_name
@@ -197,7 +208,6 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
                     , a.[i_seq]
                     , a.[i_show]";
 
-    $arrParam = array(2);
     $stmt = $db->QueryParam($sqlMain, $arrParam);
     if ($stmt) {
         while ($row = $db->Fetch($stmt)) {
@@ -213,15 +223,26 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
         }
     }
 } else if ($_REQUEST["type"] == "sp_tor_department") { //[sp_type_status_id]
-    $sqlMain = "SELECT a.[dc_department_id]
+    $i_yyyy = intval($_REQUEST["i_yyyy"] ?? 0);
+    $scoreCte = "WITH score_year AS (
+                    SELECT v.*
+                    FROM [NMU_ERP].[dbo].[view_sp_tor_work_socore] v";
+    $arrParam = array();
+    if ($i_yyyy > 0) {
+        $scoreCte .= " INNER JOIN [NMU_ERP].[dbo].[sp_tor] t ON t.tor_id=v.sp_tor_id
+                    WHERE t.i_yyyy=?";
+        $arrParam[] = $i_yyyy;
+    }
+    $scoreCte .= ")";
+    $sqlMain = $scoreCte . " SELECT a.[dc_department_id]
                     ,a.[dc_department_type_id]
                     ,a.[c_name]
                     ,a.[i_seq]
                     ,a.[i_show]
-                        , isnull((select count(sp_tor_id) from [NMU_ERP].[dbo].sp_tor_work_score where dc_department_id=a.dc_department_id),0) as c_tor_id
+                        , isnull((select count(sp_tor_id) from score_year where dc_department_id=a.dc_department_id),0) as c_tor_id
                         , sum(b.score) as score
                 FROM [NMU_ERP].[dbo].[sp_department] a
-                left join [NMU_ERP].[dbo].[view_sp_tor_work_socore] b on a.[dc_department_id]=b.[dc_department_id]
+                left join score_year b on a.[dc_department_id]=b.[dc_department_id]
                 where [dc_department_type_id]=?
                 group by a.[dc_department_id]
                     ,a.[dc_department_type_id]
@@ -229,7 +250,7 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
                     ,a.[i_seq]
                     ,a.[i_show]";
 
-    $arrParam = array(2);
+    $arrParam[] = 2;
     $stmt = $db->QueryParam($sqlMain, $arrParam);
     if ($stmt) {
         while ($row = $db->Fetch($stmt)) {

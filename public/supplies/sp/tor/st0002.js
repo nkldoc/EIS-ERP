@@ -69,6 +69,28 @@ Ext.AppUx = function (app, menu) {
     Ext.bgYear = now - 1;
     return years;
   };
+  Ext.renderTorScoreRows = function (panel, records) {
+    if (!panel || !panel.fnInsert) return;
+    panel.removeAll(true);
+    records.forEach(function (record, index) {
+      panel.fnInsert(index, record);
+    });
+    panel.insert(0, new Ext.ButtonGroup({
+      frame: false,
+      border: false,
+      style: "border-bottom:1px solid #000; font:bold 12px 'Mitr', sans-serif; padding-left:5px;",
+      id: "buttonGroup0",
+      items: [
+        { xtype: "label", style: "margin-right:5px;", text: "no" },
+        { xtype: "displayfield", width: 200, value: "สายงาน" },
+        { xtype: "tbspacer", width: 9 },
+        { xtype: "displayfield", value: "จำนวนงาน", readOnly: true, width: 80 },
+        { xtype: "displayfield", value: "คะแนน", width: 80 },
+        { xtype: "tbspacer", width: 9 },
+      ],
+    }));
+    panel.doLayout();
+  };
   // copy text in cell on select row no
   function winProcess(rec) {
     //   console.log(rec);
@@ -2389,9 +2411,9 @@ Ext.AppUx = function (app, menu) {
             handler: function (e) {
               Ext.torScores = new Ext.data.JsonStore({
                 autoDestroy: false,
-                autoLoad: true,
+                autoLoad: false,
                 url: "api/All_spAlert.php",
-                baseParams: { type: "sp_tor_score_emp" },
+                baseParams: { type: "sp_tor_score_emp", i_yyyy: Ext.bgYear },
                 root: "data",
                 idProperty: "id",
                 fields: ["id", "c_name", "c_department", "dc_department_id", "score", "c_tor_id"],
@@ -2406,14 +2428,45 @@ Ext.AppUx = function (app, menu) {
                 bodyStyle: "padding:10px",
                 layout: "fit",
                 width: 600,
+                tbar: [
+                  {
+                    xtype: "label",
+                    text: "กรองปีงบประมาณ: ",
+                    style: "font-weight:bold;",
+                  },
+                  {
+                    xtype: "combo",
+                    id: "torScoreEmpYearID",
+                    width: 110,
+                    mode: "local",
+                    store: Ext.store_year,
+                    valueField: "id",
+                    displayField: "c_name",
+                    triggerAction: "all",
+                    forceSelection: true,
+                    editable: false,
+                    value: Ext.bgYear,
+                    listeners: {
+                      select: function (combo) {
+                        Ext.torScores.setBaseParam("i_yyyy", combo.getValue());
+                        Ext.torScores.load({
+                          callback: function (records, operation, success) {
+                            if (success) Ext.renderTorScoreRows(Ext.getCmp("torScoreEmpRowsID"), records);
+                          },
+                        });
+                      },
+                    },
+                  },
+                ],
                 items: [
                   {
                     autoHeight: true,
                     layout: "form",
                     border: false,
-                    id: "colID",
+                    id: "torScoreEmpRowsID",
                     listeners: {
                       beforerender: function () {
+                        var scorePanel = this;
                         this.fnInsert = function (i, rec) {
                           let pr_about = i;
                           let pr_aboutRs = rec;
@@ -2468,59 +2521,14 @@ Ext.AppUx = function (app, menu) {
                               },
                             ],
                           });
-                          Ext.getCmp("colID").insert(pr_about + 2, buttonGroup);
-                          Ext.getCmp("colID").doLayout();
+                          scorePanel.insert(pr_about + 2, buttonGroup);
+                          scorePanel.doLayout();
                         };
                       },
                       afterrender: function () {
                         Ext.torScores.reload({
                           callback: function (record, operation, success) {
-                            //end left
-                            var i = 0;
-                            record.forEach(function (v) {
-                              Ext.getCmp("colID").fnInsert(i++, v);
-                              if (Ext.torScores.data.length == i) {
-                                buttonGroup0 = new Ext.ButtonGroup({
-                                  frame: false,
-                                  border: false,
-                                  style: "border-bottom:1px solid #000;  font:bold 12px 'Mitr', sans-serif; padding-left:5px;",
-                                  id: "buttonGroup0",
-                                  items: [
-                                    {
-                                      xtype: "label",
-                                      style: "margin-right:5px;",
-                                      text: "no",
-                                    },
-                                    {
-                                      xtype: "displayfield",
-                                      width: 200,
-                                      value: "สายงาน",
-                                    },
-                                    {
-                                      xtype: "tbspacer",
-                                      width: 9,
-                                    },
-                                    {
-                                      xtype: "displayfield",
-                                      value: "จำนวนงาน",
-                                      readOnly: true,
-                                      width: 80,
-                                    },
-                                    {
-                                      xtype: "displayfield",
-                                      value: "คะแนน",
-                                      width: 80,
-                                    },
-                                    {
-                                      xtype: "tbspacer",
-                                      width: 9,
-                                    },
-                                  ],
-                                });
-                                Ext.getCmp("colID").insert(0, buttonGroup0);
-                                Ext.getCmp("colID").doLayout();
-                              }
-                            });
+                            if (success) Ext.renderTorScoreRows(Ext.getCmp("torScoreEmpRowsID"), record);
                           },
                         });
                       },
@@ -2532,7 +2540,7 @@ Ext.AppUx = function (app, menu) {
                         text: "ปิด",
                         handler: function () {
                           console.log(Ext.getCmp("contenterCenter"));
-                          Ext.getCmp("contenterCenter").remove(Ext.getCmp("tabPanelID"));
+                          Ext.getCmp("contenterCenter").remove(Ext.getCmp("tabPanel2ID"));
                         },
                       },
                     ],
@@ -2552,9 +2560,9 @@ Ext.AppUx = function (app, menu) {
             handler: function (e) {
               Ext.torScores = new Ext.data.JsonStore({
                 autoDestroy: false,
-                autoLoad: true,
+                autoLoad: false,
                 url: "api/All_spAlert.php",
-                baseParams: { type: "sp_tor_department" },
+                baseParams: { type: "sp_tor_department", i_yyyy: Ext.bgYear },
                 root: "data",
                 idProperty: "id",
                 fields: ["id", "c_name", "dc_department_id", "score", "c_tor_id"],
@@ -2568,14 +2576,45 @@ Ext.AppUx = function (app, menu) {
                 icon: "../images/icons/chart_pie.png",
                 layout: "fit",
                 width: 600,
+                tbar: [
+                  {
+                    xtype: "label",
+                    text: "กรองปีงบประมาณ: ",
+                    style: "font-weight:bold;",
+                  },
+                  {
+                    xtype: "combo",
+                    id: "torScoreDepartmentYearID",
+                    width: 110,
+                    mode: "local",
+                    store: Ext.store_year,
+                    valueField: "id",
+                    displayField: "c_name",
+                    triggerAction: "all",
+                    forceSelection: true,
+                    editable: false,
+                    value: Ext.bgYear,
+                    listeners: {
+                      select: function (combo) {
+                        Ext.torScores.setBaseParam("i_yyyy", combo.getValue());
+                        Ext.torScores.load({
+                          callback: function (records, operation, success) {
+                            if (success) Ext.renderTorScoreRows(Ext.getCmp("torScoreDepartmentRowsID"), records);
+                          },
+                        });
+                      },
+                    },
+                  },
+                ],
                 items: [
                   {
                     height: 200,
                     layout: "form",
                     border: false,
-                    id: "colID",
+                    id: "torScoreDepartmentRowsID",
                     listeners: {
                       beforerender: function () {
+                        var scorePanel = this;
                         this.fnInsert = function (i, rec) {
                           let pr_about = i;
                           let pr_aboutRs = rec;
@@ -2630,59 +2669,14 @@ Ext.AppUx = function (app, menu) {
                               },
                             ],
                           });
-                          Ext.getCmp("colID").insert(pr_about + 2, buttonGroup);
-                          Ext.getCmp("colID").doLayout();
+                          scorePanel.insert(pr_about + 2, buttonGroup);
+                          scorePanel.doLayout();
                         };
                       },
                       afterrender: function () {
                         Ext.torScores.reload({
                           callback: function (record, operation, success) {
-                            //end left
-                            var i = 0;
-                            record.forEach(function (v) {
-                              Ext.getCmp("colID").fnInsert(i++, v);
-                              if (Ext.torScores.data.length == i) {
-                                buttonGroup0 = new Ext.ButtonGroup({
-                                  frame: false,
-                                  border: false,
-                                  style: "border-bottom:1px solid #000;  font:bold 12px 'Mitr', sans-serif; padding-left:5px;",
-                                  id: "buttonGroup0",
-                                  items: [
-                                    {
-                                      xtype: "label",
-                                      style: "margin-right:5px;",
-                                      text: "no",
-                                    },
-                                    {
-                                      xtype: "displayfield",
-                                      width: 200,
-                                      value: "สายงาน",
-                                    },
-                                    {
-                                      xtype: "tbspacer",
-                                      width: 9,
-                                    },
-                                    {
-                                      xtype: "displayfield",
-                                      value: "จำนวนงาน",
-                                      readOnly: true,
-                                      width: 80,
-                                    },
-                                    {
-                                      xtype: "displayfield",
-                                      value: "คะแนน",
-                                      width: 80,
-                                    },
-                                    {
-                                      xtype: "tbspacer",
-                                      width: 9,
-                                    },
-                                  ],
-                                });
-                                Ext.getCmp("colID").insert(0, buttonGroup0);
-                                Ext.getCmp("colID").doLayout();
-                              }
-                            });
+                            if (success) Ext.renderTorScoreRows(Ext.getCmp("torScoreDepartmentRowsID"), record);
                           },
                         });
                       },
