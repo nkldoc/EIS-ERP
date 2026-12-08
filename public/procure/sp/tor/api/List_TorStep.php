@@ -345,7 +345,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
@@ -659,7 +659,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
@@ -969,7 +969,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
@@ -1672,7 +1672,7 @@ if ($type == "ownnerPr") {
     $addConfDay1 = (!empty($i_alarm)) ? $i_alarm : 0;
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
@@ -2023,7 +2023,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
@@ -2136,7 +2136,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
     $i_post1 = $_REQUEST['i_post1'] ?? null;
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         if ($_SESSION['i_level'] != 1) {
@@ -2483,7 +2483,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
@@ -2816,7 +2816,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
@@ -3129,7 +3129,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
@@ -3401,7 +3401,7 @@ if ($type == "ownnerPr") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
     $i_post1 = $_REQUEST['i_post1'] ?? null;
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
+        $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
         $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
         if ($_SESSION['i_level'] != 1) {
