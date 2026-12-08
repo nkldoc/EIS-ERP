@@ -1942,7 +1942,18 @@ Ext.onReady(function () {
                                 var docsUrl = (location.hostname.toLowerCase() === 'eis.nmu.ac.th' ? 'https://doc-eis.nmu.ac.th' : '') + '/eis-docs/docMain/';
                                 window.open(docsUrl, '_blank', 'noopener');
                             }
-                        },
+                        }, new Ext.BoxComponent({
+                            id: 'supplies-docs-bell',
+                            autoEl: {tag: 'div'},
+                            style: 'position:static; margin:0 8px; z-index:auto;',
+                            listeners: {
+                                afterrender: function (component) {
+                                    if (window.mountDocsNotifications) {
+                                        window.mountDocsNotifications(component.el.dom);
+                                    }
+                                }
+                            }
+                        }),
                         {
                             xtype: 'button',
                             iconCls: 'icon-user-menu', icon: "/supplies/images/icons/text_list_bullets.png",
@@ -2668,18 +2679,7 @@ Ext.onReady(function () {
 //                            width: 50,
 //                            id: '2notif',
 //                            value: 5
-                        }, '-', new Ext.BoxComponent({
-                            id: 'supplies-docs-bell',
-                            autoEl: {tag: 'div'},
-                            style: 'position:static; margin:0 8px; z-index:auto;',
-                            listeners: {
-                                afterrender: function (component) {
-                                    if (window.mountDocsNotifications) {
-                                        window.mountDocsNotifications(component.el.dom);
-                                    }
-                                }
-                            }
-                        })
+                        }
 
                     ]
                 })]

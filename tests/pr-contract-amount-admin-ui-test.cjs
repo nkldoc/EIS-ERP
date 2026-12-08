@@ -1,6 +1,7 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 let pending, windows = [], alerts = [];
-function field(c) { Object.assign(this, c); this.getValue = () => this.value || ''; }
+function field(c) { Object.assign(this, c); this.getValue = () => this.value || ''; this.setValue = v => this.value = v;
+    this.events = {}; this.on = (event,fn) => this.events[event] = fn; }
 const Ext = {
     util: {Format: {htmlEncode: v => String(v).replace(/</g, '&lt;'), number: v => Number(v).toFixed(2)}},
     each: (a, fn) => a.forEach(fn), decode: JSON.parse, encode: JSON.stringify,
@@ -38,4 +39,27 @@ save.handler(); pending.callback({},true,{responseText:JSON.stringify({success:t
 assert(editor.isDestroyed); assert(pending.url.endsWith('/contractDetails.php'));
 pending.callback({},true,{responseText:JSON.stringify({...overview,can_admin_edit:false})});
 assert(!button.visible && button.disabled);
+pending.callback({},true,{responseText:JSON.stringify(overview)});
+function openBookingEditor(bookings) {
+    button.handler();
+    pending.callback({},true,{responseText:JSON.stringify({success:true,pr:overview.pr[0],contracts:overview.contracts,bookings,csrf_token:'TOKEN',snapshot:'SNAP2'})});
+    return windows.at(-1);
+}
+const bookings=[{bg_reserve_money_id:20115,po_id:null,f_amt:419768,i_year:2026,dc_budget_type_id:49},
+    {bg_reserve_money_id:20116,po_id:7,f_amt:419768,i_year:2026,dc_budget_type_id:49}];
+const bookingEditor=openBookingEditor(bookings), bookingItems=bookingEditor.items.items;
+bookingItems[1].value=677268;bookingItems[3].value=600000;
+bookingItems[1].events.change();bookingItems[3].events.change();
+const moneyFields=bookingItems.filter(f=>f.fieldLabel==='ยอดจอง PR'||f.fieldLabel==='ยอดจองสัญญา');
+assert(moneyFields.every(f=>f.readOnly));assert.deepEqual(moneyFields.map(f=>f.getValue()),[677268,600000]);
+bookingItems.find(f=>f.fieldLabel==='เหตุผล').value='Sync reservations';bookingEditor.buttons[0].handler();
+assert.deepEqual(JSON.parse(pending.params.bookings),{'20115':677268,'20116':600000});
+assert.equal(pending.params.snapshot,'SNAP2');
+pending.callback({},true,{responseText:JSON.stringify({success:true,msg:'Saved'})});
+const splitEditor=openBookingEditor([...bookings,{...bookings[1],bg_reserve_money_id:20117,f_amt:0}]);
+const splitItems=splitEditor.items.items,splitFields=splitItems.filter(f=>f.fieldLabel==='ยอดจองสัญญา');
+assert(splitFields.every(f=>!f.readOnly));splitFields[0].value=300000;splitFields[1].value=119768;
+splitItems.find(f=>f.fieldLabel==='เหตุผล').value='Split funds';splitEditor.buttons[0].handler();
+assert.deepEqual(JSON.parse(pending.params.bookings),{'20115':419768,'20116':300000,'20117':119768});
 console.log('PASS: replacement button, admin access, PR/contract selection, snapshot save, retry and overview refresh');
+console.log('PASS: single PR/PO reservations follow their own totals; multiple reservations retain editable allocations');

@@ -42,8 +42,13 @@ try {
         ' WHERE sp_tor_id=? AND i_enabled=1' . ($contractId > 0 ? ' AND sp_tor_contract_id=?' : '') . ' ORDER BY sp_tor_contract_id',
         $contractId > 0 ? array($id,$contractId) : array($id));
     if ($contractId > 0 && !$contracts) throw new DomainException('สัญญาไม่ตรงกับ PR หรือยกเลิกแล้ว');
-    $snapshot = hash_hmac('sha256', json_encode(array($pr,$contracts)), session_id());
-    if (!$save) amountAdminReply(200, array('success'=>true,'pr'=>$pr[0],'contracts'=>$contracts,'csrf_token'=>$token,'snapshot'=>$snapshot));
+    $contractIds = array_map(function ($row) { return intval($row['sp_tor_contract_id']); }, $contracts);
+    // PR and PO reservations only. Inspection reservations have their own amounts.
+    $bookings = $rows('SELECT bg_reserve_money_id,po_id,f_amt,i_year,dc_budget_type_id FROM NMU_EIS..bg_reserve_money' . $hint .
+        ' WHERE i_sys=1 AND i_enable=1 AND pr_id=? AND ISNULL(chk_id,0)=0
+          AND (ISNULL(po_id,0)=0 OR po_id IN (' . ($contractIds ? implode(',', $contractIds) : '0') . ')) ORDER BY bg_reserve_money_id', array($id));
+    $snapshot = hash_hmac('sha256', json_encode(array($pr,$contracts,$bookings)), session_id());
+    if (!$save) amountAdminReply(200, array('success'=>true,'pr'=>$pr[0],'contracts'=>$contracts,'bookings'=>$bookings,'csrf_token'=>$token,'snapshot'=>$snapshot));
     if (!hash_equals($snapshot, (string)($_POST['snapshot'] ?? ''))) throw new DomainException('ข้อมูลเปลี่ยนแปลงแล้ว กรุณาปิดและเปิดหน้าจอแก้ไขใหม่');
     $reason = trim((string)($_POST['reason'] ?? ''));
     if ($reason === '' || mb_strlen($reason, 'UTF-8') > 1000) throw new InvalidArgumentException('กรุณาระบุเหตุผลไม่เกิน 1,000 ตัวอักษร');
@@ -72,6 +77,20 @@ try {
     $total = 0;
     foreach ($others as $other) $total += (float)($draft[intval($other['sp_tor_contract_id'])] ?? $other['f_total_amt']);
     if (round($total,2) > (float)$prAmount) throw new InvalidArgumentException('วงเงิน PR ต่ำกว่ายอดรวมสัญญาที่ใช้งาน');
+    $bookingDraft = json_decode($_POST['bookings'] ?? '{}', true);
+    if (!is_array($bookingDraft) || count($bookingDraft) !== count($bookings)) throw new InvalidArgumentException('รายการจองเงินไม่ครบถ้วน กรุณาเปิดหน้าจอใหม่');
+    $bookingTotals = array();
+    foreach ($bookings as $booking) {
+        $bookingId = intval($booking['bg_reserve_money_id']);
+        if (!array_key_exists($bookingId,$bookingDraft)) throw new InvalidArgumentException('รายการจองเงินไม่ตรงกับ PR/สัญญา');
+        $new = $amount($bookingDraft[$bookingId]);
+        $poId = intval($booking['po_id']);
+        $bookingTotals[$poId] = ($bookingTotals[$poId] ?? 0) + (float)$new;
+    }
+    foreach ($bookingTotals as $poId=>$booked) {
+        $expected = $poId === 0 ? $prAmount : $draft[$poId];
+        if (round($booked,2) !== (float)$expected) throw new InvalidArgumentException('ยอดจองรวมต้องตรงกับวงเงิน ' . ($poId === 0 ? 'PR' : 'สัญญา ID ' . $poId));
+    }
     foreach ($changes as $change) {
         list($table,$key,$rowId,$old,$new) = $change;
         if ($old !== null && number_format((float)$old,2,'.','') === $new) continue;
@@ -80,9 +99,18 @@ try {
         $query('INSERT INTO NMU_ERPLOG..sys_log_change (table_name,row_id,row_field,field_name,old_value,new_value,user_id,date_create,remarks) VALUES(?,?,?,?,?,?,?,GETDATE(),?)',
             array($table,$rowId,$key,'f_total_amt',$old,$new,$_SESSION['user_id'],$reason));
     }
+    foreach ($bookings as $booking) {
+        $bookingId = intval($booking['bg_reserve_money_id']);
+        $new = $amount($bookingDraft[$bookingId]);
+        if ($booking['f_amt'] !== null && number_format((float)$booking['f_amt'],2,'.','') === $new) continue;
+        $query('UPDATE NMU_EIS..bg_reserve_money SET f_amt=?,d_update=GETDATE()
+            WHERE bg_reserve_money_id=? AND i_sys=1 AND i_enable=1 AND pr_id=? AND ISNULL(chk_id,0)=0', array($new,$bookingId,$id));
+        $query('INSERT INTO NMU_ERPLOG..sys_log_change (table_name,row_id,row_field,field_name,old_value,new_value,user_id,date_create,remarks) VALUES(?,?,?,?,?,?,?,GETDATE(),?)',
+            array('bg_reserve_money',$bookingId,'bg_reserve_money_id','f_amt',$booking['f_amt'],$new,$_SESSION['user_id'],$reason));
+    }
     if (!sqlsrv_commit($db->conn)) throw new RuntimeException('ยืนยันรายการไม่สำเร็จ');
     $transaction = false;
-    amountAdminReply(200, array('success'=>true,'msg'=>'บันทึกวงเงิน PR และสัญญาพร้อมประวัติแล้ว'));
+    amountAdminReply(200, array('success'=>true,'msg'=>'บันทึกวงเงิน PR สัญญา และยอดจองเงิน พร้อมประวัติแล้ว'));
 } catch (Throwable $error) {
     if ($transaction) sqlsrv_rollback($db->conn);
     amountAdminReply($error instanceof DomainException ? 409 : ($error instanceof InvalidArgumentException ? 400 : 500), array('success'=>false,'msg'=>$error->getMessage()));

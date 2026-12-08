@@ -429,7 +429,25 @@
                         fields.push(field);
                         contractFields.push({id: contract.sp_tor_contract_id, field: field});
                     });
-                    fields.push({xtype: 'box', autoEl: {tag: 'p', html: 'แก้ไขเฉพาะวงเงินรวม PR และสัญญาที่แสดง ยอดแหล่งเงิน ยอดจองเงิน และยอดงวดคงเดิม'}, style: 'margin:12px 0;color:#555'});
+                    fields.push({xtype: 'box', autoEl: {tag: 'p', html: 'ปรับยอดจอง PR/สัญญาที่มีอยู่ให้ตรงกับวงเงิน หากมีหลายยอดจองให้แบ่งยอดรวมให้ตรงกัน ยอดจองตรวจรับและยอดงวดคงเดิม'}, style: 'margin:12px 0;color:#555'});
+                    var bookingFields = [], bookingGroups = {};
+                    Ext.each(data.bookings || [], function (booking) {
+                        var poId = Number(booking.po_id || 0);
+                        if (!bookingGroups[poId]) bookingGroups[poId] = [];
+                        bookingGroups[poId].push(booking);
+                    });
+                    Ext.each(data.bookings || [], function (booking) {
+                        var poId = Number(booking.po_id || 0), source = prAmount;
+                        Ext.each(contractFields, function (item) { if (Number(item.id) === poId) source = item.field; });
+                        var single = bookingGroups[poId].length === 1;
+                        var field = new Ext.form.NumberField({fieldLabel: poId ? 'ยอดจองสัญญา' : 'ยอดจอง PR',
+                            value: single ? source.getValue() : booking.f_amt, readOnly: single,
+                            allowBlank: false, allowNegative: false, decimalPrecision: 2, width: 230});
+                        fields.push({xtype: 'box', autoEl: {tag: 'p', html: encode('รหัสจอง ' + booking.bg_reserve_money_id + ' / ปี ' + booking.i_year + ' / ประเภทงบ ' + booking.dc_budget_type_id + ' / ยอดเดิม ' + booking.f_amt)}, style: 'margin:10px 0'});
+                        fields.push(field);
+                        bookingFields.push({id: booking.bg_reserve_money_id, field: field, source: source, single: single});
+                        if (single) source.on('change', function () { field.setValue(source.getValue()); });
+                    });
                     var reason = new Ext.form.TextArea({fieldLabel: 'เหตุผล', allowBlank: false, maxLength: 1000, width: 350, height: 65});
                     fields.push(reason);
                     var form = new Ext.form.FormPanel({border: false, bodyStyle: 'padding:12px', labelWidth: 110, autoScroll: true, items: fields});
@@ -437,12 +455,14 @@
                         if (!form.getForm().isValid() || !String(reason.getValue()).replace(/\s/g, '')) return;
                         var contracts = {};
                         Ext.each(contractFields, function (item) { contracts[item.id] = item.field.getValue(); });
+                        var bookings = {};
+                        Ext.each(bookingFields, function (item) { bookings[item.id] = item.single ? item.source.getValue() : item.field.getValue(); });
                         saveButton.setDisabled(true);
                         editor.getEl().mask('กำลังบันทึก...');
                         Ext.Ajax.request({url: 'tor/api/prContractAmountAdmin.php', method: 'POST', params: {
                             mode: 'save', sp_tor_id: data.pr.tor_id, sp_tor_contract_id: id,
                             csrf_token: data.csrf_token, snapshot: data.snapshot,
-                            pr_amount: prAmount.getValue(), contracts: Ext.encode(contracts), reason: reason.getValue()
+                            pr_amount: prAmount.getValue(), contracts: Ext.encode(contracts), bookings: Ext.encode(bookings), reason: reason.getValue()
                         }, callback: function (request, success, response) {
                             if (editor.isDestroyed) return;
                             editor.getEl().unmask(); saveButton.setDisabled(false);
