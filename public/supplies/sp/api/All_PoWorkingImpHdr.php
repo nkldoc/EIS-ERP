@@ -437,19 +437,20 @@ if ($_REQUEST["type"] == "dc_cost_all") {
         }
     }
 } else if ($_REQUEST["type"] == "contract_overlap2") {
+    $overlapSlot = intval($_REQUEST['overlap_slot'] ?? 2) === 1 ? '' : '2';
     // ????????: ??????/?????????????????? ??????? view/??????????/???????????????????????????
-    $sqlMain = "SELECT TOP 1 c.c_overlap2 AS c_booking,
-                       COALESCE(NULLIF(TRY_CONVERT(int, c.i_yyyy_overlap2), 0), h.i_year) AS i_year,
+    $sqlMain = "SELECT TOP 1 c.c_overlap{$overlapSlot} AS c_booking,
+                       COALESCE(NULLIF(TRY_CONVERT(int, c.i_yyyy_overlap{$overlapSlot}), 0), h.i_year) AS i_year,
                        h.bg_budget_dtl_overlap_id AS id
                 FROM dbo.sp_tor_contract c
                 OUTER APPLY (
                     SELECT TOP 1 o.bg_budget_dtl_overlap_id, o.i_year
                     FROM " . DB_NMU_EIS . "bg_overlap_hdr o
-                    WHERE o.c_code = LTRIM(RTRIM(c.c_overlap2))
+                    WHERE o.c_code = LTRIM(RTRIM(c.c_overlap{$overlapSlot}))
                     ORDER BY o.bg_overlap_hdr_id DESC
                 ) h
                 WHERE c.sp_tor_contract_id = ?
-                  AND NULLIF(LTRIM(RTRIM(c.c_overlap2)), '') IS NOT NULL";
+                  AND NULLIF(LTRIM(RTRIM(c.c_overlap{$overlapSlot})), '') IS NOT NULL";
     $stmt = $db->QueryParam($sqlMain, array(intval($_REQUEST["po_id"] ?? 0)));
     while ($stmt && ($row = $db->Fetch($stmt))) {
         $year = intval($row["i_year"]);

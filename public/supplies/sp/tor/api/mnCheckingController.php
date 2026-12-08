@@ -32,6 +32,7 @@ $stmt = true;  // make sure defined for rollback check
 $stmt2 = true;
 $stmt3 = true;
 $BudgetYear = (date('m') > 9) ? date('Y') + 1 : date('Y');
+require_once __DIR__ . '/checkingOverlapSelection.php';
 
 function upItemsStatus($data, $arr, $db) {
 
@@ -1481,6 +1482,7 @@ switch ($mode) {
         exit;
         break;
     case "LIST_SUB_PERIOD_HDR":
+        $overlap2Column = checkingHasOverlap2Column($db) ? 'c.use_contract_overlap2' : 'CAST(NULL AS bit)';
         $mode = @$_REQUEST["mode"];
         $filter = @$_REQUEST["filter"];
         $value = @$_REQUEST["value"];
@@ -1683,7 +1685,9 @@ switch ($mode) {
             when  isnull(b.i_overlap,0) =  0  then 5
             else 0
             end as  i_chk_bg
-            , case when b.i_overlap = 3 then  isnull(c.c_overlap,'ยังไม่ได้เลือกใบกัน')
+            , case when {$overlap2Column}=1 then b.c_overlap2
+            when NULLIF(c.c_overlap,'') IS NOT NULL then c.c_overlap
+            when b.i_overlap = 3 then  isnull(c.c_overlap,'ยังไม่ได้เลือกใบกัน')
             when b.i_overlap = 1  then isnull(b.c_overlap,'ยังไม่ได้เลือกใบกัน')
             when b.i_overlap = 2  then isnull(b.c_overlap,'ยังไม่ได้เลือกใบกัน')
             else  'ใช้เงินปีงบปัจุบัน'
@@ -1717,15 +1721,18 @@ switch ($mode) {
         , c.i_is_waiting as i_request
         , b.dc_cost_id
         , b.sp_tor_id
-        , case when c.i_yyyy_overlap is null  and b.i_yyyy_overlap is null
+        , case when {$overlap2Column}=1 then TRY_CONVERT(int,b.i_yyyy_overlap2)
+            when c.i_yyyy_overlap is null  and b.i_yyyy_overlap is null
             then 	 (select top 1  i_yyyy from sp_tor where tor_id = b.sp_tor_id)
             when c.i_yyyy_overlap  is null  then b.i_yyyy_overlap
             when b.i_yyyy_overlap is null   then c.i_yyyy_overlap
             else
 		c.i_yyyy_overlap  end as c_yyyy
-        , isnull(c.i_yyyy_overlap,b.i_yyyy_overlap) as  i_yyyy_overlap
+        , CASE WHEN {$overlap2Column}=1 THEN TRY_CONVERT(int,b.i_yyyy_overlap2) ELSE isnull(c.i_yyyy_overlap,b.i_yyyy_overlap) END as i_yyyy_overlap
         , b.i_yyyy_overlap2
         , b.c_overlap2
+        , {$overlap2Column} AS use_contract_overlap2
+        , b.c_overlap AS first_contract_overlap,b.i_yyyy_overlap AS first_contract_overlap_year
         , c.c_overlap,b.i_overlap,c.bg_reserve_overlap_id
         , c.i_overlap as i_overlapcheck
         -- ตรวจสอบประเภทจองเงินจากตารางหัวข้องวด (d) หรือตาราง sp_check_period_hdr (b)
@@ -2033,6 +2040,9 @@ switch ($mode) {
                 "i_yyyy_overlap" => intval($row["i_yyyy_overlap"]) == 0 ? intval($BudgetYear) : intval($row["i_yyyy_overlap"]),
                 "i_yyyy_overlap2" => intval($row["i_yyyy_overlap2"]),
                 "c_overlap2" => $row["c_overlap2"],
+                "use_contract_overlap2" => $row["use_contract_overlap2"],
+                "first_contract_overlap" => $row["first_contract_overlap"],
+                "first_contract_overlap_year" => $row["first_contract_overlap_year"],
                 "d_billing_date" => $row["d_billing_date"],
                 "c_overlap" => $row["c_overlap"],
                 "c_billing_code" => $row["c_billing_code"],
@@ -2147,6 +2157,7 @@ switch ($mode) {
         exit;
         break;
     case "LIST_PERIOD_SUB_HDR":
+        $overlap2Column = checkingHasOverlap2Column($db) ? 'a.use_contract_overlap2' : 'CAST(NULL AS bit)';
 //
 ###########################################
         $root = "data";
@@ -2197,13 +2208,15 @@ switch ($mode) {
                         ,(select c_name from " . DB_CENTER . "dc_cost where dc_cost_id =   e.dc_cost_id ) as dc_cost_idTxt
                         ,c.sp_tor_id
                         ,a.c_overlap
-                        ,isnull(a.i_yyyy_overlap,c.i_yyyy_overlap)  as i_yyyy_overlap
+                        ,CASE WHEN {$overlap2Column}=1 THEN TRY_CONVERT(int,c.i_yyyy_overlap2) ELSE isnull(a.i_yyyy_overlap,c.i_yyyy_overlap) END as i_yyyy_overlap
                         ,c.i_yyyy_overlap2
                         ,c.c_overlap2
+                        ,{$overlap2Column} AS use_contract_overlap2
+                        ,c.c_overlap AS first_contract_overlap,c.i_yyyy_overlap AS first_contract_overlap_year
                         ,isnull(c.c_overlap,a.c_overlap) as c_contract_overlap
                         ,c.i_overlap as contract_overlap
                         ,c.i_overlap
-                        , isnull(a.c_overlap,c.c_overlap) as c_booking
+                        , CASE WHEN {$overlap2Column}=1 THEN c.c_overlap2 ELSE isnull(a.c_overlap,c.c_overlap) END as c_booking
                         ,a.i_overlap as i_overlapcheck
                         ,e.i_type_bg
                         ,e.dc_cost2_id
@@ -2314,6 +2327,9 @@ switch ($mode) {
                 "i_yyyy_overlap" => intval($row["i_yyyy_overlap"]) == 0 ? intval($BudgetYear) : intval($row["i_yyyy_overlap"]),
                 "i_yyyy_overlap2" => intval($row["i_yyyy_overlap2"]),
                 "c_overlap2" => $row["c_overlap2"],
+                "use_contract_overlap2" => $row["use_contract_overlap2"],
+                "first_contract_overlap" => $row["first_contract_overlap"],
+                "first_contract_overlap_year" => $row["first_contract_overlap_year"],
                 "dc_cost_id" => intval($row["dc_cost_id"]),
                 "dc_cost2_id" => $row["dc_cost2_id"],
                 "dc_cost_idTxt" => $row["dc_cost_idTxt"],
@@ -3221,6 +3237,15 @@ switch ($mode) {
         $arrParam[] = $data["c_name_dtl"];
         $arrParam[] = $data["id"];
         $sql .= "UPDATE dbo.sp_check_period_dtl SET c_name=? WHERE sp_check_period_hdr_id = ?";
+
+        try {
+            list($selectionSql,$selectionParams) = checkingOverlap2SaveSql($db,$_REQUEST,$ret_id);
+            $sql .= ';' . $selectionSql;
+            $arrParam = array_merge($arrParam,$selectionParams);
+        } catch (Throwable $error) {
+            $db->RollBackTran();
+            echo json_encode(array('success'=>false,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE); exit;
+        }
 
         $stmt = $db->QueryParam($sql, $arrParam);
         if ($data["i_status_checking"] == 4) { //ไม่ผ่าน
@@ -4276,6 +4301,7 @@ switch ($mode) {
         exit();
         break;
     case "listOverlapByContract":
+        $overlap2Column = checkingHasOverlap2Column($db) ? 'chk.use_contract_overlap2' : 'CAST(NULL AS bit)';
         // หน้าจอผู้ใช้: ตรวจใบกันเหลื่อมทั้งสัญญาของตรวจรับที่เลือก (แสดงเป็นข้อมูล ไม่ใช่ ID)
         header("Content-Type: application/json; charset=utf-8");
         $chkId = filter_var($_REQUEST['chk_id'] ?? null, FILTER_VALIDATE_INT);
@@ -4301,19 +4327,21 @@ switch ($mode) {
         $sqlRows = "
             SELECT chk.sp_check_period_hdr_id, p.i_period, chk.c_arrive_code, chk.c_code,
                    CONVERT(varchar(10), chk.d_checking_date, 23) AS d_checking_date, chk.f_total,
-                   ISNULL(NULLIF(chk.c_overlap, ''), wd.wd_booking) AS c_overlap, chk.i_yyyy_overlap,
-                   CASE WHEN ISNULL(chk.c_overlap, '') = '' AND wd.wd_booking IS NOT NULL THEN 1 ELSE 0 END AS wd_pending,
+                   selected_overlap.c_overlap, selected_overlap.i_yyyy_overlap,
+                   {$overlap2Column} AS use_contract_overlap2, chk.c_overlap AS recorded_overlap_code,
+                   CASE WHEN ISNULL({$overlap2Column},0)<>1 AND ISNULL(chk.c_overlap, '') = '' AND wd.wd_booking IS NOT NULL THEN 1 ELSE 0 END AS wd_pending,
                    (SELECT TOP 1 d.c_code FROM NMU_EIS..po_working_dtl d WHERE d.po_working_hdr_id = chk.po_working_hdr_id) AS c_po_working,
                    CASE WHEN ro.bg_reserve_overlap_id IS NULL THEN 1 ELSE 0 END AS no_overlap_row,
                    CASE WHEN rm.i_enable = 1 AND ro.bg_reserve_overlap_id IS NOT NULL THEN 1 ELSE 0 END AS need_cancel_money,
                    CASE WHEN ro.bg_reserve_overlap_id IS NOT NULL
                              AND ( ro.i_sys <> 1
                                 OR ISNULL(ro.chk_id,0) <> chk.sp_check_period_hdr_id
-                                OR (ISNULL(ro.i_year,0) <> ISNULL(TRY_CONVERT(int, NULLIF(chk.i_yyyy_overlap,'')), ro.i_year)
+                                OR (ISNULL(ro.i_year,0) <> ISNULL(selected_overlap.i_yyyy_overlap, ro.i_year)
                                     AND ISNULL(ro.i_year,0) <> ISNULL(TRY_CONVERT(int, NULLIF(chk.i_yyyy,'')), -1))
                                 OR (chk.po_working_hdr_id IS NOT NULL AND ISNULL(ro.i_finish,0) <> 1) )
                         THEN 1 ELSE 0 END AS need_fix_overlap
             FROM dbo.sp_check_period_hdr chk
+            INNER JOIN dbo.sp_tor_contract ct ON ct.sp_tor_contract_id=chk.sp_tor_contract_id
             LEFT JOIN dbo.sp_tor_hdr_period p ON p.sp_tor_hdr_period_id = chk.sp_tor_hdr_period_id
             OUTER APPLY (SELECT TOP 1 LTRIM(RTRIM(d.c_booking)) AS wd_booking
                          FROM NMU_EIS..po_working_hdr h
@@ -4322,15 +4350,21 @@ switch ($mode) {
                            AND ISNULL(d.c_booking, '') <> '' AND d.i_budget_year_overlap IS NOT NULL
                            AND d.i_budget_year_overlap <> d.i_budget_year
                          ORDER BY d.po_working_dtl_id) wd
+            CROSS APPLY (SELECT
+                CASE WHEN {$overlap2Column}=1 THEN NULLIF(LTRIM(RTRIM(ct.c_overlap2)),'')
+                     ELSE ISNULL(NULLIF(chk.c_overlap,''),wd.wd_booking) END AS c_overlap,
+                CASE WHEN {$overlap2Column}=1 THEN
+                    CASE WHEN TRY_CONVERT(int,ct.i_yyyy_overlap2)>=2400 THEN TRY_CONVERT(int,ct.i_yyyy_overlap2)-543 ELSE TRY_CONVERT(int,ct.i_yyyy_overlap2) END
+                     ELSE TRY_CONVERT(int,chk.i_yyyy_overlap) END AS i_yyyy_overlap) selected_overlap
             LEFT JOIN NMU_EIS..bg_reserve_money rm ON rm.bg_reserve_money_id = chk.bg_checking_money_id
             LEFT JOIN NMU_EIS..bg_reserve_overlap ro
                    ON ro.bg_reserve_overlap_id = chk.bg_reserve_overlap_id
-                  AND ro.c_code_overlap = chk.c_overlap
+                  AND ro.c_code_overlap = selected_overlap.c_overlap
                   AND ro.po_id = chk.sp_tor_contract_id
                   AND ro.i_enable = 1
             WHERE chk.sp_tor_contract_id = ?
               AND ISNULL(chk.i_enabled,1) = 1
-              AND (ISNULL(chk.c_overlap,'') <> '' OR wd.wd_booking IS NOT NULL)
+              AND ISNULL(selected_overlap.c_overlap,'') <> ''
             ORDER BY p.i_period, chk.sp_check_period_hdr_id";
         $rows = array();
         $res = sqlsrv_query($db->conn, $sqlRows, array($head['sp_tor_contract_id']));
@@ -4399,7 +4433,7 @@ switch ($mode) {
             CROSS APPLY (SELECT TOP 1 d.c_code, d.i_budget_year, d.f_total FROM NMU_EIS..po_working_dtl d
                          WHERE d.po_working_hdr_id = h.po_working_hdr_id ORDER BY d.po_working_dtl_id) wd
             WHERE chk.sp_check_period_hdr_id = ? AND ISNULL(chk.i_skip_bg_check, 0) = 1 AND chk.bg_checking_money_id IS NULL
-              AND ISNULL(chk.c_overlap, '') = ''
+              AND ISNULL(chk.c_overlap, '') = '' AND ISNULL({$overlap2Column},0)<>1
               AND NOT EXISTS (SELECT 1 FROM NMU_EIS..po_working_dtl d2 WHERE d2.po_working_hdr_id = h.po_working_hdr_id
                               AND ISNULL(d2.c_booking, '') <> '' AND d2.i_budget_year_overlap <> d2.i_budget_year)", array($chkId));
         $noteRow = $noteRes ? $db->Fetch($noteRes) : null;
@@ -4449,29 +4483,37 @@ switch ($mode) {
             exit;
         }
 
+        $overlap2Column = checkingHasOverlap2Column($db) ? 'chk.use_contract_overlap2' : 'CAST(NULL AS bit)';
         $sqlDiag = "
             SELECT
-                chk.sp_check_period_hdr_id, chk.c_code, chk.c_overlap, chk.i_overlap, chk.i_yyyy_overlap, chk.i_yyyy,
+                chk.sp_check_period_hdr_id, chk.c_code, selected_overlap.c_overlap, chk.i_overlap, selected_overlap.i_yyyy_overlap, chk.i_yyyy,
+                {$overlap2Column} AS use_contract_overlap2,
                 chk.sp_tor_contract_id, chk.po_working_hdr_id, chk.f_total AS f_check_total,
                 rm.bg_reserve_money_id, rm.i_year AS rm_year, rm.i_reserve AS rm_reserve,
                 rm.i_finish AS rm_finish, rm.i_enable AS rm_enable, rm.f_amt AS rm_amt,
                 ro.bg_reserve_overlap_id, ro.c_code_overlap AS ro_code, ro.i_sys AS ro_sys, ro.chk_id AS ro_chk_id,
                 ro.i_year AS ro_year, ro.i_finish AS ro_finish, ro.i_enable AS ro_enable, ro.f_amt AS ro_amt,
-                CASE WHEN ISNULL(chk.c_overlap,'') <> '' AND rm.i_enable = 1
+                CASE WHEN ISNULL(selected_overlap.c_overlap,'') <> '' AND rm.i_enable = 1
                           AND ro.bg_reserve_overlap_id IS NOT NULL THEN 1 ELSE 0 END AS need_cancel_money,
                 CASE WHEN ro.bg_reserve_overlap_id IS NOT NULL
                           AND ( ro.i_sys <> 1
                              OR ISNULL(ro.chk_id,0) <> chk.sp_check_period_hdr_id
-                             OR (ISNULL(ro.i_year,0) <> ISNULL(TRY_CONVERT(int, NULLIF(chk.i_yyyy_overlap,'')), ro.i_year)
+                             OR (ISNULL(ro.i_year,0) <> ISNULL(selected_overlap.i_yyyy_overlap, ro.i_year)
                                  AND ISNULL(ro.i_year,0) <> ISNULL(TRY_CONVERT(int, NULLIF(chk.i_yyyy,'')), -1))
                              OR (chk.po_working_hdr_id IS NOT NULL AND ISNULL(ro.i_finish,0) <> 1) )
                      THEN 1 ELSE 0 END AS need_fix_overlap
             FROM dbo.sp_check_period_hdr chk
+            INNER JOIN dbo.sp_tor_contract ct ON ct.sp_tor_contract_id=chk.sp_tor_contract_id
+            CROSS APPLY (SELECT
+                CASE WHEN {$overlap2Column}=1 THEN NULLIF(LTRIM(RTRIM(ct.c_overlap2)),'') ELSE chk.c_overlap END AS c_overlap,
+                CASE WHEN {$overlap2Column}=1 THEN
+                    CASE WHEN TRY_CONVERT(int,ct.i_yyyy_overlap2)>=2400 THEN TRY_CONVERT(int,ct.i_yyyy_overlap2)-543 ELSE TRY_CONVERT(int,ct.i_yyyy_overlap2) END
+                     ELSE TRY_CONVERT(int,chk.i_yyyy_overlap) END AS i_yyyy_overlap) selected_overlap
             LEFT JOIN NMU_EIS..bg_reserve_money rm
                    ON rm.bg_reserve_money_id = chk.bg_checking_money_id
             LEFT JOIN NMU_EIS..bg_reserve_overlap ro
                    ON ro.bg_reserve_overlap_id = chk.bg_reserve_overlap_id
-                  AND ro.c_code_overlap = chk.c_overlap
+                  AND ro.c_code_overlap = selected_overlap.c_overlap
                   AND ro.po_id = chk.sp_tor_contract_id
                   AND ro.i_enable = 1
             WHERE chk.sp_check_period_hdr_id = ?";

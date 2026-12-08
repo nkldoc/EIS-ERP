@@ -1,6 +1,7 @@
 <?php
 require_once '../../../conf/config.php';
 require_once '../../../lib/database/DatabaseServer.php';
+require_once __DIR__ . '/checkingOverlapSelection.php';
 header('Content-Type: application/json; charset=utf-8');
 if (empty($_SESSION['user_id'])) {
     http_response_code(401);
@@ -231,6 +232,10 @@ $fundUsage = array(1 => 'ใช้เงินกันเหลื่อมย�
 foreach ($checks as &$check) {
     $check['accounting_statuses'] = array_values(array_unique($accountingByCheck[intval($check['sp_check_period_hdr_id'])] ?? array()));
     $contract = $contractsById[intval($check['linked_contract_id'])] ?? array();
+    if (intval($check['use_contract_overlap2'] ?? 0) === 1) {
+        $check['resolved_overlap_code'] = $contract['c_overlap2'] ?? null;
+        $check['resolved_overlap_year'] = $contract['i_yyyy_overlap2'] ?? null;
+    }
     $overlap = intval($check['i_overlap'] ?? 0) ?: intval($contract['i_overlap'] ?? 0);
     if (trim((string)($check['resolved_overlap_code'] ?? '')) !== ''
         && trim((string)($check['resolved_overlap_code'] ?? '')) === trim((string)($contract['c_overlap2'] ?? ''))
@@ -239,10 +244,7 @@ foreach ($checks as &$check) {
     }
     $check['fund_usage'] = $fundUsage[$overlap] ?? (intval($pr[0]['i_type_bg'] ?? 0) === 1
         ? 'ใช้เงินปีงบปัจจุบัน' : 'โครงการต่อเนื่อง ใช้เงินปีงบปัจจุบัน');
-    $secondCode = trim((string) ($contract['c_overlap2'] ?? ''));
-    $check['uses_second_overlap'] = $secondCode !== ''
-        && trim((string) ($check['resolved_overlap_code'] ?? '')) === $secondCode
-        && intval($check['resolved_overlap_year'] ?? 0) === intval($contract['i_yyyy_overlap2'] ?? 0) ? 1 : 0;
+    $check['uses_second_overlap'] = checkingUsesSecondOverlap($check,$contract) ? 1 : 0;
 }
 unset($check);
 foreach ($checks as &$check) {

@@ -65,6 +65,47 @@ Ext.overlapNotEnoughMsg = function (context) {
     }
 };
 /* global Ext v-pro*/
+Ext.checkingUsesSecondOverlap = function (record) {
+        var saved = record.get('use_contract_overlap2');
+        if (saved !== null && saved !== undefined && saved !== '') return Number(saved) === 1;
+        var code = String(record.get('c_overlap') || '').trim();
+        var second = String(record.get('c_overlap2') || '').trim();
+        return second !== '' && code === second && code !== String(record.get('first_contract_overlap') || '').trim();
+};
+Ext.restoreCheckingOverlapSelection = function (record) {
+        var checkbox = Ext.getCmp('use_contract_overlap2ID');
+        var flag = Ext.getCmp('use_contract_overlap2ValueID');
+        if (!checkbox || !flag) return;
+        var selected = Ext.checkingUsesSecondOverlap(record);
+        flag.setValue(selected ? 1 : 0);
+        Ext.useContractOverlap2 = selected;
+        checkbox.setValue(selected);
+};
+Ext.loadCheckingContractOverlap = function (checkbox, slot) {
+        var record = Ext.selectRow;
+        var code = String(record.get(slot === 2 ? 'c_overlap2' : 'first_contract_overlap') || '').trim();
+        var win = Ext.getCmp('winPeriodHdrID');
+        var run = checkbox.overlapLoadRun = (checkbox.overlapLoadRun || 0) + 1;
+        Ext.overlap2SelectionReady = false;
+        if (!code) { Ext.Msg.alert('แจ้งเตือน', 'สัญญาไม่มีข้อมูลใบกันใบที่ ' + slot); return; }
+        win.getEl().mask('กำลังโหลดใบกันใบที่ ' + slot + '...');
+        Ext.Ajax.request({url: 'api/All_PoWorkingImpHdr.php', method: 'GET', params: {type: 'contract_overlap2', overlap_slot: slot, po_id: record.get('sp_tor_contract_id')},
+                callback: function (options, success, response) {
+                        if (win.isDestroyed || run !== checkbox.overlapLoadRun) return;
+                        win.getEl().unmask();
+                        var data;
+                        try { data = Ext.decode(response.responseText); } catch (ignore) { data = null; }
+                        if (success && data && data.data) Ext.booking_store.loadData(data);
+                        else success = false;
+                        var index = success ? Ext.booking_store.findExact('c_booking',code) : -1;
+                        if (index < 0) { Ext.Msg.alert('แจ้งเตือน', 'โหลดข้อมูลใบกันใบที่ ' + slot + ' ไม่สำเร็จ กรุณาเปิดรายการใหม่'); return; }
+                        var booking = Ext.booking_store.getAt(index), combo = Ext.getCmp('c_bookingID');
+                        combo.setValue(booking.get('id')); combo.lastSelectionText = code;
+                        Ext.getCmp('i_yyyy_overlapID').setValue(booking.get('i_year'));
+                        record.set('c_overlap',code); record.set('c_booking',code); record.set('i_yyyy_overlap',booking.get('i_year'));
+                        Ext.overlap2SelectionReady = true;
+                }});
+};
 Ext.isBook = null;
 Ext.isOverlap = null;
 Ext.formSubmitHistory = [];
@@ -11677,6 +11718,9 @@ Ext.AppUx = function (app, menu) {
                         {
                                 name: "c_overlap2",
                         },
+                        { name: "use_contract_overlap2" },
+                        { name: "first_contract_overlap" },
+                        { name: "first_contract_overlap_year" },
                         {
                                 name: "c_overlap",
                         },
@@ -12116,6 +12160,9 @@ Ext.AppUx = function (app, menu) {
                         { name: "i_yyyy_overlap" },
                         { name: "i_yyyy_overlap2" },
                         { name: "c_overlap2" },
+                        { name: "use_contract_overlap2" },
+                        { name: "first_contract_overlap" },
+                        { name: "first_contract_overlap_year" },
                         { name: "dc_creditor_id" },
                         { name: "dc_creditor_name" },
                         { name: "dc_creditor_transfer_name" },
@@ -12254,6 +12301,9 @@ Ext.AppUx = function (app, menu) {
                         { name: "i_yyyy_overlap" },
                         { name: "i_yyyy_overlap2" },
                         { name: "c_overlap2" },
+                        { name: "use_contract_overlap2" },
+                        { name: "first_contract_overlap" },
+                        { name: "first_contract_overlap_year" },
                         { name: "sp_tor_contract_id" },
                         { name: "f_net_unit_price" },
                         { name: "f_net_tranf_price" },
@@ -12432,7 +12482,7 @@ Ext.AppUx = function (app, menu) {
                                                         ? '<div style="color:#080;font-weight:bold;white-space:nowrap;">✔ ' + Ext.util.Format.htmlEncode(code) + '</div>'
                                                         : "";
                                                 var secondCode = record.get("c_overlap2");
-                                                if (secondCode) used += '<div style="color:#080;font-weight:bold;white-space:nowrap;">ใบที่ 2: ' + Ext.util.Format.htmlEncode(secondCode) + '</div>';
+                                                if (secondCode) used += '<div style="color:#080;font-weight:bold;white-space:nowrap;">' + (Ext.checkingUsesSecondOverlap(record) ? 'ใช้ใบที่ 2: ' : 'ใบที่ 2 ของสัญญา: ') + Ext.util.Format.htmlEncode(secondCode) + '</div>';
                                                 return used + '<button type="button" class="check-overlap-user" style="cursor:pointer;color:#0b5394;border:1px solid #6fa8dc;border-radius:3px;background:#fff;padding:2px 8px;">ตรวจใบกัน</button>';
                                         },
                                 },
@@ -15656,6 +15706,11 @@ Ext.AppUx = function (app, menu) {
                                                                                                 },
                                                                                         }),
                                                                                         {
+                                                                                                xtype: "hidden",
+                                                                                                name: "use_contract_overlap2",
+                                                                                                id: "use_contract_overlap2ValueID",
+                                                                                                value: 0
+                                                                                        }, {
                                                                                                 xtype: "checkbox",
                                                                                                 id: "use_contract_overlap2ID",
                                                                                                 fieldLabel: "ตัวเลือกใบกัน",
@@ -15666,79 +15721,15 @@ Ext.AppUx = function (app, menu) {
                                                                                                 listeners: {
                                                                                                         afterrender: function () {
                                                                                                                 Ext.useContractOverlap2 = false;
+                                                                                                                        Ext.overlap2SelectionReady = true;
                                                                                                         },
                                                                                                         check: function (checkbox, checked) {
-                                                                                                                if (!checked) {
-                                                                                                                        Ext.useContractOverlap2 = false;
-                                                                                                                        if (checkbox.originalOverlapValues) {
-                                                                                                                                var original = checkbox.originalOverlapValues;
-                                                                                                                                Ext.getCmp("i_yyyy_overlapID").setValue(original.year);
-                                                                                                                                Ext.getCmp("c_bookingID").setValue(original.bookingId);
-                                                                                                                                Ext.getCmp("c_bookingID").lastSelectionText = original.bookingText;
-                                                                                                                                Ext.selectRow.set("i_yyyy_overlap", original.rowYear);
-                                                                                                                                Ext.selectRow.set("c_overlap", original.rowOverlap);
-                                                                                                                                Ext.selectRow.set("c_booking", original.rowBooking);
-                                                                                                                        }
-                                                                                                                        return;
-                                                                                                                }
-
-                                                                                                                if (!checkbox.originalOverlapValues) {
-                                                                                                                        checkbox.originalOverlapValues = {
-                                                                                                                                year: Ext.getCmp("i_yyyy_overlapID").getValue(),
-                                                                                                                                bookingId: Ext.getCmp("c_bookingID").getValue(),
-                                                                                                                                bookingText: Ext.getCmp("c_bookingID").lastSelectionText,
-                                                                                                                                rowYear: Ext.selectRow.get("i_yyyy_overlap"),
-                                                                                                                                rowOverlap: Ext.selectRow.get("c_overlap"),
-                                                                                                                                rowBooking: Ext.selectRow.get("c_booking")
-                                                                                                                        };
-                                                                                                                }
-
-                                                                                                                var overlapYear = parseInt(Ext.selectRow.get("i_yyyy_overlap2"), 10);
-                                                                                                                var overlapCode = String(Ext.selectRow.get("c_overlap2") || "").replace(/^\s+|\s+$/g, "");
-                                                                                                                if (!overlapCode) {
-                                                                                                                        checkbox.setValue(false);
-                                                                                                                        Ext.Msg.alert("แจ้งเตือน", "สัญญาไม่มีข้อมูลใบกันใบที่ 2");
-                                                                                                                        return;
-                                                                                                                }
-
-                                                                                                                Ext.useContractOverlap2 = true;
-                                                                                                                Ext.getCmp("i_yyyy_overlapID").setValue(overlapYear);
+                                                                                                                Ext.getCmp('use_contract_overlap2ValueID').setValue(checked ? 1 : 0);
+                                                                                                                Ext.selectRow.set('use_contract_overlap2', checked ? 1 : 0);
+                                                                                                                Ext.useContractOverlap2 = checked;
                                                                                                                 Ext.getCmp("c_booking_radiogroup").show();
                                                                                                                 Ext.getCmp("c_bookingID").setReadOnly(false);
-                                                                                                                Ext.getCmp("winPeriodHdrID").getEl().mask("Please wait...", "x-mask-loading");
-                                                                                                                Ext.booking_store.load({
-                                                                                                                        params: {
-                                                                                                                                type: "contract_overlap2",
-                                                                                                                                po_id: Ext.selectRow.get("sp_tor_contract_id")
-                                                                                                                        },
-                                                                                                                        callback: function (records, options, success) {
-                                                                                                                                Ext.getCmp("winPeriodHdrID").getEl().unmask();
-                                                                                                                                if (!success) {
-                                                                                                                                        checkbox.setValue(false);
-                                                                                                                                        Ext.Msg.alert("แจ้งเตือน", "ไม่สามารถโหลดข้อมูลใบกันใบที่ 2 ได้");
-                                                                                                                                        return;
-                                                                                                                                }
-
-                                                                                                                                var index = Ext.booking_store.findExact("c_booking", overlapCode);
-                                                                                                                                if (index < 0) {
-                                                                                                                                        checkbox.setValue(false);
-                                                                                                                                        Ext.Msg.alert("แจ้งเตือน", "ไม่พบเลขที่ใบกัน " + overlapCode + " ในปีงบประมาณ " + overlapYear);
-                                                                                                                                        return;
-                                                                                                                                }
-
-                                                                                                                                var bookingRecord = Ext.booking_store.getAt(index);
-                                                                                                                                var bookingCombo = Ext.getCmp("c_bookingID");
-                                                                                                                                bookingCombo.setValue(bookingRecord.get("id"));
-                                                                                                                                bookingCombo.lastSelectionText = overlapCode;
-                                                                                                                                overlapYear = Number(bookingRecord.get("i_year"));
-                                                                                                                                Ext.selectRow.set("i_yyyy_overlap2", overlapYear);
-                                                                                                                                Ext.selectRow.set("c_overlap2", overlapCode);
-                                                                                                                                Ext.getCmp("i_yyyy_overlapID").setValue(overlapYear);
-                                                                                                                                Ext.selectRow.set("i_yyyy_overlap", overlapYear);
-                                                                                                                                Ext.selectRow.set("c_overlap", overlapCode);
-                                                                                                                                Ext.selectRow.set("c_booking", overlapCode);
-                                                                                                                        }
-                                                                                                                });
+                                                                                                                Ext.loadCheckingContractOverlap(checkbox, checked ? 2 : 1);
                                                                                                         }
                                                                                                 }
                                                                                         },
@@ -18122,6 +18113,7 @@ Ext.AppUx = function (app, menu) {
                                                                         if (Ext.selectRow.data.c_checking_code != null && Ext.getCmp("submodeID").getValue() !== "modeEditAp") {
                                                                                 msg += "ออกเลขตรวจรับแล้ว ไม่สามารถทำรายการซ้ำได้";
                                                                         }
+                                                                        if (Ext.overlap2SelectionReady === false) msg += 'ยังโหลดข้อมูลใบกันที่เลือกไม่สำเร็จ กรุณาเปิดรายการใหม่';
                                                                         var yearRecord = Ext.bg_budget_year.getAt(0);
                                                                         var yearField = Ext.getCmp("i_yyyy_overlapID");
                                                                         var bookingField = Ext.getCmp("c_bookingID");
@@ -18913,6 +18905,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 rec.set("i_warraty_end", rec.get("d_warranty_date"));
                                                                                                 rec.set("i_notif_day", rec.get("i_before"));
                                                                                                 Ext.getCmp("tabpanelMain3ID").getForm().loadRecord(rec);
+                                                                                                Ext.restoreCheckingOverlapSelection(rec);
                                                                                                 if (Ext.getCmp("d_checking_dateID").getValue() != "") {
                                                                                                         if (Ext.getCmp("i_is_warrantyID").getValue().inputValue == 1) {
                                                                                                                 getWarraty();
