@@ -1047,7 +1047,38 @@ Ext.AppUx = function (app, menu) {
   //    console.log(' >>> ' + Ext.getDate.getNowCarlen());
   //    console.log(' >>> ' + Ext.getDate.defaultDate());
   //interlizing
-  Ext.loadStore = function (status, show) {
+  var prFormLoading = false;
+  Ext.loadStore = function (status, show, storesReady) {
+    if (!storesReady && (status === "add" || status === "edit")) {
+      if (prFormLoading) return;
+      if (status === "edit" && Ext.isEmpty(Ext.selectRow)) {
+        Ext.Msg.alert("?????????", "????? click ??????????????????????? data grid");
+        return;
+      }
+      var selectedRow = Ext.selectRow;
+      var stores = [Ext.dc_cost, Ext.torType, Ext.torItems, Ext.dc_expense_budget_type, Ext.po_expense, Ext.po_expense_expire];
+      var remaining = stores.length;
+      var failed = false;
+      prFormLoading = true;
+      Ext.Msg.wait("??????????????????????????? PR ??????????????", "???????????????");
+      Ext.each(stores, function (store) {
+        store.load({
+          callback: function (records, options, success) {
+            if (!success) failed = true;
+            remaining--;
+            if (remaining !== 0) return;
+            prFormLoading = false;
+            Ext.Msg.hide();
+            if (failed) {
+              Ext.Msg.alert("?????????", "?????????????????????????????? ????????????????????");
+            } else if (status !== "edit" || Ext.selectRow === selectedRow) {
+              Ext.loadStore(status, show, true);
+            }
+          },
+        });
+      });
+      return;
+    }
     var statusx = status;
     // console.log(statusx);
     if (statusx == "add") {
