@@ -14,6 +14,7 @@ if (empty($_SESSION['user_id'])) {
     <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261204-4">
     <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261204-1">
     <link rel="stylesheet" href="../css/ProcurementFinancialReports.css?v=20261204-1">
+    <link rel="stylesheet" href="../css/ProcurementYearlyDrilldown.css?v=20261208-1">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -197,5 +198,5 @@ if (empty($_SESSION['user_id'])) {
 <script src="../js/ProcurementFinancialReports.js?v=20261204-1"></script>
 <script src="../js/ProcurementPrFlow.js?v=20261204-status-merged"></script>
 <script src="../js/ProcurementProgressDashboard.js?v=20261204-financial"></script>
-<script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
+<script src="../js/ProcurementYearlySummary.js?v=20261208-1"></script>
 </body></html>

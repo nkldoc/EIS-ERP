@@ -7,6 +7,7 @@ if (!$conn) throw new RuntimeException('Database unavailable');
 require __DIR__.'/../public/supplies/bi/api/ProcurementReportScope.php';
 require __DIR__.'/../public/supplies/bi/api/ProcurementYearlyStatusFilter.php';
 require __DIR__.'/../public/supplies/bi/api/ProcurementDocuments.php';
+require __DIR__.'/../public/supplies/bi/api/ProcurementYearlyItems.php';
 function reportQuery($sql,$params=array()) {
     global $conn;
     $stmt=sqlsrv_query($conn,$sql,$params,array('QueryTimeout'=>60));
@@ -53,6 +54,28 @@ reportCheck(abs(array_sum(array_column($overview,'pr_amount'))-$fundTotal)<0.02,
 $detail=reportQuery(reportAssignment('List_DetailBgV6.php','sqlMain',array('where'=>' AND '.procurementReportScope('b').' AND b.i_yyyy=2027','typeCondition'=>'')));
 $detailIds=array_column($detail,'pr_id'); sort($detailIds); sort($ids);
 reportCheck($detailIds===$ids,'Drilldown and overview must contain identical IDs');
+$itemRows=array_map(function($row){$row['tor_id']=$row['pr_id'];return $row;},$detail);
+$itemRows=procurementYearlyItemsEnrich($itemRows,function($sql,$params){return reportQuery($sql,$params);});
+reportCheck(count($itemRows)===count($detail),'Item enrichment must not duplicate PRs');
+$worklines=array();$methods=array();$itemCount=0;
+foreach($itemRows as $row){
+    reportCheck(isset($row['method_id'],$row['workline_id']),'Yearly grouping metadata required');
+    $line=(string)$row['workline_id'];$method=$line.':'.$row['method_id'];
+    $worklines[$line]=($worklines[$line]??0)+1;$methods[$method]=($methods[$method]??0)+1;
+    $itemCount+=count($row['item_names']);
+}
+reportCheck(array_sum($worklines)===count($overview)&&array_sum($methods)===count($overview),'Yearly workline/method totals must equal clicked PR total');
+reportCheck($itemCount>0,'Live yearly PR line items must be loaded');
+foreach(array('all','assigned') as $assignment){
+    $expected=0;
+    foreach(($assignment==='all'?$monthly:$statuses) as $entry){
+        if($entry['year_th']==2570&&$entry['month_no']==1&&($assignment==='all'||$entry['assignment_status']==='assigned'))$expected+=(int)$entry['total_pr'];
+    }
+    $condition=' AND '.procurementReportScope('b')." AND b.i_yyyy=2027 AND TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2))=10";
+    if($assignment==='assigned')$condition.=' AND ('.procurementYearlyStatusExpression('b').")='assigned'";
+    $subset=reportQuery(reportAssignment('List_DetailBgV6.php','sqlMain',array('where'=>$condition,'typeCondition'=>'')));
+    reportCheck(count($subset)===$expected,'Yearly October/status drilldown must match the clicked count');
+}
 reportCheck(abs(array_sum(array_column($detail,'f_amt'))-$fundTotal)<0.02,'Drilldown amounts must match summary');
 $years=reportQuery('SELECT '.procurementReportYear('s').' AS year_th,COUNT(*) AS total FROM dbo.sp_tor s WHERE '.$scope.' GROUP BY '.procurementReportYear('s'));
 foreach($years as $year) {

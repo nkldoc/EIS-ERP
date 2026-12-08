@@ -9,6 +9,19 @@ $year_th = $year_en + 543;
 $summaryStatusLabels = array('unassigned'=>'ยังไม่จ่ายงาน (ปกติ)', 'assigned'=>'จ่ายงานแล้ว (ปกติ)', 'continuing'=>'โครงการต่อเนื่อง', 'other'=>'อื่น ๆ');
 $summaryStatus = $summaryStatusLabels[$_REQUEST['assignment_status'] ?? ''] ?? 'ทุกสถานะที่เลือก';
 $summaryPeriod = ($_REQUEST['all_summary_years'] ?? '') === '1' ? 'ทุกปีงบประมาณตั้งแต่ 2566' : 'ปีงบประมาณ ' . $year_th;
+$isYearlyDrilldown = (string)($_REQUEST['Performance_Summary'] ?? '') === '1';
+$monthNames=array(1=>'มกราคม',2=>'กุมภาพันธ์',3=>'มีนาคม',4=>'เมษายน',5=>'พฤษภาคม',6=>'มิถุนายน',7=>'กรกฎาคม',8=>'สิงหาคม',9=>'กันยายน',10=>'ตุลาคม',11=>'พฤศจิกายน',12=>'ธันวาคม');
+$summaryMonthLabel='ทุกเดือน';
+if(isset($_REQUEST['fiscal_months'])){
+    $monthLabels=array();
+    foreach(explode(',',(string)$_REQUEST['fiscal_months']) as $month){
+        if(!ctype_digit($month)||(int)$month<1||(int)$month>12)continue;
+        $m=(int)$month;$m=$m<=3?$m+9:$m-3;$monthLabels[]=$monthNames[$m];
+    }
+    $summaryMonthLabel=$monthLabels?implode(', ',array_unique($monthLabels)):'ไม่เลือกเดือน';
+}elseif(($_REQUEST['all_months']??'')!=='1'&&isset($_REQUEST['month'])){
+    $summaryMonthLabel=$monthNames[(int)$_REQUEST['month']]??'ไม่ระบุเดือน';
+}
 
 // ดึงข้อมูล
 $data_json = List_QueryParam();
@@ -57,6 +70,7 @@ function thaiDate($dateStr)
 	<link rel="stylesheet" type="text/css" href="../bootstrap/bootstrap-select-1.13.14/dist/css/bootstrap-select.min.css">
 
 	<link rel="stylesheet" type="text/css" href="../css/report-style-table.css">
+    <link rel="stylesheet" href="../css/ProcurementYearlyDrilldown.css?v=20261208-1">
 
 
 	<script type="text/javascript" src="../js/storeRep/storeRep.js?_dc<?= __VPRODUCT_; ?>"></script>
@@ -69,24 +83,42 @@ function thaiDate($dateStr)
 		<div class="row mb-4">
 			<div class="col-12 mb-3">
 				<h4 class="font-weight-bold">รายละเอียดข้อมูล PR (<?= htmlspecialchars($summaryPeriod, ENT_QUOTES, 'UTF-8') ?>)</h4>
-				<p class="text-muted"><?= isset($_REQUEST['Performance_Summary']) ? htmlspecialchars($summaryStatus, ENT_QUOTES, 'UTF-8') : 'รายการใบขอซื้อ/ขอจ้างทั้งหมดในระบบ' ?></p>
+				<p class="text-muted"><?= isset($_REQUEST['Performance_Summary']) ? htmlspecialchars($summaryStatus . ' · ' . $summaryMonthLabel, ENT_QUOTES, 'UTF-8') : 'รายการใบขอซื้อ/ขอจ้างทั้งหมดในระบบ' ?></p>
 			</div>
 
 			<div class="col-md-3 col-sm-6 mb-3">
 				<div class="stat-card" style="border-left-color: #4e73df;">
 					<div class="stat-title">จำนวนรายการ (PR)</div>
-					<div class="stat-value"><?= number_format($total_count) ?> <small style="font-size:1rem;">รายการ</small></div>
+					<div class="stat-value"><span id="yearlyDetailTotalCount"><?= number_format($total_count) ?></span> <small style="font-size:1rem;">รายการ</small></div>
 				</div>
 			</div>
 			<div class="col-md-3 col-sm-6 mb-3">
 				<div class="stat-card" style="border-left-color: #1cc88a;">
 					<div class="stat-title">ยอดเงินรวม (บาท)</div>
-					<div class="stat-value text-success"><?= number_format($total_amount, 2) ?></div>
+					<div class="stat-value text-success" id="yearlyDetailTotalAmount"><?= number_format($total_amount, 2) ?></div>
 				</div>
 			</div>
 		</div>
 
-		<div class="card-custom">
+        <?php if ($isYearlyDrilldown): ?>
+        <section id="yearlyDrilldown" class="yearly-drilldown-panel" aria-labelledby="yearlyDrilldownTitle">
+            <div class="yearly-drilldown-heading"><div><span class="yearly-drilldown-breadcrumb">รายปี → สายงาน → วิธีการดำเนินงาน → PR</span><h2 id="yearlyDrilldownTitle">สรุป PR แยกสายงานและวิธีการดำเนินงาน</h2><p>คลิกจำนวนของสายงานหรือวิธีการดำเนินงานเพื่อดูรายการ PR · ใช้ช่วงปี เดือน และสถานะจากช่องที่เลือกในรายงาน</p></div><button type="button" id="showAllYearlyPrs" class="yearly-primary-button">ดู PR ทั้งหมด ↗</button></div>
+            <div class="yearly-basic-filters" role="search" aria-label="ค้นหารายละเอียด PR">
+                <label>เลข PR<input type="search" data-yearly-filter="pr" placeholder="เช่น PR25691000113"></label>
+                <label>ชื่อเรื่อง / โครงการ<input type="search" data-yearly-filter="title" placeholder="ค้นหาชื่อเรื่อง PR"></label>
+                <label>รายการพัสดุ / งาน<input type="search" data-yearly-filter="item" placeholder="ค้นหารายการย่อยใน PR"></label>
+                <label>ชื่อพนักงาน<input type="search" data-yearly-filter="employee" placeholder="ชื่อเจ้าหน้าที่ผู้รับผิดชอบ"></label>
+                <label class="yearly-global-filter">ค้นหาเพิ่มเติม<input type="search" data-yearly-filter="all" placeholder="สายงาน วิธีดำเนินงาน เลขสัญญา รับของ ตรวจรับ / AP"></label>
+                <button type="button" id="resetYearlyPrFilters">ล้างตัวกรอง</button>
+            </div>
+            <p id="yearlyDrilldownCount" class="yearly-drilldown-count" role="status"></p>
+            <div id="yearlyWorklineSummary" class="yearly-workline-grid"></div>
+        </section>
+        <?php endif; ?>
+		<div class="card-custom" id="yearlyPrDetailPanel" <?= $isYearlyDrilldown ? 'hidden' : '' ?>>
+            <?php if ($isYearlyDrilldown): ?>
+            <div class="yearly-pr-selection"><div><h2 id="yearlySelectedScope">รายการ PR</h2><p id="yearlyPrResultCount" role="status"></p></div><button type="button" id="backToYearlyWorklines">← กลับไปสรุปสายงาน</button></div>
+            <?php endif; ?>
 
 			<div class="toolbar">
 				<div class="d-flex align-items-center">
@@ -96,7 +128,7 @@ function thaiDate($dateStr)
 					</div>
 				</div>
 				<div>
-					<button class="btn btn-success btn-sm rounded-pill px-3" onclick="exportToExcel()">
+					<button id="exportYearlyPrDetails" class="btn btn-success btn-sm rounded-pill px-3" onclick="exportToExcel()">
 						<i class="mr-1">📊</i> Export Excel
 					</button>
 				</div>
@@ -108,13 +140,15 @@ function thaiDate($dateStr)
 						<tr>
 							<th class="text-center" width="50">#</th>
 							<th>เลขที่ PR</th>
-							<th>ชื่อรายการ</th>
+							<th>ชื่อเรื่อง / โครงการ</th>
+                            <th>รายการพัสดุ / งาน</th>
 							<th>ประเภทความก้าวหน้า</th>
 							<th>หน่วยงาน</th>
 							<th>สถานะ</th>
 							<th>แหล่งเงิน</th>
 							<th>ผู้รับผิดชอบ</th>
 							<th>สายงาน</th>
+                            <th>วิธีการดำเนินงาน</th>
 							<th class="text-right">เงินจอง PR (บาท)</th>
 							<th class="text-right">เงินจองสัญญา</th>
 						</tr>
@@ -141,6 +175,7 @@ function thaiDate($dateStr)
 											<?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?>
 										</div>
 									</td>
+                                    <td class="yearly-item-names"><?php if (!empty($row['item_names'])): ?><details><summary><?= count($row['item_names']) ?> รายการ</summary><ul><?php foreach ($row['item_names'] as $itemName): ?><li><?= htmlspecialchars($itemName, ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul></details><?php else: ?>—<?php endif; ?></td>
 									<td>
 										<small class="d-block text-muted"><?= $row['event_type'] ?? '-' ?></small>
 										<?= $row['sp_event_detail'] ?? '' ?>
@@ -158,19 +193,21 @@ function thaiDate($dateStr)
 									</td>
 									<td><?= $row['sp_emp'] ?? '-' ?></td>
 									<td><?= $row['dc_department'] ?? '-' ?></td>
+                                    <td><?= htmlspecialchars($row['method_name'] ?? 'ไม่ระบุวิธีดำเนินงาน', ENT_QUOTES, 'UTF-8') ?></td>
 									<td class="text-right font-weight-bold"><?= number_format((float)$row['f_amt'], 2) ?></td>
 									<td class="text-right text-muted">-</td>
 								</tr>
 							<?php endforeach; ?>
 						<?php else: ?>
 							<tr>
-								<td colspan="10" class="text-center py-5">ไม่พบข้อมูล</td>
+								<td colspan="17" class="text-center py-5">ไม่พบข้อมูล</td>
 							</tr>
 						<?php endif; ?>
 					</tbody>
 				</table>
 			</div>
 
+			<p id="yearlyPrNoResults" class="yearly-drilldown-empty" hidden>ไม่พบ PR ในสายงาน / วิธีดำเนินงานและตัวกรองที่เลือก</p>
 			<div class="p-3 text-right text-muted small border-top">
 				ข้อมูล ณ วันที่ <?= date("d/m/Y H:i") ?>
 			</div>
@@ -190,6 +227,7 @@ function thaiDate($dateStr)
 
 		// 2. Export Excel Function
 		function exportToExcel() {
+            if(<?= $isYearlyDrilldown ? 'true' : 'false' ?> && window.procurementYearlyDrilldown){window.procurementYearlyDrilldown.exportVisible();return;}
 			var wb = XLSX.utils.table_to_book(document.getElementById('prTable'), {
 				display: true,
 				sheet: "PR Data"
@@ -220,11 +258,13 @@ function thaiDate($dateStr)
 	</script>
     <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261204-1">
     <script src="../js/ProcurementDetailTools.js?v=20261204-1"></script>
+    <script src="../js/ProcurementYearlyDrilldown.js?v=20261208-1"></script>
     <script>
     (function(){
         var rows=<?= json_encode($data, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE) ?>;
         window.procurementDetailTools.appendDocuments('prTableBody',rows);
-        window.procurementDetailTools.attach('prTableBody',rows);
+        if(<?= $isYearlyDrilldown ? 'true' : 'false' ?>)window.procurementYearlyDrilldown.mount(rows);
+        else window.procurementDetailTools.attach('prTableBody',rows);
         var legacy=document.getElementById('searchInput');
         if(legacy&&legacy.closest('.search-box'))legacy.closest('.search-box').hidden=true;
     }());

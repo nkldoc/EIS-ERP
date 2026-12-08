@@ -71,9 +71,10 @@
     return result;
   }
   function detailLink(year, month, count) {
-    if(Array.isArray(month)||!month)return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">'+num(count)+'</a>';
+    if(!Number(count))return '<span class="yearly-zero">0</span>';
+    if(Array.isArray(month)||!month)return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">'+num(count)+'</a>';
     var docYear = month <= 3 ? year - 1 : year, docMonth = month === 13 ? 0 : (month <= 3 ? month + 9 : month - 3);
-    return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?year=' + docYear + '&yearEn=' + (year - 543) + '&monthbg=' + month + '&month=' + docMonth + '&dc_expense_budget_type_id=0&bg_expense_id=0&Performance_Summary=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(count) + '</a>';
+    return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&year=' + docYear + '&yearEn=' + (year - 543) + '&monthbg=' + month + '&month=' + docMonth + '&dc_expense_budget_type_id=0&bg_expense_id=0&Performance_Summary=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(count) + '</a>';
   }
   function periodQuery(year, month) {
     if(Array.isArray(month))return (year ? '&yearEn='+(year-543) : '&all_summary_years=1')+(month.length===12 ? '&all_months=1' : '&fiscal_months='+encodeURIComponent(month.join(',')));
@@ -93,8 +94,8 @@
     var groups = statusGroups();
     var periodLabel = 'แสดงข้อมูล: ' + selectedMonthsText() + ' · ' + (year ? 'ปีงบประมาณ ' + year : 'ทุกปีงบประมาณ (ตั้งแต่ 2566)');
     var accumulatedTotal = groups.reduce(function(sum, group){return sum + totals[group[0]];}, 0);
-    var accumulatedLink = '<a class="yearly-accumulated-total" target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">ยอดสะสมรวม '+num(accumulatedTotal)+' รายการ</a>';
-    el('yearlyStatusTotals').innerHTML='<p class="yearly-selected-period"><strong>'+esc(periodLabel)+'</strong></p><div class="metric-grid">'+groups.map(function(group){return '<article class="metric-card"><div><span>'+group[1]+'</span><strong><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+(appliedStatuses.split(',').indexOf(group[0])>=0?group[0]:'')+'">'+num(totals[group[0]])+'</a></strong><small>PR</small></div></article>';}).join('')+'</div>';
+    var accumulatedLink = '<a class="yearly-accumulated-total" target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">ยอดสะสมรวม '+num(accumulatedTotal)+' รายการ</a>';
+    el('yearlyStatusTotals').innerHTML='<p class="yearly-selected-period"><strong>'+esc(periodLabel)+'</strong></p><div class="metric-grid">'+groups.map(function(group){return '<article class="metric-card"><div><span>'+group[1]+'</span><strong><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+(appliedStatuses.split(',').indexOf(group[0])>=0?group[0]:'')+'">'+num(totals[group[0]])+'</a></strong><small>PR</small></div></article>';}).join('')+'</div>';
     el('yearlyStatusTotals').querySelector('.yearly-selected-period').insertAdjacentHTML('beforeend', ' · '+accumulatedLink);
   }
   function growth(current, previous) {
@@ -105,7 +106,7 @@
     renderStatusTotals();
     if (!year) {
       var total=Object.keys(byYear).reduce(function(sum,y){return sum+periodCount(byYear[y],month);},0);
-      el("yearlyComparison").innerHTML='<div class="metric-card"><div><span>'+el('compareFiscalYear').selectedOptions[0].textContent+' / '+selectedMonthsText()+'</span><strong><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(0,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">'+num(total)+'</a></strong><small>PR</small></div></div>';return;
+      el("yearlyComparison").innerHTML='<div class="metric-card"><div><span>'+el('compareFiscalYear').selectedOptions[0].textContent+' / '+selectedMonthsText()+'</span><strong><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1'+periodQuery(0,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">'+num(total)+'</a></strong><small>PR</small></div></div>';return;
     }
     if (!byYear[year]) { el("yearlyComparison").textContent = "ไม่พบข้อมูลรายปี"; return; }
     var current = periodCount(byYear[year],month), previous = byYear[year - 1] ? periodCount(byYear[year - 1],month) : null;
@@ -119,18 +120,19 @@
     years.sort(function(a,b){return a-b;});
     el("compareFiscalYear").innerHTML = '<option value="0">\u0e17\u0e38\u0e01\u0e1b\u0e35</option>' + years.map(function (year) { return '<option value="' + year + '">' + year + '</option>'; }).join("");
     el("compareFiscalYear").value = selected === "0" || years.indexOf(Number(selected))>=0 ? selected : String(currentYear);
-    var html = '<table><thead><tr><th>ปีงบประมาณ</th>' + months.concat(["ไม่ระบุเดือน"]).map(function (month) { return '<th>' + month + '</th>'; }).join("") + statusGroups().map(function(group){return '<th>'+group[1]+'</th>';}).join('') + '<th>รวม</th></tr></thead><tbody>';
+    var html = '<table><thead><tr><th>ปีงบประมาณ</th>' + months.concat(["ไม่ระบุเดือน"]).map(function (month) { return '<th class="yearly-month-head" scope="col">' + month + '</th>'; }).join("") + statusGroups().map(function(group){return '<th class="yearly-status-head status-'+group[0]+'" scope="col">'+group[1]+'</th>';}).join('') + '<th>รวม</th></tr></thead><tbody>';
     years.forEach(function (year) {
       if(!byYear[year])byYear[year]=new Array(13).fill(0);
-      html += '<tr><th>' + year + '</th>' + byYear[year].map(function (value, index) {
+      html += '<tr class="'+(year===currentYear?'yearly-current-year':'')+'"><th class="yearly-year-cell" scope="row">' + year + '</th>' + byYear[year].map(function (value, index) {
         var previous = byYear[year - 1];
-        return '<td>' + detailLink(year, index + 1, value) + (previous ? '<small>' + growth(value, previous[index]) + '</small>' : '') + '</td>';
+        return '<td class="yearly-month-cell">' + detailLink(year, index + 1, value) + (previous ? '<small>' + growth(value, previous[index]) + '</small>' : '') + '</td>';
       }).join("") + statusGroups().map(function(group){
         var count=statusRows.reduce(function(sum,row){return sum+(Number(row.year_th)===year && row.assignment_status===group[0] && appliedStatuses.split(',').indexOf(group[0])>=0 ? Number(row.total_pr):0);},0);
-        return '<td><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1'+periodQuery(year,0)+'&assignment_status='+(appliedStatuses.split(',').indexOf(group[0])>=0?group[0]:'')+'">'+num(count)+'</a></td>';
-      }).join('') + '<td class="dimension-total">' + '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?Performance_Summary=1&yearEn=' + (year-543) + '&all_months=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(byYear[year].reduce(function (sum, value) { return sum + value; }, 0)) + '</a>' + '</td></tr>';
+        return '<td class="yearly-status-cell status-'+group[0]+'"><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1'+periodQuery(year,0)+'&assignment_status='+(appliedStatuses.split(',').indexOf(group[0])>=0?group[0]:'')+'">'+num(count)+'</a></td>';
+      }).join('') + '<td class="dimension-total yearly-total-cell">' + '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1&yearEn=' + (year-543) + '&all_months=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(byYear[year].reduce(function (sum, value) { return sum + value; }, 0)) + '</a>' + '</td></tr>';
     });
     el("yearlySummaryTable").innerHTML = years.length ? html + '</tbody></table>' : '<p class="empty-state">ไม่พบข้อมูลรายปี</p>';
+    el("yearlySummaryTable").querySelectorAll('a').forEach(function(link){if(link.textContent.trim()==='0'){link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.classList.add('yearly-zero');}});
     renderComparison();
     renderChart();
   }

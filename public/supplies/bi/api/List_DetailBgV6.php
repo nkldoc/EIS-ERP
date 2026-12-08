@@ -90,6 +90,12 @@ function List_QueryParam()
 						,(select c_name from " . DB_NMU_ERP . "sp_emp where sp_emp_id = b.sp_emp_id ) as sp_emp 
     					,(select c_name from " . DB_NMU_ERP . "sp_status_hdr where sp_status_hdr_id = b.tor_status_id ) as sp_status_hdr
     					,(select c_name from " . DB_NMU_ERP . "sp_department where dc_department_id = b.dc_department_id ) as dc_department
+                        ,ISNULL(b.dc_department_id,0) AS workline_id
+                        ,ISNULL(b.tor_type_id,0) AS method_id
+                        ,ISNULL((SELECT TOP 1 ts.c_name FROM NMU_ERP.dbo.sp_type_status ts WHERE ts.sp_type_status_id=b.tor_type_id),N'ไม่ระบุวิธีดำเนินงาน') AS method_name
+                        ,(SELECT TOP 1 head.c_name FROM NMU_ERP.dbo.sp_emp head
+                          WHERE head.dc_department_id=b.dc_department_id AND head.i_enable=1 AND head.i_level IN(1,2)
+                          ORDER BY CASE WHEN head.i_level=2 THEN 0 ELSE 1 END,head.sp_emp_id DESC) AS workline_head
 
 						,b.c_name
 						,b.c_code
@@ -137,6 +143,10 @@ function List_QueryParam()
 				"sp_emp"                         => $row["sp_emp"],
 				"sp_status_hdr"                       => procurementReportStatus($row["sp_status_hdr"]),
 				"dc_department"                       => $row["dc_department"],
+                "workline_id"                         => intval($row['workline_id']),
+                "method_id"                           => intval($row['method_id']),
+                "method_name"                         => $row['method_name'],
+                "workline_head"                       => $row['workline_head'],
 				"dc_cost"                           => $row["dc_cost"],
 				"dc_cost_id2"                       => $row["dc_cost_id2"],
 				"bg_expense"                        => $row["bg_expense"],
@@ -172,6 +182,13 @@ function List_QueryParam()
 
     if (($_REQUEST['Performance_Summary'] ?? '') == 1) {
         require_once __DIR__ . '/ProcurementDocuments.php';
+        require_once __DIR__ . '/ProcurementYearlyItems.php';
+        ${$root} = procurementYearlyItemsEnrich(${$root}, function ($sql, $params) use ($db) {
+            $stmt = $db->QueryParam($sql, $params);
+            $result = array();
+            while ($row = $db->Fetch($stmt)) $result[] = $row;
+            return $result;
+        });
         ${$root} = procurementDocumentsEnrich(${$root}, function ($sql, $params) use ($db) {
             $stmt = $db->QueryParam($sql, $params);
             $result = array();
@@ -179,5 +196,6 @@ function List_QueryParam()
             return $result;
         });
     }
+    $totalCount=count(${$root});
 	return json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
 }
