@@ -8,13 +8,20 @@ function checkingUsesSecondOverlap(array $check, array $contract) {
     $second = trim((string)($contract['c_overlap2'] ?? ''));
     return $second !== '' && $code === $second && $code !== trim((string)($contract['c_overlap'] ?? ''));
 }
+function checkingNormalizeOverlap2($raw) {
+    if (!is_scalar($raw) && $raw !== null) throw new InvalidArgumentException('ตัวเลือกใบกันไม่ถูกต้อง');
+    if (is_bool($raw)) return $raw ? '1' : '0';
+    if ($raw === null) return '0';
+    $value = strtolower(trim((string)$raw));
+    if ($value === '' || in_array($value,array('0','false','off','no'),true)) return '0';
+    if (in_array($value,array('1','true','on','yes'),true)) return '1';
+    throw new InvalidArgumentException('ตัวเลือกใบกันไม่ถูกต้อง');
+}
 // Return an extra update for the existing GENCHECKINGCODE transaction.
 // Clients without this field preserve the stored selection.
 function checkingOverlap2SaveSql($db, array $request, $id) {
     if (!array_key_exists('use_contract_overlap2',$request)) return array('',array());
-    if (!is_scalar($request['use_contract_overlap2'])) throw new InvalidArgumentException('ตัวเลือกใบกันไม่ถูกต้อง');
-    $value = (string)$request['use_contract_overlap2'];
-    if (!in_array($value,array('0','1'),true)) throw new InvalidArgumentException('ตัวเลือกใบกันไม่ถูกต้อง');
+    $value = checkingNormalizeOverlap2($request['use_contract_overlap2']);
     if (!checkingHasOverlap2Column($db)) throw new DomainException('กรุณารัน migration 20261208_sp_check_period_hdr_use_contract_overlap2.sql ก่อนบันทึก');
     $row = $db->GetDataBySQL('SELECT h.use_contract_overlap2,h.c_overlap,h.i_yyyy_overlap,h.bg_reserve_overlap_id,
         c.c_overlap AS first_code,c.i_yyyy_overlap AS first_year,c.c_overlap2,c.i_yyyy_overlap2

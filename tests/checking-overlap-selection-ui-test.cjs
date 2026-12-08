@@ -32,4 +32,5 @@ respond(old,[{id:99,c_booking:'SECOND',i_year:2025}]);assert.equal(fields.c_book
 respond(current,[{id:98,c_booking:'FIRST',i_year:2024}]);
 fields.use_contract_overlap2ID.setValue(true);respond(pending,[],false);assert(!Ext.overlap2SelectionReady);assert(alerts.length);
 assert(source.includes('name: "use_contract_overlap2"'));assert(source.includes('Ext.restoreCheckingOverlapSelection(rec);'));
+assert(source.indexOf('Ext.syncCheckingOverlapSelection();')<source.indexOf('form.submit({',source.indexOf('if (Ext.selectRow.data.check_pdf != 1) form.url = urlUpload;')));
 console.log('PASS: persisted checkbox restoration, explicit false, second/first document ID and year, stale responses, load failure guard');

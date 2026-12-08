@@ -81,6 +81,16 @@ Ext.restoreCheckingOverlapSelection = function (record) {
         Ext.useContractOverlap2 = selected;
         checkbox.setValue(selected);
 };
+Ext.syncCheckingOverlapSelection = function () {
+        var checkbox = Ext.getCmp('use_contract_overlap2ID');
+        var flag = Ext.getCmp('use_contract_overlap2ValueID');
+        if (!checkbox || !flag) return;
+        var value = checkbox.getValue();
+        var checked = value === true || value === 1 || value === '1' || value === 'true';
+        flag.setValue(checked ? 1 : 0);
+        if (Ext.selectRow) Ext.selectRow.set('use_contract_overlap2', checked ? 1 : 0);
+        Ext.useContractOverlap2 = checked;
+};
 Ext.loadCheckingContractOverlap = function (checkbox, slot) {
         var record = Ext.selectRow;
         var code = String(record.get(slot === 2 ? 'c_overlap2' : 'first_contract_overlap') || '').trim();
@@ -18160,7 +18170,7 @@ Ext.AppUx = function (app, menu) {
                                                                 } else {
                                                                         var form = Ext.getCmp("tabpanelMain3ID").getForm();
                                                                         if (Ext.selectRow.data.check_pdf != 1) form.url = urlUpload;
-
+                                                                        Ext.syncCheckingOverlapSelection();
 
                                                                         form.submit({
                                                                                 waitMsg: "Saving Data...",
@@ -18281,6 +18291,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                                                 }
                                                                                                                                                                 return true;
                                                                                                                                                         };
+                                                                                                                                                        Ext.syncCheckingOverlapSelection();
                                                                                                                                                         form.submit({
                                                                                                                                                                 waitMsg: "Saving Data...",
                                                                                                                                                                 clientValidation: false,
