@@ -87,11 +87,8 @@ if (empty($_SESSION['user_id'])) {
         <div class="status-guide-grid">
             <article><b>รอดำเนินการ</b><span>เริ่มจากเมนูจัดทำ PR แต่ยังไม่เข้าสู่ขั้นตอนดำเนินการจัดซื้อ และยังไม่มีสัญญาหรืองวดงาน</span></article>
             <article><b>อยู่ระหว่างดำเนินการ</b><span>ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ</span></article>
-            <article><b>บริหารสัญญา</b><span>มีสัญญาหรือใบสั่งซื้อแล้ว รวมทั้งที่ยังไม่จัดทำงวดและจัดทำงวดแล้ว ก่อนเข้าสู่ขั้นรับของหรือตรวจรับ</span></article>
-            <article><b>รับของ</b><span>เริ่มจากเมนูรับของ เมื่อมีวันที่รับของหรือเลขที่รับของของงวด</span></article>
-            <article><b>ตรวจรับ</b><span>เริ่มจากเมนูตรวจรับ เมื่อมีเลขที่ตรวจรับ (check_id) และวันที่หรือเลขที่ตรวจรับ</span></article>
-            <article><b>ขอเบิกจ่าย</b><span>เอกสารเบิกจ่ายที่ใช้งานมีสถานะตั้งแต่ 2 ขึ้นไป (ส่งตรวจรับ) และยังไม่ครบเงื่อนไขเบิกจ่ายสมบูรณ์</span></article>
-            <article><b>เบิกจ่ายสมบูรณ์</b><span>เมื่อทุกงวดมีรายการเบิกจ่ายและสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป</span></article>
+            <article><b>บริหารสัญญา</b><span>ตั้งแต่เมนูลงนามในสัญญา ทั้งที่ยังไม่ออกเลขสัญญาและออกเลขสัญญาแล้ว</span></article>
+            <article><b>เบิกจ่ายสมบูรณ์</b><span>เมื่องวดสุดท้ายของทุกสัญญามีสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป</span></article>
         </div>
         <p class="status-guide-note">หมายเหตุ: หากมีการบันทึกเหตุการณ์ติดตามงาน ระบบจะแสดงชื่อเหตุการณ์ล่าสุดเป็นสถานะของ PR นั้น</p>
     </section>
@@ -199,6 +196,6 @@ if (empty($_SESSION['user_id'])) {
 <script src="../js/ProcurementDetailTools.js?v=20261208-1"></script>
 <script src="../js/ProcurementFinancialReports.js?v=20261208-workline"></script>
 <script src="../js/ProcurementPrFlow.js?v=20261208-workline"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261208-workline"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261208-overview-status"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261208-workline"></script>
 </body></html>

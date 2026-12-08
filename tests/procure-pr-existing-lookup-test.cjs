@@ -1,0 +1,14 @@
+﻿const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('public/procure/sp/tor/regTorNew.js','utf8');
+const start=source.indexOf('      // Existing PRs may reference');
+const end=source.indexOf('      var winApp = AppPoStore(statusx);',start);
+assert(start>=0 && end>start);
+const entries=[{id:'97',c_name:'existing'}];
+const values={dc_cost_id:97,dc_cost_idTxt:'existing',dc_cost2_id:135,dc_cost2_idTxt:'owner',sp_type_id:0};
+const store={findExact:(_field,id)=>entries.findIndex(x=>x.id===id),recordType:function(data){Object.assign(this,data);},add:r=>entries.push(r)};
+const Ext={dc_cost:store,selectRow:{get:k=>values[k],set:(k,v)=>values[k]=v},each:(items,fn)=>items.forEach(fn)};
+vm.runInNewContext(source.slice(start,end),{Ext});
+assert.deepStrictEqual(entries.map(x=>x.id),['97','135']);
+assert.strictEqual(entries[1].c_name,'owner');
+assert.strictEqual(values.sp_type_id,null);
+console.log('PASS: existing PR cost name is available when absent from lookup, and zero PA is empty');

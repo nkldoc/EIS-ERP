@@ -69,6 +69,9 @@ $sql = "SELECT
             ISNULL((SELECT TOP 1 st.c_name FROM dbo.sp_type_status st WHERE st.sp_type_status_id = s.tor_type_id), N'ไม่ระบุ') AS method_name,
             ISNULL((SELECT TOP 1 bt.c_name FROM NMU_DATACENTER.dbo.dc_expense_budget_type bt WHERE bt.dc_expense_budget_type_id = s.dc_expense_budget_type_id), N'ไม่ระบุแหล่งเงิน') AS fund_source,
             ISNULL((SELECT TOP 1 cost.c_name FROM NMU_DATACENTER.dbo.dc_cost cost WHERE cost.dc_cost_id = COALESCE(NULLIF(s.dc_cost2_id, 0), s.dc_cost_id)), N'ไม่ระบุหน่วยงาน') AS department_name,
+            ISNULL(s.tor_status_id, 0) AS tor_status_id,
+            ISNULL(flow.final_paid_contracts, 0) AS final_paid_contracts,
+            (SELECT COUNT(*) FROM dbo.sp_tor_contract ac WHERE ac.sp_tor_id = s.tor_id AND ac.i_enabled = 1 AND ISNULL(ac.i_notor, 0) = 0) AS active_contracts,
             ISNULL(flow.period_total, 0) AS period_total,
             ISNULL(flow.period_contract_total, 0) AS period_contract_total,
             ISNULL(flow.period_amount, 0) AS period_amount,
@@ -117,16 +120,19 @@ $sql = "SELECT
                    SUM(CASE WHEN x.has_inspection = 1 THEN x.period_amount ELSE 0 END) AS inspection_amount,
                    SUM(x.has_billing) AS billing_total,
                    SUM(x.has_paid) AS paid_total,
+                   COUNT(DISTINCT CASE WHEN x.is_final = 1 AND x.has_paid = 1 THEN x.sp_tor_contract_id END) AS final_paid_contracts,
                    SUM(CASE WHEN x.has_paid = 1 THEN x.period_amount ELSE 0 END) AS paid_amount,
                    CONVERT(VARCHAR, MAX(x.paid_date), 120) AS paid_date
             FROM (
                 SELECT y.sp_tor_contract_id, y.installment_key,
                     SUM(y.period_amount) AS period_amount,
+                    MAX(y.is_final) AS is_final,
                     MIN(y.has_arrival) AS has_arrival, MIN(y.has_inspection) AS has_inspection,
                     MIN(y.has_billing) AS has_billing, MIN(y.has_paid) AS has_paid,
                     MAX(y.paid_date) AS paid_date
                 FROM (
                 SELECT p.sp_tor_hdr_period_id, fc.sp_tor_contract_id, {$periodKey} AS installment_key,
+                       CASE WHEN ISNULL(p.i_is_last, 0) = 1 THEN 1 ELSE 0 END AS is_final,
                        ISNULL((SELECT SUM(ISNULL(pd.f_net_total_price, 0))
                                FROM dbo.sp_tor_dtl_period pd
                                WHERE pd.sp_tor_hdr_period_id = p.sp_tor_hdr_period_id), 0) AS period_amount,
@@ -156,7 +162,7 @@ if ($stmt) {
         foreach (array('period_amount', 'arrival_amount', 'inspection_amount', 'paid_amount') as $amountField) {
             $row[$amountField] = floatval($row[$amountField]);
         }
-        foreach (array('importance_level', 'period_total', 'period_contract_total', 'arrival_total', 'inspection_total', 'billing_total', 'paid_total', 'is_completed') as $numericField) {
+        foreach (array('importance_level', 'period_total', 'period_contract_total', 'arrival_total', 'inspection_total', 'billing_total', 'paid_total', 'is_completed', 'tor_status_id', 'final_paid_contracts', 'active_contracts') as $numericField) {
             $row[$numericField] = intval($row[$numericField]);
         }
         $rows[] = $row;

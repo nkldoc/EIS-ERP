@@ -21,14 +21,14 @@
       "รอดำเนินการ":"เริ่มจากเมนูจัดทำ PR แต่ยังไม่เข้าสู่ขั้นตอนดำเนินการจัดซื้อ และยังไม่มีสัญญาหรืองวดงาน",
       "อยู่ระหว่างดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
       "กำลังดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
-      "บริหารสัญญา":"มีสัญญาหรือใบสั่งซื้อแล้ว รวมทั้งที่ยังไม่จัดทำงวดและจัดทำงวดแล้ว ก่อนเข้าสู่ขั้นรับของหรือตรวจรับ",
+      "บริหารสัญญา":"ตั้งแต่เมนูลงนามในสัญญา ทั้งที่ยังไม่ออกเลขสัญญาและออกเลขสัญญาแล้ว",
       "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)":"รายการประเภทขอออกเลขสัญญาก่อน ยังไม่มีเลข PR และยังไม่มีงวดงาน",
       "ยกเลิก":"สถานะล่าสุดของรายการระบุว่ายกเลิก",
       "ไม่ระบุสถานะ":"ไม่มีข้อมูลสถานะที่ใช้ระบุขั้นตอนของรายการได้",
       "รับของ":"เริ่มจากเมนูรับของ เมื่อมีวันที่รับของหรือเลขที่รับของของงวด",
       "ตรวจรับ":"เริ่มจากเมนูตรวจรับ เมื่อมีเลขที่ตรวจรับ (check_id) และวันที่หรือเลขที่ตรวจรับ",
       "ขอเบิกจ่าย":"เอกสารเบิกจ่ายที่ใช้งานมีสถานะตั้งแต่ 2 ขึ้นไป (ส่งตรวจรับ) และยังไม่ครบเงื่อนไขเบิกจ่ายสมบูรณ์",
-      "เบิกจ่ายสมบูรณ์":"ทุกงวดมีรายการเบิกจ่าย และสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป",
+      "เบิกจ่ายสมบูรณ์":"เมื่องวดสุดท้ายของทุกสัญญามีสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป",
       "เบิกจ่ายแล้ว":"ทุกงวดมีรายการเบิกจ่าย และสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป"
     };
     return descriptions[status]||"สถานะจากเหตุการณ์ติดตามงานล่าสุดของ PR";
@@ -46,15 +46,11 @@
     window.addEventListener("scroll",function(){tip.classList.remove("show");},true);window.addEventListener("resize",function(){tip.classList.remove("show");});
   }
   function stage(row) {
-    if (Number(row.is_completed)) return "เบิกจ่ายสมบูรณ์";
-    if (Number(row.billing_total)) return "ขอเบิกจ่าย";
-    if (Number(row.inspection_total)) return "ตรวจรับ";
-    if (Number(row.arrival_total)) return "รับของ";
-    if (Number(row.period_total)) return "บริหารสัญญา";
-    if (Number(row.i_type_bg) === 10 && !String(row.pr_code || '').trim()) return "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)";
-    var current=String(row.current_progress||'').trim();
-    if(/^(?:จัดทำสัญญา\s*\(\s*ยังไม่จัดทำงวด\s*\)|บริหารสัญญา\s*\/\s*งวด)$/.test(current))return 'บริหารสัญญา';
-    return current || "อยู่ระหว่างดำเนินการ";
+    var activeContracts = Number(row.active_contracts || 0);
+    if (activeContracts > 0 && Number(row.final_paid_contracts) >= activeContracts) return "เบิกจ่ายสมบูรณ์";
+    if (activeContracts > 0 || Number(row.sp_tor_contract_id) > 0 || Number(row.period_total) > 0 || Number(row.tor_status_id) === 20) return "บริหารสัญญา";
+    if ([1,11,12,14,15,16,17,18,19,22,23,28,29,30,31].indexOf(Number(row.tor_status_id)) !== -1) return "อยู่ระหว่างดำเนินการ";
+    return "รอดำเนินการ";
   }
   function applyFilters() {
     var fund = appliedReport.fund, keyword = el("keywordFilter").value.toLowerCase();
@@ -520,8 +516,8 @@
   function personalGroupHtml(groups,emptyText){var keys=Object.keys(groups).sort();if(!keys.length)return '<div class="empty-state">'+emptyText+'</div>';return keys.map(function(key){var rows=groups[key];return '<details class="personal-group"><summary><b>'+esc(key)+'</b><span>'+number(rows.length)+' รายการ</span></summary><div class="table-scroll"><table><thead><tr><th>เลข PR</th><th>รายการ</th><th>สถานะล่าสุด</th><th>KPI</th><th>ระดับปัญหา</th></tr></thead><tbody>'+rows.map(function(r){var result=kpiResult(r),lv=Number(r.importance_level||0),labels=['ผ่าน KPI','ไม่ผ่าน KPI','กำลังดำเนินการ','ยังไม่เริ่มคำนวณ'],currentStage=stage(r);return '<tr><td><b>'+esc(r.pr_code || r.contract_code || '\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</b></td><td>'+esc(r.c_name || stage(r))+'</td><td class="status-hover"'+statusTitle(currentStage)+'>'+esc(currentStage)+'</td><td class="kpi-result-'+result+'">'+labels[result]+'</td><td><span class="level level-'+lv+'">ระดับ '+lv+'</span></td></tr>';}).join('')+'</tbody></table></div></details>';}).join('');}
   function renderPersonal(){
     var owner=el("personalOwnerFilter").value,rows=owner?filteredRows.filter(function(r){return r.owner_name===owner;}):[];
-    var completed=rows.filter(function(r){return Number(r.is_completed);}).length,contract=rows.filter(function(r){return Number(r.period_total)>0||r.contract_code;}).length;
-    var waiting=rows.filter(function(r){return !Number(r.period_total)&&!Number(r.is_completed)&&/รอ/.test(stage(r));}).length,working=rows.filter(function(r){return !Number(r.period_total)&&!Number(r.is_completed)&&!/รอ/.test(stage(r));}).length,contractActive=Math.max(0,contract-completed);
+    var completed=rows.filter(function(r){return stage(r)==="เบิกจ่ายสมบูรณ์";}).length,contract=rows.filter(function(r){return stage(r)==="บริหารสัญญา"||stage(r)==="เบิกจ่ายสมบูรณ์";}).length;
+    var waiting=rows.filter(function(r){return stage(r)==="รอดำเนินการ";}).length,working=rows.filter(function(r){return stage(r)==="อยู่ระหว่างดำเนินการ";}).length,contractActive=rows.filter(function(r){return stage(r)==="บริหารสัญญา";}).length;
     ["personalOwnerName","personalStatusOwner","personalRadarOwner","personalDurationOwner","personalListOwner"].forEach(function(id){el(id).textContent=owner||"-";});
     el("personalSummary").innerHTML=[["งานรับผิดชอบทั้งหมด",rows.length,""],["รอดำเนินการ",waiting,"red"],["กำลังดำเนินการ",working,"orange"],["บริหารสัญญา",contractActive,"purple"],["เบิกจ่ายแล้ว",completed,"green"]].map(function(x){return '<div'+(x[0]==="งานรับผิดชอบทั้งหมด"?'':statusTitle(x[0]))+' class="'+(x[0]==="งานรับผิดชอบทั้งหมด"?'':'status-hover')+'"><span>'+x[0]+'</span><strong class="'+x[2]+'">'+number(x[1])+'</strong></div>';}).join('');
     var cp=percent(contract,rows.length),pp=percent(completed,contract);el("personalContractPercent").textContent=cp+'%';el("personalContractBar").style.width=cp+'%';el("personalContractJobs").textContent=number(contract);el("personalTotalJobs").textContent=number(rows.length);el("personalPaymentPercent").textContent=pp+'%';el("personalPaymentBar").style.width=pp+'%';el("personalPaidJobs").textContent=number(completed);el("personalManagedJobs").textContent=number(contract);
