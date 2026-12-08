@@ -55,9 +55,9 @@ Ext.AppUx = function (app, menu) {
   Ext.yearTh = function () {
     let years = [];
     let currentTime = new Date();
-    let now = currentTime.getFullYear() + 1;
+    let currentBudgetYear = currentTime.getFullYear() + (currentTime.getMonth() >= 9 ? 1 : 0);
     let id = currentTime.getFullYear() - 3;
-    while (id <= now) {
+    while (id <= currentBudgetYear + 1) {
       let c_name = id + 543;
       years.push({
         id,
@@ -66,7 +66,7 @@ Ext.AppUx = function (app, menu) {
       id++;
     }
 
-    Ext.bgYear = now - 1;
+    Ext.bgYear = currentBudgetYear;
     return years;
   };
   Ext.renderTorScoreRows = function (panel, records) {
@@ -91,65 +91,193 @@ Ext.AppUx = function (app, menu) {
     }));
     panel.doLayout();
   };
-  Ext.showTorDepartmentScoreDetail = function (record) {
-    if (Ext.getCmp("torScoreDepartmentDetailWindowID")) {
-      Ext.getCmp("torScoreDepartmentDetailWindowID").destroy();
+  Ext.escapeTorScoreHtml = function (value) {
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
+  Ext.renderTorScoreHtmlModal = function (modal, html) {
+    var body = modal && modal.querySelector(".tor-score-html-body");
+    if (body) body.innerHTML = html;
+    return modal;
+  };
+  Ext.openTorScoreHtmlModal = function (title, subtitle, html, onBack) {
+    if (!document.getElementById("tor-score-html-style")) {
+      var style = document.createElement("style");
+      style.id = "tor-score-html-style";
+      style.textContent =
+        ".tor-score-html-overlay{position:fixed;inset:0;z-index:20000;background:rgba(17,24,39,.58);display:flex;align-items:center;justify-content:center;padding:24px;font-family:Tahoma,Arial,sans-serif;}" +
+        ".tor-score-html-modal{width:min(980px,96vw);max-height:88vh;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.35);overflow:hidden;display:flex;flex-direction:column;}" +
+        ".tor-score-html-head{padding:20px 24px;background:linear-gradient(135deg,#0f4c81,#2563eb);color:#fff;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;}" +
+        ".tor-score-html-head h2{margin:0 0 5px;font-size:21px}.tor-score-html-subtitle{font-size:13px;opacity:.9}" +
+        ".tor-score-html-close{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:50%;width:34px;height:34px;font-size:22px;cursor:pointer;}" +
+        ".tor-score-html-body{padding:18px 22px 22px;overflow:auto;background:#f8fafc;}" +
+        ".tor-score-html-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.tor-score-html-summary div{background:#fff;border:1px solid #dbe4f0;border-radius:12px;padding:13px 15px;display:flex;justify-content:space-between;align-items:center}.tor-score-html-summary span{color:#64748b;font-size:12px}.tor-score-html-summary strong{color:#0f4c81;font-size:21px}" +
+        ".tor-score-html-table-wrap{overflow:auto;background:#fff;border:1px solid #dbe4f0;border-radius:12px}.tor-score-html-table{width:100%;border-collapse:collapse;font-size:13px}.tor-score-html-table th{position:sticky;top:0;background:#eaf2fb;color:#23415f;padding:11px 12px;text-align:center;border-bottom:1px solid #cbd5e1;white-space:nowrap}.tor-score-html-table td{padding:11px 12px;border-bottom:1px solid #e2e8f0;text-align:center;color:#334155}.tor-score-html-table tbody tr:hover{background:#f0f7ff}.tor-score-html-table tbody tr:last-child td{border-bottom:0}" +
+        ".tor-score-person,.tor-score-project{text-align:left!important}.tor-score-method{display:inline-block;background:#e0f2fe;color:#075985;border-radius:999px;padding:4px 9px;font-size:12px}.tor-score-pr-button{border:0;background:#dbeafe;color:#1d4ed8;border-radius:8px;padding:5px 14px;font-weight:bold;cursor:pointer}.tor-score-pr-button:hover{background:#bfdbfe}.tor-score-zero{color:#94a3b8}.tor-score-number{text-align:right!important;font-weight:bold}.tor-score-pr-code{font-weight:bold;color:#1d4ed8!important;white-space:nowrap}" +
+        ".tor-score-html-loading,.tor-score-html-error,.tor-score-html-empty{text-align:center;padding:40px;color:#64748b}.tor-score-html-error{color:#b91c1c}.tor-score-pr-total{margin-bottom:12px;color:#475569;font-size:13px}.tor-score-pr-total strong{color:#1d4ed8;font-size:18px}" +
+        ".tor-score-html-footer{padding:12px 22px;background:#fff;border-top:1px solid #e2e8f0;text-align:right}.tor-score-html-back{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;padding:7px 15px;cursor:pointer}.tor-score-html-back:hover{background:#f1f5f9}" +
+        "@media(max-width:650px){.tor-score-html-overlay{padding:8px}.tor-score-html-modal{width:100%;max-height:94vh}.tor-score-html-summary{grid-template-columns:1fr}.tor-score-html-head{padding:16px}.tor-score-html-body{padding:12px}}";
+      document.head.appendChild(style);
     }
+    var old = document.getElementById("torScoreHtmlModal");
+    if (old) old.parentNode.removeChild(old);
+    var overlay = document.createElement("div");
+    overlay.id = "torScoreHtmlModal";
+    overlay.className = "tor-score-html-overlay";
+    overlay.innerHTML =
+      '<div class="tor-score-html-modal" role="dialog" aria-modal="true">' +
+      '<div class="tor-score-html-head"><div><h2>' +
+      Ext.escapeTorScoreHtml(title) +
+      '</h2><div class="tor-score-html-subtitle">' +
+      Ext.escapeTorScoreHtml(subtitle) +
+      '</div></div><button type="button" class="tor-score-html-close" aria-label="ปิด">&times;</button></div>' +
+      '<div class="tor-score-html-body">' +
+      html +
+      "</div>" +
+      (onBack ? '<div class="tor-score-html-footer"><button type="button" class="tor-score-html-back">← กลับรายละเอียดสายงาน</button></div>' : "") +
+      "</div>";
+    document.body.appendChild(overlay);
+    overlay.querySelector(".tor-score-html-close").addEventListener("click", function () {
+      overlay.parentNode.removeChild(overlay);
+    });
+    overlay.addEventListener("click", function (event) {
+      if (event.target === overlay) overlay.parentNode.removeChild(overlay);
+    });
+    var back = overlay.querySelector(".tor-score-html-back");
+    if (back) back.addEventListener("click", onBack);
+    return overlay;
+  };
+  Ext.showTorDepartmentScoreDetail = function (record) {
     var yearField = Ext.getCmp("torScoreDepartmentYearID");
     var budgetYear = yearField ? parseInt(yearField.getValue(), 10) : Ext.bgYear;
     var departmentName = record.get("c_name") || "ไม่ระบุสายงาน";
-    var detailStore = new Ext.data.JsonStore({
-      autoDestroy: true,
-      autoLoad: true,
+    var loading = Ext.openTorScoreHtmlModal(
+      "รายละเอียดภาระงาน",
+      departmentName + " · ปีงบประมาณ " + (budgetYear + 543),
+      '<div class="tor-score-html-loading">กำลังโหลดข้อมูล...</div>'
+    );
+    Ext.Ajax.request({
       url: "api/All_spAlert.php",
-      baseParams: {
+      method: "GET",
+      params: {
         type: "sp_tor_department_emp",
         dc_department_id: record.get("dc_department_id"),
         i_yyyy: budgetYear,
       },
-      root: "data",
-      idProperty: "id",
-      fields: ["id", "sp_emp_id", "c_name", "dc_department_id", "c_tor_id", "score"],
+      success: function (response) {
+        var result = Ext.decode(response.responseText, true) || {};
+        var rows = result.data || [];
+        var totalPr = rows.reduce(function (sum, row) {
+          return sum + Number(row.c_tor_id || 0);
+        }, 0);
+        var totalScore = rows.reduce(function (sum, row) {
+          return sum + Number(row.score || 0);
+        }, 0);
+        var html =
+          '<div class="tor-score-html-summary">' +
+          '<div><span>เจ้าหน้าที่/วิธี</span><strong>' + rows.length + "</strong></div>" +
+          '<div><span>จำนวน PR</span><strong>' + totalPr + "</strong></div>" +
+          '<div><span>คะแนนรวม</span><strong>' + totalScore.toFixed(2) + "</strong></div>" +
+          "</div>" +
+          '<div class="tor-score-html-table-wrap"><table class="tor-score-html-table">' +
+          "<thead><tr><th>ลำดับ</th><th>ผู้รับผิดชอบ</th><th>วิธีดำเนินงาน</th><th>จำนวน PR</th><th>คะแนน</th></tr></thead><tbody>";
+        if (!rows.length) {
+          html += '<tr><td colspan="5" class="tor-score-html-empty">ไม่พบ PR ตามเงื่อนไขที่เลือก</td></tr>';
+        } else {
+          rows.forEach(function (row, index) {
+            var count = Number(row.c_tor_id || 0);
+            html +=
+              "<tr><td>" +
+              (index + 1) +
+              "</td><td class='tor-score-person'>" +
+              Ext.escapeTorScoreHtml(row.c_name) +
+              "</td><td><span class='tor-score-method'>" +
+              Ext.escapeTorScoreHtml(row.method_name) +
+              "</span></td><td>" +
+              (count > 0
+                ? "<button type=\"button\" class=\"tor-score-pr-button\" data-row=\"" + index + '">' + count + "</button>"
+                : "<span class=\"tor-score-zero\">0</span>") +
+              "</td><td class='tor-score-number'>" +
+              Number(row.score || 0).toFixed(2) +
+              "</td></tr>";
+          });
+        }
+        html += "</tbody></table></div>";
+        Ext.renderTorScoreHtmlModal(loading, html);
+        loading.querySelectorAll(".tor-score-pr-button").forEach(function (button) {
+          button.addEventListener("click", function () {
+            Ext.showTorDepartmentEmployeePr(rows[Number(button.getAttribute("data-row"))], budgetYear, record);
+          });
+        });
+      },
+      failure: function () {
+        Ext.renderTorScoreHtmlModal(
+          loading,
+          '<div class="tor-score-html-error">โหลดรายละเอียดไม่สำเร็จ กรุณาลองใหม่</div>'
+        );
+      },
     });
-    new Ext.Window({
-      id: "torScoreDepartmentDetailWindowID",
-      title: "รายละเอียด " + departmentName + " — ปีงบประมาณ " + (budgetYear + 543),
-      modal: true,
-      width: 650,
-      height: 420,
-      layout: "fit",
-      items: [
-        {
-          xtype: "grid",
-          store: detailStore,
-          stripeRows: true,
-          viewConfig: { forceFit: true },
-          columns: [
-            new Ext.grid.RowNumberer({ header: "ลำดับ", width: 45 }),
-            { header: "ผู้รับผิดชอบ", dataIndex: "c_name", sortable: true },
-            { header: "จำนวน PR", dataIndex: "c_tor_id", width: 90, align: "center", sortable: true },
-            {
-              header: "คะแนน",
-              dataIndex: "score",
-              width: 100,
-              align: "right",
-              sortable: true,
-              renderer: function (value) {
-                return parseFloat(value || 0).toFixed(2);
-              },
-            },
-          ],
-        },
-      ],
-      buttons: [
-        {
-          text: "ปิด",
-          handler: function () {
-            Ext.getCmp("torScoreDepartmentDetailWindowID").destroy();
-          },
-        },
-      ],
-    }).show();
+  };
+  Ext.showTorDepartmentEmployeePr = function (employee, budgetYear, departmentRecord) {
+    var employeeName = employee.c_name || "ไม่ระบุเจ้าหน้าที่";
+    var methodName = employee.method_name || "ไม่ระบุวิธีดำเนินงาน";
+    var loading = Ext.openTorScoreHtmlModal(
+      "รายการ PR",
+      employeeName + " · " + methodName + " · ปีงบประมาณ " + (budgetYear + 543),
+      '<div class="tor-score-html-loading">กำลังโหลดรายการ PR...</div>',
+      function () {
+        Ext.showTorDepartmentScoreDetail(departmentRecord);
+      }
+    );
+    Ext.Ajax.request({
+      url: "api/All_spAlert.php",
+      method: "GET",
+      params: {
+        type: "sp_tor_department_emp_pr",
+        sp_emp_id: employee.sp_emp_id,
+        dc_department_id: employee.dc_department_id,
+        tor_type_id: employee.tor_type_id,
+        i_yyyy: budgetYear,
+      },
+      success: function (response) {
+        var result = Ext.decode(response.responseText, true) || {};
+        var rows = result.data || [];
+        var html =
+          '<div class="tor-score-pr-total">พบ <strong>' + rows.length + "</strong> รายการ PR</div>" +
+          '<div class="tor-score-html-table-wrap"><table class="tor-score-html-table">' +
+          "<thead><tr><th>ลำดับ</th><th>เลขที่ PR</th><th>รายการ</th><th>วิธีดำเนินงาน</th><th>วันที่</th></tr></thead><tbody>";
+        if (!rows.length) {
+          html += '<tr><td colspan="5" class="tor-score-html-empty">ไม่พบรายการ PR</td></tr>';
+        } else {
+          rows.forEach(function (row, index) {
+            html +=
+              "<tr><td>" +
+              (index + 1) +
+              "</td><td class='tor-score-pr-code'>" +
+              Ext.escapeTorScoreHtml(row.c_code) +
+              "</td><td class='tor-score-project'>" +
+              Ext.escapeTorScoreHtml(row.c_name) +
+              "</td><td>" +
+              Ext.escapeTorScoreHtml(row.method_name) +
+              "</td><td>" +
+              Ext.escapeTorScoreHtml(row.d_tor_date) +
+              "</td></tr>";
+          });
+        }
+        html += "</tbody></table></div>";
+        Ext.renderTorScoreHtmlModal(loading, html);
+      },
+      failure: function () {
+        Ext.renderTorScoreHtmlModal(
+          loading,
+          '<div class="tor-score-html-error">โหลดรายการ PR ไม่สำเร็จ กรุณาลองใหม่</div>'
+        );
+      },
+    });
   };
   // copy text in cell on select row no
   function winProcess(rec) {
