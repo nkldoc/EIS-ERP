@@ -988,6 +988,15 @@ Ext.onReady(function () {
                 },
             },
             {
+                header: "\u0e2a\u0e16\u0e32\u0e19\u0e30 PR",
+                align: "center",
+                width: 80,
+                dataIndex: "i_enabled",
+                renderer: function (value) {
+                    return Number(value) === 2 ? "<span style='color:#c62828;font-weight:bold;'>\u0e22\u0e01\u0e40\u0e25\u0e34\u0e01</span>" : "";
+                },
+            },
+            {
                 header: "เลขที่สัญญา",
                 sortable: false,
                 align: "left",
