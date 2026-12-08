@@ -90,6 +90,66 @@ Ext.AppUx = function (app, menu) {
       ],
     }));
     panel.doLayout();
+    if (panel.id === "torScoreDepartmentRowsID") Ext.loadTorDepartmentMethodSummary();
+  };
+  Ext.loadTorDepartmentMethodSummary = function () {
+    var panel = Ext.getCmp("torScoreDepartmentRowsID");
+    var yearField = Ext.getCmp("torScoreDepartmentYearID");
+    if (!panel || !yearField) return;
+    var summaryId = "torScoreDepartmentMethodSummaryID";
+    var summary = Ext.getCmp(summaryId);
+    if (summary) panel.remove(summary, true);
+    panel.add({
+      xtype: "box",
+      id: summaryId,
+      autoEl: "div",
+      html: '<div style="margin-top:14px;padding:12px;border:1px solid #dbe4f0;border-radius:10px;background:#f8fafc;color:#64748b">กำลังโหลดสรุปตามวิธีดำเนินงาน...</div>',
+    });
+    panel.doLayout();
+    Ext.Ajax.request({
+      url: "api/All_spAlert.php",
+      method: "GET",
+      params: {
+        type: "sp_tor_department_method_summary",
+        i_yyyy: yearField.getValue(),
+      },
+      success: function (response) {
+        var box = Ext.getCmp(summaryId);
+        if (!box) return;
+        var result = Ext.decode(response.responseText, true) || {};
+        var rows = result.data || [];
+        var total = rows.reduce(function (sum, row) {
+          return sum + Number(row.pr_count || 0);
+        }, 0);
+        var cards = rows
+          .map(function (row) {
+            return (
+              '<div style="min-width:180px;flex:1;background:#fff;border:1px solid #dbe4f0;border-radius:10px;padding:12px 14px">' +
+              '<div style="font-size:12px;color:#64748b;min-height:32px">' +
+              Ext.escapeTorScoreHtml(row.method_name) +
+              '</div><div style="margin-top:5px;color:#1d4ed8;font-size:24px;font-weight:bold">' +
+              Number(row.pr_count || 0) +
+              ' <span style="font-size:12px;font-weight:normal;color:#64748b">PR</span></div></div>'
+            );
+          })
+          .join("");
+        box.update(
+          '<div style="margin-top:14px;padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+            '<strong style="color:#0f4c81;font-size:14px">สรุปรวม PR แยกตามวิธีดำเนินงาน</strong>' +
+            '<span style="color:#475569">รวม <b style="color:#1d4ed8;font-size:18px">' +
+            total +
+            "</b> PR</span></div>" +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+            (cards || '<span style="color:#64748b">ไม่พบ PR ตามเงื่อนไข</span>') +
+            "</div></div>"
+        );
+      },
+      failure: function () {
+        var box = Ext.getCmp(summaryId);
+        if (box) box.update('<div style="margin-top:14px;color:#b91c1c">โหลดสรุปตามวิธีดำเนินงานไม่สำเร็จ</div>');
+      },
+    });
   };
   Ext.escapeTorScoreHtml = function (value) {
     return String(value === null || value === undefined ? "" : value)
@@ -2764,6 +2824,7 @@ Ext.AppUx = function (app, menu) {
                 icon: "../images/icons/chart_pie.png",
                 layout: "fit",
                 width: 600,
+                autoScroll: true,
                 tbar: [
                   {
                     xtype: "label",
@@ -2796,7 +2857,7 @@ Ext.AppUx = function (app, menu) {
                 ],
                 items: [
                   {
-                    height: 200,
+                    autoHeight: true,
                     layout: "form",
                     border: false,
                     id: "torScoreDepartmentRowsID",
