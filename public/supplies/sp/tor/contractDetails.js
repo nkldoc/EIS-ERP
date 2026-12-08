@@ -359,11 +359,62 @@
             {title: 'ตรวจรับ / เลขเบิก', autoScroll: true, bodyStyle: 'padding:12px'},
             {title: 'ตรวจสอบก่อนส่งเบิก', autoScroll: true, bodyStyle: 'padding:12px'}
         ]});
-        var prCode = '', analysisRun = 0;
-        var copyButton = new Ext.Button({text: 'คัดลอกเลข PR', disabled: true, handler: function () { copyToClipboard(prCode); }});
+        var analysisRun = 0;
+        var amountTorId = 0;
+        function editAmounts() {
+            if (!amountTorId) return;
+            Ext.Ajax.request({url: 'tor/api/prContractAmountAdmin.php', method: 'GET',
+                params: {sp_tor_id: amountTorId, sp_tor_contract_id: id},
+                callback: function (request, success, response) {
+                    if (win.isDestroyed) return;
+                    var data;
+                    try { data = Ext.decode(response.responseText); } catch (ignore) { data = null; }
+                    if (!success || !data || !data.success) return Ext.Msg.alert('แก้ไขวงเงิน', data && data.msg ? data.msg : 'โหลดข้อมูลไม่สำเร็จ');
+                    var prAmount = new Ext.form.NumberField({fieldLabel: 'วงเงิน PR', value: data.pr.f_total_amt,
+                        allowBlank: false, allowNegative: false, decimalPrecision: 2, width: 230});
+                    var fields = [{xtype: 'box', autoEl: {tag: 'p', html: encode(data.pr.c_code)}, style: 'margin-bottom:12px'}, prAmount];
+                    var contractFields = [];
+                    Ext.each(data.contracts, function (contract) {
+                        var field = new Ext.form.NumberField({fieldLabel: 'วงเงินสัญญา', value: contract.f_total_amt,
+                            allowBlank: false, allowNegative: false, decimalPrecision: 2, width: 230});
+                        fields.push({xtype: 'box', autoEl: {tag: 'p', html: encode(contract.c_code)}, style: 'margin:12px 0'});
+                        fields.push(field);
+                        contractFields.push({id: contract.sp_tor_contract_id, field: field});
+                    });
+                    fields.push({xtype: 'box', autoEl: {tag: 'p', html: 'แก้ไขเฉพาะวงเงินรวม PR และสัญญาที่แสดง ยอดแหล่งเงิน ยอดจองเงิน และยอดงวดคงเดิม'}, style: 'margin:12px 0;color:#555'});
+                    var reason = new Ext.form.TextArea({fieldLabel: 'เหตุผล', allowBlank: false, maxLength: 1000, width: 350, height: 65});
+                    fields.push(reason);
+                    var form = new Ext.form.FormPanel({border: false, bodyStyle: 'padding:12px', labelWidth: 110, autoScroll: true, items: fields});
+                    var saveButton = new Ext.Button({text: 'บันทึก', handler: function () {
+                        if (!form.getForm().isValid() || !String(reason.getValue()).replace(/\s/g, '')) return;
+                        var contracts = {};
+                        Ext.each(contractFields, function (item) { contracts[item.id] = item.field.getValue(); });
+                        saveButton.setDisabled(true);
+                        editor.getEl().mask('กำลังบันทึก...');
+                        Ext.Ajax.request({url: 'tor/api/prContractAmountAdmin.php', method: 'POST', params: {
+                            mode: 'save', sp_tor_id: data.pr.tor_id, sp_tor_contract_id: id,
+                            csrf_token: data.csrf_token, snapshot: data.snapshot,
+                            pr_amount: prAmount.getValue(), contracts: Ext.encode(contracts), reason: reason.getValue()
+                        }, callback: function (request, success, response) {
+                            if (editor.isDestroyed) return;
+                            editor.getEl().unmask(); saveButton.setDisabled(false);
+                            var result;
+                            try { result = Ext.decode(response.responseText); } catch (ignore) { result = null; }
+                            if (!success || !result || !result.success) return Ext.Msg.alert('แก้ไขวงเงิน', result && result.msg ? result.msg : 'บันทึกไม่สำเร็จ');
+                            editor.close(); reloadOverview();
+                            Ext.Msg.alert('แก้ไขวงเงิน', result.msg);
+                        }});
+                    }});
+                    var editor = new Ext.Window({title: 'แก้ไขเงิน PR และ สัญญา', width: 560,
+                        height: Math.min(600, Ext.getBody().getViewSize().height - 40), layout: 'fit', modal: true,
+                        items: form, buttons: [saveButton, {text: 'ปิด', handler: function () { editor.close(); }}]});
+                    editor.show();
+                }});
+        }
+        var amountButton = new Ext.Button({text: 'แก้ไขเงิน PR และ สัญญา', hidden: true, disabled: true, handler: editAmounts});
         var win = new Ext.Window({title: 'ดูรายละเอียดทั้งหมด — ' + encode(record.get('c_code')), width: Math.min(1150, Ext.getBody().getViewSize().width - 30),
             height: Math.min(740, Ext.getBody().getViewSize().height - 30), layout: 'fit', modal: true, maximizable: true,
-            items: tabs, buttons: [copyButton, {text: 'ปิด', handler: function () { win.close(); }}]});
+            items: tabs, buttons: [amountButton, {text: 'ปิด', handler: function () { win.close(); }}]});
         win.show();
         if (options.maximized) win.maximize();
         function reloadOverview() {
@@ -378,8 +429,9 @@
                     tabs.setActiveTab(0);
                     return;
                 }
-                prCode = data.pr.length ? data.pr[0].c_code : '';
-                copyButton.setDisabled(!prCode);
+                amountTorId = data.pr.length ? Number(data.pr[0].tor_id) : 0;
+                amountButton.setVisible(!!data.can_admin_edit);
+                amountButton.setDisabled(!data.can_admin_edit || !amountTorId);
                 var overviewFunding = fundingOverview(data);
                 var parentHtml = '';
                 if (data.parentPr && data.parentPr.length) {

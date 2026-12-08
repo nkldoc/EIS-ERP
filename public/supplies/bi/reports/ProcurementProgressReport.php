@@ -13,6 +13,7 @@ if (empty($_SESSION['user_id'])) {
     <title>Dashboard ติดตามงานจัดซื้อจัดจ้าง</title>
     <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261204-4">
     <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261204-1">
+    <link rel="stylesheet" href="../css/ProcurementFinancialReports.css?v=20261204-1">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -131,6 +132,7 @@ if (empty($_SESSION['user_id'])) {
     </section>
         <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 2 สัญญาและงวดงาน แยกตามแหล่งเงิน</h2><p class="muted">เฉพาะสัญญาที่จัดทำงวด · คลิกจำนวนเพื่อดูรายละเอียดสัญญา</p></div><label>แสดงตาม <select id="contractFundMode"><option value="contract">สัญญา / วงเงินสัญญา</option><option value="installment">งวด / วงเงินงวด</option></select></label></div><div id="contractFundTable" class="table-scroll"></div></article>
         <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 3 สัญญารายเดือน แยกตามประเภท</h2><p class="muted">ใช้เดือนจากวันที่สัญญา · คลิกแท่งกราฟหรือจำนวนในตารางเพื่อดูรายละเอียด</p></div><label>แสดง <select id="contractMonthMetric"><option value="count">จำนวนสัญญา</option><option value="amount">วงเงินสัญญา (บาท)</option></select></label></div><div class="chart-holder"><canvas id="contractMonthChart"></canvas></div><div id="contractMonthTable" class="table-scroll"></div></article>
+        <section id="executiveFinancialReports" aria-label="รายงานสรุปการเงินและกำหนดงวดสัญญา"></section>
     </section>
     <section id="kpiTab" class="tab-pane">
         <article class="panel kpi-chart-panel"><div class="panel-heading"><h2>◎ สัดส่วนสถานะ KPI (แบ่งตามประเภท 60, 75, 100 วัน)</h2></div><div class="kpi-donut-grid">
@@ -181,6 +183,10 @@ if (empty($_SESSION['user_id'])) {
     <header><div><h2 id="dimensionDetailsTitle">รายละเอียด PR ตามกลุ่มงาน</h2><p id="dimensionDetailsCount"></p></div><div class="detail-actions"><button id="exportDimensionDetails" type="button" class="primary-button" disabled><svg class="excel-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M14 3H5v18h14V8zM14 3v5h5M8 11l6 7m0-7-6 7"/></svg><span>Export Excel</span></button><button id="closeDimensionDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></div></header>
     <div class="table-scroll"><table><thead><tr><th>เลข PR / สัญญา</th><th>เจ้าหน้าที่</th><th>โครงการ/รายการ</th><th>ประเภทงาน</th><th>สถานะ</th><th>รหัสแผน (01–06)</th><th>เลขแผน</th><th>ลำดับแผน</th><th>หน่วยงาน</th><th>แหล่งเงิน</th><th>วงเงิน PR (บาท)</th><th>งวด</th><th>รับของ</th><th>ตรวจรับ</th><th>เบิกสมบูรณ์</th><th>เลขใบกันเหลื่อมปี</th><th>เลขสัญญา / ใบสั่ง</th><th>เลขงวด / รหัสงวด</th><th>เลขรับของ</th><th>เลขตรวจรับ / AP</th></tr></thead><tbody id="dimensionDetailsRows"></tbody></table></div>
 </dialog>
+<dialog id="financialDetailsDialog" class="overlap-dialog" aria-labelledby="financialDetailsTitle">
+    <header><div><h2 id="financialDetailsTitle">รายละเอียดสัญญาและงวด</h2><p id="financialDetailsCount" class="muted"></p></div><div class="detail-actions"><button type="button" id="exportFinancialDetails" class="primary-button">Export Excel</button><button type="button" id="closeFinancialDetails">✕ ปิด</button></div></header>
+    <div class="table-scroll"><table><thead><tr><th>เลขสัญญา</th><th>เลข PR</th><th>โครงการ/รายการ</th><th>เจ้าหน้าที่</th><th>แหล่งเงินตาม PR</th><th>ประเภทสัญญา</th><th>งวด</th><th>วันครบกำหนด</th><th>วงเงิน (บาท)</th><th>เบิกแล้ว (บาท)</th><th>คงเหลือ (บาท)</th><th>สถานะการเบิกจ่าย</th><th>เลขรับของ</th><th>เลขตรวจรับ / AP</th></tr></thead><tbody id="financialDetailsRows"></tbody></table></div>
+</dialog>
 <dialog id="problemDetailsDialog" class="overlap-dialog" aria-labelledby="problemDetailsTitle">
     <header><div><h2 id="problemDetailsTitle">รายละเอียดปัญหา PR</h2><p id="problemDetailsProject"></p></div><button id="closeProblemDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
     <div class="problem-details-layout"><div id="problemDetailsContent"></div><section class="problem-history-section"><h3>ประวัติการติดตามทั้งหมด</h3><div id="problemDetailsHistory" class="table-scroll" aria-live="polite"></div></section></div>
@@ -188,7 +194,8 @@ if (empty($_SESSION['user_id'])) {
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
 <script src="../js/ProcurementDetailTools.js?v=20261204-1"></script>
+<script src="../js/ProcurementFinancialReports.js?v=20261204-1"></script>
 <script src="../js/ProcurementPrFlow.js?v=20261204-status-merged"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261204-status-merged"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261204-financial"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261201-13"></script>
 </body></html>

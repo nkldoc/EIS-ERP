@@ -199,7 +199,15 @@ foreach (array_chunk(array_keys($rowIndexes), 400) as $ids) {
 }
 require_once __DIR__ . '/ProcurementOverlap.php';
 require_once __DIR__ . '/ProcurementDocuments.php';
+require_once __DIR__ . '/ProcurementFinancial.php';
 try {
+    $rows = procurementFinancialEnrich($rows, function ($sql, $params) use ($db) {
+        $stmt = sqlsrv_query($db->conn, $sql, $params);
+        if (!$stmt) throw new RuntimeException('Financial report query failed');
+        $result = array();
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) $result[] = $row;
+        return $result;
+    });
     $rows = procurementDocumentsEnrich($rows, function ($sql, $params) use ($db) {
         $stmt = sqlsrv_query($db->conn, $sql, $params);
         if (!$stmt) throw new RuntimeException('Document query failed');
