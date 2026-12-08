@@ -27,6 +27,12 @@ if(isset($_REQUEST['fiscal_months'])){
 $data_json = List_QueryParam();
 $data_arr = json_decode($data_json, true);
 $data = $data_arr["data"] ?? [];
+$selectedWorkline=is_scalar($_REQUEST['workline_id']??'')?(string)($_REQUEST['workline_id']??''):'';
+$summaryWorklineLabel='รวมทุกสายงาน';
+if($selectedWorkline!==''){
+    $summaryWorklineLabel=$selectedWorkline==='0'?'ยังไม่ระบุสายงาน':'สายงานที่เลือก';
+    foreach($data as $worklineRow){if((string)($worklineRow['workline_id']??0)===$selectedWorkline){$summaryWorklineLabel=$worklineRow['dc_department']?:'ยังไม่ระบุสายงาน';break;}}
+}
 
 // คำนวณยอดรวมสำหรับ Summary Cards
 $total_count = count($data);
@@ -70,7 +76,7 @@ function thaiDate($dateStr)
 	<link rel="stylesheet" type="text/css" href="../bootstrap/bootstrap-select-1.13.14/dist/css/bootstrap-select.min.css">
 
 	<link rel="stylesheet" type="text/css" href="../css/report-style-table.css">
-    <link rel="stylesheet" href="../css/ProcurementYearlyDrilldown.css?v=20261208-1">
+    <link rel="stylesheet" href="../css/ProcurementYearlyDrilldown.css?v=20261208-workline">
 
 
 	<script type="text/javascript" src="../js/storeRep/storeRep.js?_dc<?= __VPRODUCT_; ?>"></script>
@@ -83,7 +89,7 @@ function thaiDate($dateStr)
 		<div class="row mb-4">
 			<div class="col-12 mb-3">
 				<h4 class="font-weight-bold">รายละเอียดข้อมูล PR (<?= htmlspecialchars($summaryPeriod, ENT_QUOTES, 'UTF-8') ?>)</h4>
-				<p class="text-muted"><?= isset($_REQUEST['Performance_Summary']) ? htmlspecialchars($summaryStatus . ' · ' . $summaryMonthLabel, ENT_QUOTES, 'UTF-8') : 'รายการใบขอซื้อ/ขอจ้างทั้งหมดในระบบ' ?></p>
+				<p class="text-muted"><?= isset($_REQUEST['Performance_Summary']) ? htmlspecialchars($summaryStatus . ' · ' . $summaryMonthLabel . ' · สายงาน: ' . $summaryWorklineLabel, ENT_QUOTES, 'UTF-8') : 'รายการใบขอซื้อ/ขอจ้างทั้งหมดในระบบ' ?></p>
 			</div>
 
 			<div class="col-md-3 col-sm-6 mb-3">
@@ -104,6 +110,8 @@ function thaiDate($dateStr)
         <section id="yearlyDrilldown" class="yearly-drilldown-panel" aria-labelledby="yearlyDrilldownTitle">
             <div class="yearly-drilldown-heading"><div><span class="yearly-drilldown-breadcrumb">รายปี → สายงาน → วิธีการดำเนินงาน → PR</span><h2 id="yearlyDrilldownTitle">สรุป PR แยกสายงานและวิธีการดำเนินงาน</h2><p>คลิกจำนวนของสายงานหรือวิธีการดำเนินงานเพื่อดูรายการ PR · ใช้ช่วงปี เดือน และสถานะจากช่องที่เลือกในรายงาน</p></div><button type="button" id="showAllYearlyPrs" class="yearly-primary-button">ดู PR ทั้งหมด ↗</button></div>
             <div class="yearly-basic-filters" role="search" aria-label="ค้นหารายละเอียด PR">
+                <label>สายงาน<select data-yearly-filter="workline"><option value="">รวมทุกสายงาน</option></select></label>
+                <label>วิธีการดำเนินงาน<select data-yearly-filter="method"><option value="">รวมทุกวิธีดำเนินงาน</option></select></label>
                 <label>เลข PR<input type="search" data-yearly-filter="pr" placeholder="เช่น PR25691000113"></label>
                 <label>ชื่อเรื่อง / โครงการ<input type="search" data-yearly-filter="title" placeholder="ค้นหาชื่อเรื่อง PR"></label>
                 <label>รายการพัสดุ / งาน<input type="search" data-yearly-filter="item" placeholder="ค้นหารายการย่อยใน PR"></label>
@@ -256,14 +264,15 @@ function thaiDate($dateStr)
 			window.URL.revokeObjectURL(url);
 		}
 	</script>
-    <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261204-1">
-    <script src="../js/ProcurementDetailTools.js?v=20261204-1"></script>
-    <script src="../js/ProcurementYearlyDrilldown.js?v=20261208-1"></script>
+    <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261208-workline">
+    <script src="../js/ProcurementReportFilters.js?v=20261208-1"></script>
+    <script src="../js/ProcurementDetailTools.js?v=20261208-1"></script>
+    <script src="../js/ProcurementYearlyDrilldown.js?v=20261208-workline"></script>
     <script>
     (function(){
         var rows=<?= json_encode($data, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE) ?>;
         window.procurementDetailTools.appendDocuments('prTableBody',rows);
-        if(<?= $isYearlyDrilldown ? 'true' : 'false' ?>)window.procurementYearlyDrilldown.mount(rows);
+        if(<?= $isYearlyDrilldown ? 'true' : 'false' ?>)window.procurementYearlyDrilldown.mount(rows,{workline:<?= json_encode($selectedWorkline, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>});
         else window.procurementDetailTools.attach('prTableBody',rows);
         var legacy=document.getElementById('searchInput');
         if(legacy&&legacy.closest('.search-box'))legacy.closest('.search-box').hidden=true;

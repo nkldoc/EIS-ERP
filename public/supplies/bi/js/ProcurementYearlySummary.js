@@ -2,6 +2,7 @@
   "use strict";
   var months = ["ตุลาคม", "พฤศจิกายน", "ธันวาคม", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน"];
   var statusRows = [], byYear = {}, fundRows = [], chart, loaded = false, appliedStatuses = "unassigned,assigned,continuing,other";
+  var appliedWorkline='',worklineOptions=[];
   function el(id) { return document.getElementById(id); }
   function bangkokNow() {
     var parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric'}).formatToParts(new Date());
@@ -74,11 +75,12 @@
     if(!Number(count))return '<span class="yearly-zero">0</span>';
     if(Array.isArray(month)||!month)return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1'+periodQuery(year,month)+'&assignment_status='+encodeURIComponent(appliedStatuses)+'">'+num(count)+'</a>';
     var docYear = month <= 3 ? year - 1 : year, docMonth = month === 13 ? 0 : (month <= 3 ? month + 9 : month - 3);
-    return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&year=' + docYear + '&yearEn=' + (year - 543) + '&monthbg=' + month + '&month=' + docMonth + '&dc_expense_budget_type_id=0&bg_expense_id=0&Performance_Summary=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(count) + '</a>';
+    return '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&year=' + docYear + '&yearEn=' + (year - 543) + '&monthbg=' + month + '&month=' + docMonth + '&dc_expense_budget_type_id=0&bg_expense_id=0&Performance_Summary=1&assignment_status=' + encodeURIComponent(appliedStatuses) + worklineSuffix() + '">' + num(count) + '</a>';
   }
+  function worklineSuffix(){return typeof appliedWorkline!=='undefined'&&appliedWorkline!==''?'&workline_id='+encodeURIComponent(appliedWorkline):'';}
   function periodQuery(year, month) {
-    if(Array.isArray(month))return (year ? '&yearEn='+(year-543) : '&all_summary_years=1')+(month.length===12 ? '&all_months=1' : '&fiscal_months='+encodeURIComponent(month.join(',')));
-    return (year ? '&yearEn=' + (year-543) : '&all_summary_years=1') + (month ? '&month=' + (month<=3 ? month+9 : month-3) : '&all_months=1');
+    if(Array.isArray(month))return (year ? '&yearEn='+(year-543) : '&all_summary_years=1')+(month.length===12 ? '&all_months=1' : '&fiscal_months='+encodeURIComponent(month.join(',')))+worklineSuffix();
+    return (year ? '&yearEn=' + (year-543) : '&all_summary_years=1') + (month ? '&month=' + (month<=3 ? month+9 : month-3) : '&all_months=1')+worklineSuffix();
   }
   function periodCount(values, month) {
     if(Array.isArray(month))return month.length===12 ? values.reduce(function(a,b){return a+b;},0) : month.reduce(function(sum,m){return sum+values[m-1];},0);
@@ -129,7 +131,7 @@
       }).join("") + statusGroups().map(function(group){
         var count=statusRows.reduce(function(sum,row){return sum+(Number(row.year_th)===year && row.assignment_status===group[0] && appliedStatuses.split(',').indexOf(group[0])>=0 ? Number(row.total_pr):0);},0);
         return '<td class="yearly-status-cell status-'+group[0]+'"><a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1'+periodQuery(year,0)+'&assignment_status='+(appliedStatuses.split(',').indexOf(group[0])>=0?group[0]:'')+'">'+num(count)+'</a></td>';
-      }).join('') + '<td class="dimension-total yearly-total-cell">' + '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1&yearEn=' + (year-543) + '&all_months=1&assignment_status=' + encodeURIComponent(appliedStatuses) + '">' + num(byYear[year].reduce(function (sum, value) { return sum + value; }, 0)) + '</a>' + '</td></tr>';
+      }).join('') + '<td class="dimension-total yearly-total-cell">' + '<a target="_blank" rel="noopener" href="Rep_DetailByTypeV7.php?view=workline&Performance_Summary=1&yearEn=' + (year-543) + '&all_months=1&assignment_status=' + encodeURIComponent(appliedStatuses) + worklineSuffix() + '">' + num(byYear[year].reduce(function (sum, value) { return sum + value; }, 0)) + '</a>' + '</td></tr>';
     });
     el("yearlySummaryTable").innerHTML = years.length ? html + '</tbody></table>' : '<p class="empty-state">ไม่พบข้อมูลรายปี</p>';
     el("yearlySummaryTable").querySelectorAll('a').forEach(function(link){if(link.textContent.trim()==='0'){link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.classList.add('yearly-zero');}});
@@ -140,24 +142,26 @@
     var button=el('refreshYearlySummary');
     if(button.disabled)return;
     button.disabled=true;
+    var lineFilter=el('yearlyWorklineFilter'),requestedWorkline=lineFilter.value;lineFilter.disabled=true;
     var filters=el('yearlyStatusFilters').querySelectorAll('input');
     var progress=window.procurementLoadProgress('Yearly PR'), failure;
     try {
       var statuses=await progress.step('1/10',function(){return Array.prototype.filter.call(filters,function(input){return input.checked;}).map(function(input){return input.value;}).join(',');});
       Array.prototype.forEach.call(filters,function(input){input.disabled=true;});
-      var response=await progress.step('2/10',function(){return fetch('../api/List_Rep_Yearly_PR_Performance_Summary.php?fn=List_QueryParam&assignment_status='+encodeURIComponent(statuses),{credentials:'same-origin'});});
+      var response=await progress.step('2/10',function(){return fetch('../api/List_Rep_Yearly_PR_Performance_Summary.php?fn=List_QueryParam&assignment_status='+encodeURIComponent(statuses)+'&workline_id='+encodeURIComponent(requestedWorkline),{credentials:'same-origin'});});
       await progress.step('3/10',function(){if(!response.ok)throw new Error('HTTP '+response.status);});
       var result=await progress.step('4/10',function(){return response.json();});
       await progress.step('5/10',function(){if(!Array.isArray(result.data))throw new Error('Invalid yearly data');});
-      await progress.step('6/10',function(){if(!Array.isArray(result.funds))throw new Error('Invalid funding data');fundRows=result.funds;});
-      await progress.step('7/10',function(){if(!Array.isArray(result.status_totals))throw new Error('Invalid status totals');statusRows=result.status_totals;});
-      await progress.step('8/10',function(){byYear=groupRows(result.data);appliedStatuses=statuses;});
+      await progress.step('6/10',function(){if(!Array.isArray(result.funds))throw new Error('Invalid funding data');});
+      await progress.step('7/10',function(){if(!Array.isArray(result.status_totals))throw new Error('Invalid status totals');});
+      await progress.step('8/10',function(){fundRows=result.funds;statusRows=result.status_totals;byYear=groupRows(result.data);appliedStatuses=statuses;appliedWorkline=requestedWorkline;worklineOptions=[{id:'0',label:'ยังไม่ระบุสายงาน'}].concat((result.worklines||[]).map(function(row){return {id:String(row.id),label:row.label};}));if(window.procurementReportFilters)window.procurementReportFilters.fill(lineFilter,worklineOptions,'รวมทุกสายงาน');el('yearlyWorklineContext').textContent='สายงาน: '+(appliedWorkline?((worklineOptions.find(function(row){return row.id===appliedWorkline;})||{}).label||'ไม่ระบุ'):'รวมทุกสายงาน');});
       await progress.step('9/10',render);
       await progress.step('10/10',function(){loaded=true;});
     } catch(error) {
       failure=error;el('yearlySummaryTable').textContent=error.message;
     } finally {
       progress.finish(failure);button.disabled=false;
+      lineFilter.disabled=false;
       Array.prototype.forEach.call(filters,function(input){input.disabled=false;});
     }
   }

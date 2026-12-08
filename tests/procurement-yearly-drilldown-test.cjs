@@ -21,6 +21,9 @@ assert.equal(model.groups.reduce((sum,g)=>sum+Array.from(g.methods.values()).red
 assert.equal(model.groups.at(-1).name,'ยังไม่ระบุสายงาน');
 assert.equal(api.model(rows,{title:'เครื่องมือ',employee:'alice',item:'syringe'}).rows.length,1);
 assert.equal(api.model(rows,{title:'Syringe'}).rows.length,0,'Title and line-item filters have separate meanings');
+assert.equal(api.model(rows,{workline:'2',method:'11'}).rows.length,2);
+assert.equal(api.model(rows,{workline:'0',method:'0'}).rows.length,1);
+assert.equal(api.model(rows,{workline:'3',method:'12'}).rows.length,0);
 api.mount(input);assert(elements.yearlyPrDetailPanel.hidden);
 function click(scope){elements.yearlyWorklineSummary.events.click({target:{closest:()=>({getAttribute:()=>String(scope)})}});}
 function visibleIds(){return input.filter((r,i)=>!elements.prTableBody.children[i].hidden).map(r=>r.tor_id);}

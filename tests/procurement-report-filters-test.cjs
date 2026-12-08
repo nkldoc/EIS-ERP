@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const context={window:{}};vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/../public/supplies/bi/js/ProcurementReportFilters.js','utf8'),context);
+const api=context.window.procurementReportFilters;
+const a={workline_id:2,workline_name:'จัดซื้อ 1',method_id:11,method_name:'E-Bidding'},b={workline_id:3,dc_department:'จัดซื้อ 2',method_id:12,method_name:'เฉพาะเจาะจง'},c={workline_id:0,method_id:0};
+assert(api.matches(a,'2','11'));assert(!api.matches(a,'3','11'));assert(!api.matches(a,'2','12'));
+assert(api.matches(c,'0','0'));assert(api.matches(c,'',''));
+assert(api.matches({row:a},'2','11'));assert(api.matches({contract:{row:b}},'3','12'));
+assert.equal(api.label(b,'workline'),'จัดซื้อ 2');assert.equal(api.label(c,'workline'),'ยังไม่ระบุสายงาน');
+assert.equal(api.options([a,b,c,a],'workline').length,3);
+const select={value:'2',selectedOptions:[{textContent:'จัดซื้อ 1'}]};api.fill(select,api.options([b,c],'workline'),'ทุกสายงาน');assert.equal(select.value,'2');assert(select.innerHTML.includes('จัดซื้อ 1'));
+console.log('PASS: common workline/method IDs, nested contract/financial rows, unknown groups, options and selection preservation');

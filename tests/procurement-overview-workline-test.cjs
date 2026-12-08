@@ -1,0 +1,10 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync(__dirname+'/../public/supplies/bi/js/ProcurementProgressDashboard.js','utf8');
+const elements={overviewWorklineFilter:{value:''},keywordFilter:{value:''}};
+const context={allRows:[{tor_id:1,workline_id:2,workline_name:'Line 2',fund_source:'A',c_name:'Paper'},{tor_id:2,workline_id:3,workline_name:'Line 3',fund_source:'A',c_name:'Printer'},{tor_id:3,workline_id:0,fund_source:'B',c_name:'Service'}],appliedReport:{fund:''},el:id=>elements[id],documentValues:()=>[],reportMetaValues:r=>[r.workline_name||''],overlapCodeLabel:()=>'',updateReportContext(){},render(){},fetch(){throw new Error('Local filter must not query');}};
+vm.createContext(context);vm.runInContext(source.slice(source.indexOf('  function applyFilters('),source.indexOf('  function updateReportContext(')),context);
+vm.runInContext('applyFilters()',context);assert.equal(context.filteredRows.length,3);
+elements.overviewWorklineFilter.value='2';vm.runInContext('applyFilters()',context);assert.equal(context.filteredRows.length,1);assert.equal(context.filteredRows[0].tor_id,1);assert.equal(context.appliedReport.workline,'Line 2');
+elements.overviewWorklineFilter.value='0';vm.runInContext('applyFilters()',context);assert.equal(context.filteredRows[0].tor_id,3);
+elements.overviewWorklineFilter.value='';context.appliedReport.fund='A';elements.keywordFilter.value='printer';vm.runInContext('applyFilters()',context);assert.equal(context.filteredRows[0].tor_id,2);
+console.log('PASS: overview local workline filter, unknown workline, fund/keyword intersection, no extra query');

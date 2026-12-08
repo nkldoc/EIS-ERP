@@ -9,6 +9,8 @@
   function id(row){return String(row.tor_id||row.sp_tor_id||row.c_code||'');}
   function distinct(rows){var seen=new Set();return rows.filter(function(row){var key=id(row);if(seen.has(key))return false;seen.add(key);return true;});}
   function matches(row,filters){
+    if(filters.workline!=null&&filters.workline!==''&&String(row.workline_id||0)!==String(filters.workline))return false;
+    if(filters.method!=null&&filters.method!==''&&String(row.method_id||0)!==String(filters.method))return false;
     var docs=(row.document_records||[]).map(function(d){return [d.contract_code,d.i_period,d.arrival_code,d.inspection_code,d.debt_code].join(' ');}).join(' ');
     var values={pr:row.c_code,title:row.c_name,item:(row.item_names||[]).join(' '),employee:row.sp_emp,all:[row.c_code,row.c_name,(row.item_names||[]).join(' '),row.sp_emp,row.dc_department,row.method_name,row.workline_head,row.contract_code,docs].join(' ')};
     return Object.keys(values).every(function(key){return !text(filters[key])||text(values[key]).includes(text(filters[key]));});
@@ -23,10 +25,12 @@
     });
     return {rows:rows,amount:rows.reduce(function(sum,row){return sum+Number(row.f_amt||0);},0),groups:Array.from(groups.values()).sort(function(a,b){return (a.key==='0'?999:Number(a.key))-(b.key==='0'?999:Number(b.key));})};
   }
-  function mount(input){
+  function mount(input,initialFilters){
     var holder=document.getElementById('yearlyWorklineSummary');if(!holder)return;
     var body=document.getElementById('prTableBody'),panel=document.getElementById('yearlyPrDetailPanel'),records=Array.from(body.children),rows=distinct(input),selection=null,scopes=[],filters={},timer;
     var allInputs=Array.from(document.querySelectorAll('[data-yearly-filter]'));
+    if(window.procurementReportFilters)allInputs.forEach(function(input){var key=input.getAttribute('data-yearly-filter');if(key==='workline'||key==='method')window.procurementReportFilters.fill(input,window.procurementReportFilters.options(rows,key),key==='workline'?'รวมทุกสายงาน':'รวมทุกวิธีดำเนินงาน');});
+    if(initialFilters)allInputs.forEach(function(input){var value=initialFilters[input.getAttribute('data-yearly-filter')];if(value!=null)input.value=String(value);});
     function detail(scope,title){selection=scope;draw();document.getElementById('yearlySelectedScope').textContent=title;panel.scrollIntoView({behavior:'smooth',block:'start'});}
     function button(scope,title,n,css){var index=scopes.push({scope:scope,title:title})-1;return '<button type="button" class="'+(css||'workline-count')+'" data-workline-detail="'+index+'"'+(n?'':' disabled')+' aria-label="ดูรายละเอียด PR '+esc(title)+' '+count(n)+' รายการ">'+count(n)+' <small>PR ↗</small></button>';}
     function draw(){
@@ -49,7 +53,7 @@
       document.getElementById('yearlyPrNoResults').hidden=!!shown.length;
     }
     holder.addEventListener('click',function(event){var target=event.target.closest('[data-workline-detail]');if(!target)return;var scope=scopes[Number(target.getAttribute('data-workline-detail'))];if(scope)detail(scope.scope,scope.title);});
-    allInputs.forEach(function(input){input.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(draw,120);});});
+    allInputs.forEach(function(input){function update(){clearTimeout(timer);timer=setTimeout(draw,120);}input.addEventListener('input',update);if(input.tagName==='SELECT')input.addEventListener('change',update);});
     document.getElementById('showAllYearlyPrs').addEventListener('click',function(){detail({},'PR ทั้งหมดตามตัวกรอง');});
     document.getElementById('resetYearlyPrFilters').addEventListener('click',function(){clearTimeout(timer);allInputs.forEach(function(input){input.value='';});selection=null;draw();});
     document.getElementById('backToYearlyWorklines').addEventListener('click',function(){selection=null;draw();document.getElementById('yearlyDrilldown').scrollIntoView({behavior:'smooth',block:'start'});});

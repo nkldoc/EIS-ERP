@@ -79,7 +79,7 @@ Ext.AppUx = function (app, menu) {
       frame: false,
       border: false,
       style: "border-bottom:1px solid #000; font:bold 12px 'Mitr', sans-serif; padding-left:5px;",
-      id: "buttonGroup0",
+      id: panel.id + "Header",
       items: [
         { xtype: "label", style: "margin-right:5px;", text: "no" },
         { xtype: "displayfield", width: 200, value: "สายงาน" },
@@ -90,6 +90,66 @@ Ext.AppUx = function (app, menu) {
       ],
     }));
     panel.doLayout();
+  };
+  Ext.showTorDepartmentScoreDetail = function (record) {
+    if (Ext.getCmp("torScoreDepartmentDetailWindowID")) {
+      Ext.getCmp("torScoreDepartmentDetailWindowID").destroy();
+    }
+    var yearField = Ext.getCmp("torScoreDepartmentYearID");
+    var budgetYear = yearField ? parseInt(yearField.getValue(), 10) : Ext.bgYear;
+    var departmentName = record.get("c_name") || "ไม่ระบุสายงาน";
+    var detailStore = new Ext.data.JsonStore({
+      autoDestroy: true,
+      autoLoad: true,
+      url: "api/All_spAlert.php",
+      baseParams: {
+        type: "sp_tor_department_emp",
+        dc_department_id: record.get("dc_department_id"),
+        i_yyyy: budgetYear,
+      },
+      root: "data",
+      idProperty: "id",
+      fields: ["id", "sp_emp_id", "c_name", "dc_department_id", "c_tor_id", "score"],
+    });
+    new Ext.Window({
+      id: "torScoreDepartmentDetailWindowID",
+      title: "รายละเอียด " + departmentName + " — ปีงบประมาณ " + (budgetYear + 543),
+      modal: true,
+      width: 650,
+      height: 420,
+      layout: "fit",
+      items: [
+        {
+          xtype: "grid",
+          store: detailStore,
+          stripeRows: true,
+          viewConfig: { forceFit: true },
+          columns: [
+            new Ext.grid.RowNumberer({ header: "ลำดับ", width: 45 }),
+            { header: "ผู้รับผิดชอบ", dataIndex: "c_name", sortable: true },
+            { header: "จำนวน PR", dataIndex: "c_tor_id", width: 90, align: "center", sortable: true },
+            {
+              header: "คะแนน",
+              dataIndex: "score",
+              width: 100,
+              align: "right",
+              sortable: true,
+              renderer: function (value) {
+                return parseFloat(value || 0).toFixed(2);
+              },
+            },
+          ],
+        },
+      ],
+      buttons: [
+        {
+          text: "ปิด",
+          handler: function () {
+            Ext.getCmp("torScoreDepartmentDetailWindowID").destroy();
+          },
+        },
+      ],
+    }).show();
   };
   // copy text in cell on select row no
   function winProcess(rec) {
@@ -2475,11 +2535,11 @@ Ext.AppUx = function (app, menu) {
                             frame: false,
                             border: false,
                             style: "border-bottom:1px solid #ccc;  font:bold 12px 'Mitr', sans-serif; padding:5px;",
-                            id: "buttonGroup" + pr_about,
+                            id: "torScoreEmpButtonGroup" + pr_about,
                             items: [
                               {
                                 xtype: "label",
-                                id: "labelID" + pr_about,
+                                id: "torScoreEmpLabel" + pr_about,
                                 style: "margin-right:5px;",
                                 text: i + 1 + ". ",
                               },
@@ -2623,11 +2683,11 @@ Ext.AppUx = function (app, menu) {
                             frame: false,
                             border: false,
                             style: "border-bottom:1px solid #ccc;  font:bold 12px 'Mitr', sans-serif; padding:5px;",
-                            id: "buttonGroup" + pr_about,
+                            id: "torScoreDepartmentButtonGroup" + pr_about,
                             items: [
                               {
                                 xtype: "label",
-                                id: "labelID" + pr_about,
+                                id: "torScoreDepartmentLabel" + pr_about,
                                 style: "margin-right:5px;",
                                 text: i + 1 + ". ",
                               },
@@ -2642,11 +2702,14 @@ Ext.AppUx = function (app, menu) {
                                 width: 9,
                               },
                               {
-                                xtype: "displayfield",
+                                xtype: "button",
                                 name: "score[" + pr_about + "]",
-                                value: pr_aboutRs.get("c_tor_id"),
-                                readOnly: true,
+                                text: String(pr_aboutRs.get("c_tor_id")),
                                 width: 80,
+                                tooltip: "แสดงรายละเอียดผู้รับผิดชอบและจำนวน PR",
+                                handler: function () {
+                                  Ext.showTorDepartmentScoreDetail(pr_aboutRs);
+                                },
                               },
                               {
                                 xtype: "displayfield",

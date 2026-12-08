@@ -8,6 +8,7 @@ require __DIR__.'/../public/supplies/bi/api/ProcurementReportScope.php';
 require __DIR__.'/../public/supplies/bi/api/ProcurementYearlyStatusFilter.php';
 require __DIR__.'/../public/supplies/bi/api/ProcurementDocuments.php';
 require __DIR__.'/../public/supplies/bi/api/ProcurementYearlyItems.php';
+require __DIR__.'/../public/supplies/bi/api/ProcurementWorklineFilter.php';
 function reportQuery($sql,$params=array()) {
     global $conn;
     $stmt=sqlsrv_query($conn,$sql,$params,array('QueryTimeout'=>60));
@@ -41,7 +42,8 @@ foreach($overview as $r) {
     reportCheck($r['inspection_total']<=$r['period_total'],'Inspections cannot exceed installments');
 }
 $population=$scope; $statusCondition=''; $statusExpression=procurementYearlyStatusExpression('s');
-$vars=compact('population','statusCondition','statusExpression');
+$worklineCondition='';
+$vars=compact('population','statusCondition','statusExpression','worklineCondition');
 $monthly=reportQuery(reportAssignment('List_Rep_Yearly_PR_Performance_Summary.php','sqlMain',$vars));
 $statuses=reportQuery(reportAssignment('List_Rep_Yearly_PR_Performance_Summary.php','totalsSql',$vars));
 $funds=reportQuery(reportAssignment('List_Rep_Yearly_PR_Performance_Summary.php','fundSql',$vars));
@@ -66,6 +68,23 @@ foreach($itemRows as $row){
 }
 reportCheck(array_sum($worklines)===count($overview)&&array_sum($methods)===count($overview),'Yearly workline/method totals must equal clicked PR total');
 reportCheck($itemCount>0,'Live yearly PR line items must be loaded');
+foreach(array_keys($worklines) as $worklineId){
+    $bound=array();$lineCondition=procurementWorklineCondition('s',$bound,array('workline_id'=>$worklineId));
+    $lineVars=array_merge($vars,array('worklineCondition'=>$lineCondition));
+    $lineMonthly=reportQuery(reportAssignment('List_Rep_Yearly_PR_Performance_Summary.php','sqlMain',$lineVars),$bound);
+    $lineStatuses=reportQuery(reportAssignment('List_Rep_Yearly_PR_Performance_Summary.php','totalsSql',$lineVars),$bound);
+    $lineFunds=reportQuery(reportAssignment('List_Rep_Yearly_PR_Performance_Summary.php','fundSql',$lineVars),$bound);
+    $countMonthly=0;$countStatuses=0;$amountFunds=0;
+    foreach($lineMonthly as $r)if($r['year_th']==2570)$countMonthly+=(int)$r['total_pr'];
+    foreach($lineStatuses as $r)if($r['year_th']==2570)$countStatuses+=(int)$r['total_pr'];
+    foreach($lineFunds as $r)if($r['year_th']==2570)$amountFunds+=(float)$r['amount'];
+    $visible=array_values(array_filter($overview,function($r)use($worklineId){return (int)$r['workline_id']===(int)$worklineId;}));
+    $detailBound=array();$detailCondition=' AND '.procurementReportScope('b').' AND b.i_yyyy=2027'.procurementWorklineCondition('b',$detailBound,array('workline_id'=>$worklineId));
+    $lineDetail=reportQuery(reportAssignment('List_DetailBgV6.php','sqlMain',array('where'=>$detailCondition,'typeCondition'=>'')),$detailBound);
+    $wantedIds=array_column($visible,'tor_id');$foundIds=array_column($lineDetail,'pr_id');sort($wantedIds);sort($foundIds);
+    reportCheck($wantedIds===$foundIds&&count($visible)===$countMonthly&&$countMonthly===$countStatuses,'Overview/yearly/status/detail workline IDs or counts diverged');
+    reportCheck(abs(array_sum(array_column($visible,'pr_amount'))-$amountFunds)<0.02,'Workline funding amounts diverged');
+}
 foreach(array('all','assigned') as $assignment){
     $expected=0;
     foreach(($assignment==='all'?$monthly:$statuses) as $entry){

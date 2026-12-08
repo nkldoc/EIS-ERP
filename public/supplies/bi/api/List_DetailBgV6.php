@@ -5,6 +5,7 @@ include("../../lib/date/i_date.class.php");
 
 require_once __DIR__ . "/ProcurementYearlyStatusFilter.php";
 require_once __DIR__ . '/ProcurementReportStatus.php';
+require_once __DIR__ . '/ProcurementWorklineFilter.php';
 
 $db = new DatabaseServer();
 $date = new i_date();
@@ -24,6 +25,7 @@ function List_QueryParam()
 
 	$detailMap = [];
 	$where = "";
+    $scopeParams=array();
 	// if ($_REQUEST["col"] == "income_check") {
 	// } else if ($_REQUEST["col"] == "bkk_check") {
 	// } else if ($_REQUEST["col"] == "gov_check") {
@@ -72,6 +74,7 @@ function List_QueryParam()
         require_once __DIR__ . "/ProcurementReportScope.php";
         $where .= " AND " . procurementReportScope("b");
         $where .= procurementYearlyStatusCondition("b");
+        try {$where.=procurementWorklineCondition('b',$scopeParams);}catch(InvalidArgumentException $e){http_response_code(400);return json_encode(array('success'=>false,'data'=>array(),'msg'=>'Invalid workline'));}
         $typeCondition = "";
 	}
 	$sqlMain = "SET NOCOUNT ON 
@@ -112,7 +115,7 @@ function List_QueryParam()
 						{$where}   
 						
 ";
-	$stmt = $db->QueryParam($sqlMain, array());
+	$stmt = $db->QueryParam($sqlMain, $scopeParams);
 	// /******echo sql******/
 	// $sql = (@$sqlMain) ? $sqlMain : $sql;
 	// $arr = (@$arrParam) ? $arrParam : ((@$arrValue) ? $arrValue : array());

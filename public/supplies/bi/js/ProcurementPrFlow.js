@@ -45,14 +45,17 @@
   }
   function draw() {
     var holder=document.getElementById('prFlowBoard');if(!holder)return;
-    var data=model(currentRows,selectedGroup,selectedOwner,getStage);scopes=[];
+    var shared=window.procurementReportFilters,line=document.getElementById('prFlowWorklineFilter'),method=document.getElementById('prFlowMethodFilter'),workline=line?line.value:'',methodId=method?method.value:'';
+    var scoped=shared?currentRows.filter(function(row){return shared.matches(row,workline,methodId);}):currentRows;
+    var data=model(scoped,selectedGroup,selectedOwner,getStage);scopes=[];
     var group=groups.find(function(g){return g.key===selectedGroup;}),assigned=owners.find(function(g){return g.key===selectedOwner;});
-    var path=['PR ทั้งหมด'].concat(group?[group.label]:[],assigned?[assigned.label]:[]).join(' → ');
+    var basePath=['PR ทั้งหมด'].concat(workline&&line.selectedOptions?[line.selectedOptions[0].textContent]:[],methodId&&method.selectedOptions?[method.selectedOptions[0].textContent]:[]).join(' → ');
+    var path=[basePath].concat(group?[group.label]:[],assigned?[assigned.label]:[]).join(' → ');
     document.getElementById('prFlowPath').textContent=path;
-    document.getElementById('resetPrFlow').disabled=!selectedGroup&&!selectedOwner;
-    var root='<div class="pr-flow-root"><span>ใบขอซื้อ / ขอจ้าง</span><strong>PR</strong>'+detailButton(data.rows,'PR ทั้งหมด',num(data.rows.length)+' <small>รายการ ↗</small>')+'<p>นับ PR ไม่ซ้ำ</p></div>';
-    var categories=data.groups.map(function(g){return card(g,'group','PR '+g.label);}).join('');
-    var assignments=data.owners.map(function(g){return card(g,'owner',path+' → '+g.label);}).join('');
+    document.getElementById('resetPrFlow').disabled=!selectedGroup&&!selectedOwner&&!workline&&!methodId;
+    var root='<div class="pr-flow-root"><span>ใบขอซื้อ / ขอจ้าง</span><strong>PR</strong>'+detailButton(data.rows,basePath,num(data.rows.length)+' <small>รายการ ↗</small>')+'<p>นับ PR ไม่ซ้ำ</p></div>';
+    var categories=data.groups.map(function(g){return card(g,'group',basePath+' → '+g.label);}).join('');
+    var assignments=data.owners.map(function(g){return card(g,'owner',basePath+(group?' → '+group.label:'')+' → '+g.label);}).join('');
     var statuses=data.statuses.map(function(g){
       var types=Array.from(new Set(g.rows.map(getType))).sort();
       return '<article class="pr-flow-status"><div class="pr-flow-card-main"><span>'+esc(g.label)+'</span>'+detailButton(g.rows,path+' → '+g.label,num(g.rows.length)+' <small>PR ↗</small>')+'</div><div class="pr-flow-type-list">'+types.map(function(type){var rows=g.rows.filter(function(row){return getType(row)===type;});return detailButton(rows,path+' → '+g.label+' → '+type,esc(type)+' <b>'+num(rows.length)+'</b>','pr-flow-type');}).join('')+'</div></article>';
@@ -62,6 +65,8 @@
   function render(rows,stage,type,details) {
     var holder=document.getElementById('prFlowBoard');if(!holder)return;
     currentRows=rows;getStage=stage;getType=type;openDetails=details;
+    var shared=window.procurementReportFilters;
+    if(shared){shared.fill(document.getElementById('prFlowWorklineFilter'),shared.options(rows,'workline'),'รวมทุกสายงาน');shared.fill(document.getElementById('prFlowMethodFilter'),shared.options(rows,'method'),'รวมทุกวิธีดำเนินงาน');}
     if(!holder.dataset.bound) {
       holder.dataset.bound='1';
       holder.addEventListener('click',function(event){
@@ -73,7 +78,8 @@
         else selectedOwner=selectedOwner===key?'':key;
         draw();
       });
-      document.getElementById('resetPrFlow').addEventListener('click',function(){selectedGroup='';selectedOwner='';draw();});
+      ['prFlowWorklineFilter','prFlowMethodFilter'].forEach(function(id){var select=document.getElementById(id);if(select)select.addEventListener('change',function(){selectedGroup='';selectedOwner='';draw();});});
+      document.getElementById('resetPrFlow').addEventListener('click',function(){selectedGroup='';selectedOwner='';['prFlowWorklineFilter','prFlowMethodFilter'].forEach(function(id){var select=document.getElementById(id);if(select)select.value='';});draw();});
     }
     draw();
   }

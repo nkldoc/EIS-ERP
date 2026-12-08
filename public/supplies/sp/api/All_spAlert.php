@@ -194,7 +194,7 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
                     , a.[c_name] as c_department
                     , a.[i_seq]
                     , a.[i_show]
-                        , isnull((select count(sp_tor_id) from score_year where sp_emp_id=e.sp_emp_id),0) as c_tor_id
+                        , isnull((select count(distinct sp_tor_id) from score_year where sp_emp_id=e.sp_emp_id),0) as c_tor_id
                         , sum(b.score) as score
                 FROM dbo.sp_emp e
 		inner join [NMU_ERP].[dbo].[sp_department] a on a.dc_department_id = e.dc_department_id
@@ -239,7 +239,7 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
                     ,a.[c_name]
                     ,a.[i_seq]
                     ,a.[i_show]
-                        , isnull((select count(sp_tor_id) from score_year where dc_department_id=a.dc_department_id),0) as c_tor_id
+                        , isnull((select count(distinct sp_tor_id) from score_year where dc_department_id=a.dc_department_id),0) as c_tor_id
                         , sum(b.score) as score
                 FROM [NMU_ERP].[dbo].[sp_department] a
                 left join score_year b on a.[dc_department_id]=b.[dc_department_id]
@@ -262,6 +262,47 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
                 "score" => floatVal($row["score"])
             );
             ${$root}[] = $temp;
+        }
+    }
+} else if ($_REQUEST["type"] == "sp_tor_department_emp") {
+    $dc_department_id = intval($_REQUEST["dc_department_id"] ?? 0);
+    $i_yyyy = intval($_REQUEST["i_yyyy"] ?? 0);
+    if ($dc_department_id <= 0 || $i_yyyy <= 0) {
+        http_response_code(400);
+        echo json_encode(array("success" => false, "msg" => "กรุณาระบุสายงานและปีงบประมาณ"));
+        exit;
+    }
+
+    $sqlMain = "WITH score_year AS (
+                    SELECT v.*
+                    FROM [NMU_ERP].[dbo].[view_sp_tor_work_socore] v
+                    INNER JOIN [NMU_ERP].[dbo].[sp_tor] t ON t.tor_id=v.sp_tor_id
+                    WHERE t.i_yyyy=?
+                        AND v.dc_department_id=?
+                )
+                SELECT e.sp_emp_id AS id
+                    ,e.c_name
+                    ,e.dc_department_id
+                    ,COUNT(DISTINCT s.sp_tor_id) AS c_tor_id
+                    ,ISNULL(SUM(s.score),0) AS score
+                FROM dbo.sp_emp e
+                LEFT JOIN score_year s ON s.sp_emp_id=e.sp_emp_id
+                WHERE e.dc_department_id=?
+                    AND e.i_enable=1
+                GROUP BY e.sp_emp_id,e.c_name,e.dc_department_id
+                ORDER BY e.c_name";
+    $arrParam = array($i_yyyy, $dc_department_id, $dc_department_id);
+    $stmt = $db->QueryParam($sqlMain, $arrParam);
+    if ($stmt) {
+        while ($row = $db->Fetch($stmt)) {
+            ${$root}[] = array(
+                "id" => "{$row["id"]}",
+                "sp_emp_id" => "{$row["id"]}",
+                "c_name" => "{$row["c_name"]}",
+                "dc_department_id" => "{$row["dc_department_id"]}",
+                "c_tor_id" => intval($row["c_tor_id"]),
+                "score" => floatval($row["score"])
+            );
         }
     }
 } else if ($_REQUEST["type"] == "sp_type_bg") {

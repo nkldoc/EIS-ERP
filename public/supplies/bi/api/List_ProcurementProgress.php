@@ -41,6 +41,8 @@ if ($keyword !== "") {
 
 $sql = "SELECT
             s.tor_id, s.c_code AS pr_code, s.c_name, s.i_yyyy, s.i_type_bg,
+            ISNULL(s.dc_department_id,0) AS workline_id,ISNULL(s.tor_type_id,0) AS method_id,
+            ISNULL((SELECT TOP 1 dept.c_name FROM dbo.sp_department dept WHERE dept.dc_department_id=s.dc_department_id),N'ยังไม่ระบุสายงาน') AS workline_name,
             ISNULL(s.sp_emp_id, 0) AS assigned_owner_id, ISNULL(s.plan_status, 0) AS plan_status,
             s.plan_code,s.plan_seq,
             s.c_overlap AS pr_overlap_code, s.i_overlap AS pr_overlap_flag, s.i_yyyy_overlap AS pr_overlap_year,
