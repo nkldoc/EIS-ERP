@@ -136,6 +136,7 @@ $_SESSION['menu'] = "{$pg->get_menu()}"; ?>';
         <script type="text/javascript" src="./tor/contractDetails.js?_dc=<?= filemtime(__DIR__ . '/tor/contractDetails.js'); ?>"></script>
         <script type="text/javascript" src="./tor/checkingParent.js?_dc=<?= filemtime(__DIR__ . '/tor/checkingParent.js'); ?>"></script>
         <script type="text/javascript" src="./tor/checkingChildNumber.js?_dc=<?= filemtime(__DIR__ . '/tor/checkingChildNumber.js'); ?>"></script>
+        <script type="text/javascript" src="./tor/checkingClosedPeriod.js?_dc=<?= filemtime(__DIR__ . '/tor/checkingClosedPeriod.js'); ?>"></script>
         <script type="text/javascript" src="./tor/<?PHP echo $js; ?>"></script>
         <?php if ($adminDetailCheckId > 0): ?>
         <style>#tabpanel-edit-custom > .x-tab-panel-header{display:none!important}</style>

@@ -13709,7 +13709,7 @@ Ext.AppUx = function (app, menu) {
                                                                                 },
                                                                         }, {
                                                                                 xtype: 'displayfield',
-                                                                                value: '<span style=\'color:blue;font-weight:bold;\'>ตรวจรับครุภัณฑ์'
+                                                                                value: '<span style=\'display:inline-block;background:#fff8e1;color:#3e3420;border:1px solid #e4cf8a;border-left:4px solid #d59b20;border-radius:4px;padding:10px 14px;line-height:1.8;font-weight:normal;\'>ตรวจรับครุภัณฑ์'
                                                                                         + '<br>- งวดเดียว/แหล่งเงินเดียว: ให้เลือกประเภทครุภัณฑ์จริง'
                                                                                         + '<br>- งวดเดียว/หลายแหล่งเงิน: บังคับบัญชีพัก <code>9999</code>'
                                                                                         + '<br>- หลายงวด: บังคับงานระหว่างดำเนินการ'
@@ -14669,6 +14669,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 maxValue: new Date(),
                                                                                                 readOnly: Ext.selectRow.data.c_checking_code != null ? true : false,
                                                                                                 validator: function (val) {
+                                                                                                        if (this.closedPeriodPending) return this.closedPeriodError;
                                                                                                         if (Ext.isEmpty(val)) {
                                                                                                                 return "กรุณากรอก วันที่ออกเอกสาร ";
                                                                                                         } else {
@@ -14676,6 +14677,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                         }
                                                                                                 },
                                                                                                 listeners: {
+                                                                                                        afterrender: Ext.loadCheckingClosedPeriod,
                                                                                                         blur: function () {
                                                                                                                 if (Ext.getCmp("i_is_warrantyID").getValue().inputValue == 1) {
                                                                                                                         getWarraty();

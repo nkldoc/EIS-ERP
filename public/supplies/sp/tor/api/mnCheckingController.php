@@ -3190,6 +3190,16 @@ switch ($mode) {
         $stmt = $db->QueryParam($sql, $arrParam);
         break;
     case "GENCHECKINGCODE":
+        require_once __DIR__.'/checkingPeriodGuard.php';
+        try {
+            $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), checkingClosedPeriod($db));
+            if ($periodError !== '') throw new DomainException($periodError);
+        } catch (Throwable $error) {
+            $db->RollBackTran();
+            echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
         requirePaidCheckingAdmin($db, $data['id'] ?? 0);
         require_once __DIR__.'/checkingChildNumber.php';
         try {

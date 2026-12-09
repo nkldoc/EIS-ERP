@@ -177,6 +177,16 @@ switch ($mode){
                 echo json_encode(array("reval" => 1, "success" => "Error", "msg" => "วันที่ตรวจรับไม่ถูกต้อง"));
                 exit;
             }
+
+            require_once __DIR__.'/checkingPeriodGuard.php';
+            try {
+                $periodError = checkingPeriodDateError($checkingDateText, checkingClosedPeriod($db));
+                if ($periodError !== '') throw new DomainException($periodError);
+            } catch (Throwable $error) {
+                $db->RollBackTran();
+                echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE);
+                exit;
+            }
             $checkingMonth = (int) $checkingDate->format('n');
             $fiscalYear = (int) $checkingDate->format('Y') + ($checkingMonth >= 10 ? 1 : 0);
             $year_th = ($fiscalYear + 543) % 100;
