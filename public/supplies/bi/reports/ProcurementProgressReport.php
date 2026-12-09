@@ -196,7 +196,7 @@ if (empty($_SESSION['user_id'])) {
     <header><div><h2 id="problemDetailsTitle">รายละเอียดปัญหา PR</h2><p id="problemDetailsProject"></p></div><button id="closeProblemDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
     <div class="problem-details-layout"><div id="problemDetailsContent"></div><section class="problem-history-section"><h3>ประวัติการติดตามทั้งหมด</h3><div id="problemDetailsHistory" class="table-scroll" aria-live="polite"></div></section></div>
 </dialog>
-<script src="../js/ProcurementLoadProgress.js?v=20261209-tabs"></script>
+<script src="../js/ProcurementLoadProgress.js?v=20261209-live-clock"></script>
 <script src="../js/ProcurementReportFilters.js?v=20261208-1"></script>
 <script src="../js/ProcurementDetailTools.js?v=20261209-cancelled"></script>
 <script src="../js/ProcurementFinancialReports.js?v=20261208-workline"></script>

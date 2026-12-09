@@ -16,9 +16,18 @@
     return {root:root,panel:panel,button:document.querySelector('.dashboard-tabs button[data-tab="'+tab+'"]')};
   }
   function begin(tab,stages){
-    var ui=surface(tab),start=performance.now(),completed=0;
-    var state={percent:0};states[tab]=state;
+    var previous=states[tab];
+    if(previous&&previous.timer!=null)clearInterval(previous.timer);
+    var ui=surface(tab),start=previous&&previous.running?previous.started:performance.now(),completed=0;
+    var state={percent:0,started:start,running:true,timer:null};states[tab]=state;
     function current(){return states[tab]===state;}
+    function updateElapsed(){
+      if(current()&&ui)ui.panel.querySelector('small').textContent=((performance.now()-start)/1000).toFixed(1)+' วินาที';
+    }
+    function stopClock(){
+      if(state.timer!=null)clearInterval(state.timer);
+      state.timer=null;state.running=false;
+    }
     function badge(text,busy,error){
       if(!ui||!ui.button)return;
       var label=ui.button.querySelector('.tab-load-badge');
@@ -35,25 +44,27 @@
       ui.panel.querySelector('strong').textContent='กำลังโหลด '+tabs[tab][1];
       ui.panel.querySelector('b').textContent=waiting?'กำลังประมวลผล':state.percent+'%';
       ui.panel.querySelector('[role="status"]').textContent=label;
-      ui.panel.querySelector('small').textContent=((performance.now()-start)/1000).toFixed(1)+' วินาที';
+      updateElapsed();
       ui.panel.querySelector('button').hidden=true;badge('กำลังโหลด',true,false);
     }
     function finish(error){
       if(!current()||!ui)return;
+      stopClock();
       ui.root.setAttribute('aria-busy','false');
       ui.panel.classList.toggle('is-error',!!error);ui.panel.classList.toggle('is-complete',!error);
       ui.panel.querySelector('progress').value=error?state.percent:100;
       ui.panel.querySelector('strong').textContent=error?'โหลด '+tabs[tab][1]+' ไม่สำเร็จ':tabs[tab][1]+' พร้อมแสดงผล';
       ui.panel.querySelector('b').textContent=error?'ไม่สำเร็จ':'100%';
       ui.panel.querySelector('[role="status"]').textContent=error?error.message:'โหลดเสร็จสมบูรณ์';
-      ui.panel.querySelector('small').textContent=((performance.now()-start)/1000).toFixed(1)+' วินาที';
+      updateElapsed();
       var retry=ui.panel.querySelector('button');retry.hidden=!error;
       retry.onclick=function(){var target=document.getElementById(tab==='monthly'?'refreshYearlySummary':tab==='contract'?'retryContractLoad':'refreshButton');if(target)target.click();};
       badge(error?'โหลดไม่สำเร็จ':'พร้อม',false,!!error);
       if(!error)setTimeout(function(){if(current())ui.panel.hidden=true;},1200);
     }
     set(0,'เตรียมข้อมูล',true);
-    return {set:set,finish:finish,isCurrent:current,cancel:function(){if(current()&&ui){ui.panel.hidden=true;ui.root.setAttribute('aria-busy','false');badge('',false,false);}},
+    if(ui)state.timer=setInterval(updateElapsed,100);
+    return {set:set,finish:finish,isCurrent:current,cancel:function(){stopClock();if(current()&&ui){ui.panel.hidden=true;ui.root.setAttribute('aria-busy','false');badge('',false,false);}},
       step:async function(label,work){
         var next=completed+1;set(state.percent,stages[completed]||label,!!work);
         var result=work?await work():undefined;
