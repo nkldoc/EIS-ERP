@@ -13,7 +13,7 @@ const context = {
   el:id=>elements[id],
   documentValues:()=>[],reportMetaValues:()=>[],overlapCodeLabel:()=>'',
   fillSelect(select){select.value='';}, unique(){return ['A','B'];},
-  updateReportContext(){}, render(){renders++;}, alert(){},
+  resetReportDetails(){}, updateReportContext(){}, render(){renders++;}, alert(){},
   fetch(url){requests.push(url);return Promise.resolve({ok:true,json:()=>Promise.resolve(fail?{success:false,msg:'failure'}:{success:true,data:[{fund_source:'A'},{fund_source:'B'}]})});}
 };
 vm.createContext(context);

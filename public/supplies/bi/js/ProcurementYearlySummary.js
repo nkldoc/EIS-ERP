@@ -192,5 +192,5 @@
       else if (chart) chart.resize();
     }
   });
-  load();
+  // Load the yearly report only on first opening its tab or explicit refresh.
 })();

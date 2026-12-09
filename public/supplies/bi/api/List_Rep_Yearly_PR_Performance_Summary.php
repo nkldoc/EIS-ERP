@@ -7,6 +7,7 @@ require_once __DIR__ . "/ProcurementYearlyStatusFilter.php";
 
 require_once __DIR__ . '/ProcurementReportScope.php';
 require_once __DIR__ . '/ProcurementWorklineFilter.php';
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 $db = new DatabaseServer();
 $date = new i_date();
 

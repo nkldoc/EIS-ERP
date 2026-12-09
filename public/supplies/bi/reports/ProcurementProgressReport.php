@@ -123,6 +123,9 @@ if (empty($_SESSION['user_id'])) {
     </section>
     <section id="contractTab" class="tab-pane">
         <div class="tab-title"><div><h2>ภาพรวมการบริหารสัญญาและการเบิกจ่าย</h2><p>สรุปสัญญา งวดงาน การรับของ ตรวจรับ และการเบิกจ่ายตามตัวกรองรายงาน</p></div></div>
+        <p id="contractLoadState" class="muted" role="status">ข้อมูลสัญญาจะโหลดเมื่อเปิดแท็บนี้</p>
+        <button id="retryContractLoad" type="button" hidden>ลองโหลดข้อมูลสัญญาอีกครั้ง</button>
+        <div id="contractReportContent" hidden>
         <div class="ratio-grid">
             <article class="panel ratio-card"><div><b>▧ สัดส่วนการบริหารสัญญา (ภาพรวม)</b><strong id="contractPercent">0%</strong></div><div class="progress purple-bar"><span id="contractBar"></span></div><footer><span>บริหารสัญญา: <b id="contractJobs">0</b> รายการ</span><span>งานทั้งหมด: <b id="ratioTotal">0</b> รายการ</span></footer></article>
             <article class="panel ratio-card"><div><b>◴ ความคืบหน้าการเบิกจ่าย (ภาพรวม)</b><strong class="green-text" id="paymentPercent">0%</strong></div><div class="progress green-bar"><span id="paymentBar"></span></div><footer><span>เบิกจ่ายสมบูรณ์: <b id="paidJobs">0</b> รายการ</span><span>รวมที่ต้องจัดการ: <b id="managedJobs">0</b> รายการ</span></footer></article>
@@ -133,6 +136,7 @@ if (empty($_SESSION['user_id'])) {
         <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 2 สัญญาและงวดงาน แยกตามแหล่งเงิน</h2><p class="muted">เฉพาะสัญญาที่จัดทำงวด · คลิกจำนวนเพื่อดูรายละเอียดสัญญา</p></div><label>แสดงตาม <select id="contractFundMode"><option value="contract">สัญญา / วงเงินสัญญา</option><option value="installment">งวด / วงเงินงวด</option></select></label></div><div id="contractFundTable" class="table-scroll"></div></article>
         <article class="panel"><div class="panel-heading"><div><h2>ชุดที่ 3 สัญญารายเดือน แยกตามประเภท</h2><p class="muted">ใช้เดือนจากวันที่สัญญา · คลิกแท่งกราฟหรือจำนวนในตารางเพื่อดูรายละเอียด</p></div><label>แสดง <select id="contractMonthMetric"><option value="count">จำนวนสัญญา</option><option value="amount">วงเงินสัญญา (บาท)</option></select></label></div><div class="chart-holder"><canvas id="contractMonthChart"></canvas></div><div id="contractMonthTable" class="table-scroll"></div></article>
         <section id="executiveFinancialReports" aria-label="รายงานสรุปการเงินและกำหนดงวดสัญญา"></section>
+        </div>
     </section>
     <section id="kpiTab" class="tab-pane">
         <article class="panel kpi-chart-panel"><div class="panel-heading"><h2>◎ สัดส่วนสถานะ KPI (แบ่งตามประเภท 60, 75, 100 วัน)</h2></div><div class="kpi-donut-grid">
@@ -198,6 +202,6 @@ if (empty($_SESSION['user_id'])) {
 <script src="../js/ProcurementFinancialReports.js?v=20261208-workline"></script>
 <script src="../js/ProcurementPrFlow.js?v=20261208-workline"></script>
 <script src="../js/ProcurementPopulation.js?v=20261209-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261209-population"></script>
-<script src="../js/ProcurementYearlySummary.js?v=20261209-population"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261209-performance"></script>
+<script src="../js/ProcurementYearlySummary.js?v=20261209-performance"></script>
 </body></html>
