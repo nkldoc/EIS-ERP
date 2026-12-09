@@ -920,22 +920,19 @@ Ext.onReady(function () {
             .replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
     }
     var root = new Ext.tree.AsyncTreeNode();
-    var frequentMenuUser = Ext.session.user_id;
-    function frequentMenuKey() {
-        return 'supplies.favoriteMenus.' + frequentMenuUser + '.' + localStorage.getItem('supplies_parentId');
-    }
     function readFrequentMenus() {
-        try { return JSON.parse(localStorage.getItem(frequentMenuKey()) || '{}') || {}; }
-        catch (e) { return {}; }
+        return Ext.suppliesPersonalItems.favorites;
     }
-    function setFavoriteMenu(menuId, checked) {
-        var favorites = readFrequentMenus();
-        if (checked) favorites[menuId] = true;
-        else delete favorites[menuId];
-        try { localStorage.setItem(frequentMenuKey(), JSON.stringify(favorites)); }
-        catch (e) { Ext.Msg.alert('Error', 'Unable to save favorite menus'); return false; }
-        renderFrequentMenus();
-        return true;
+    function setFavoriteMenu(menuId, checked, done) {
+        var personal = Ext.suppliesPersonalItems;
+        if (!personal.token) { personal.refresh(function (data) { if (data) setFavoriteMenu(menuId, checked, done); }); return; }
+        personal.request('favorite_save', {menu_id: menuId, checked: checked ? 1 : 0}, function (data) {
+            if (data) {
+                if (checked) personal.favorites[menuId] = true; else delete personal.favorites[menuId];
+                renderFrequentMenus();
+                if (done) done();
+            } else renderFrequentMenus();
+        });
     }
     function bindFavoriteMenuCheckboxes(field) {
         if (field.favoriteCheckboxesBound) return;
@@ -952,16 +949,19 @@ Ext.onReady(function () {
             event.stopPropagation();
             var row = Ext.fly(event.target).findParent('.x-combo-list-item', field.list.dom);
             var index = field.view.indexOf(row), record = field.store.getAt(index);
-            if (record && setFavoriteMenu(record.get('menuId'), !record.get('favorite'))) {
-                record.set('favorite', !record.get('favorite'));
-                field.view.refresh();
+            if (record) {
+                var checked = !record.get('favorite');
+                setFavoriteMenu(record.get('menuId'), checked, function () {
+                    record.set('favorite', checked);
+                    field.view.refresh();
+                });
             }
         }, true);
     }
     function renderFrequentMenus() {
         var favorites = readFrequentMenus(), menus = [], folder = root.findChild('id', 'supplies-frequent-menus');
         root.cascade(function (node) {
-            if (node.leaf && !node.attributes.frequentOriginalId && favorites[node.id]) menus.push(node);
+            if (node.leaf && !node.attributes.frequentOriginalId && !node.attributes.personalNoteId && favorites[node.id]) menus.push(node);
         });
         if (!folder) {
             folder = new Ext.tree.TreeNode({id: 'supplies-frequent-menus', text: 'เมนูที่ใช้บ่อยที่สุด', leaf: false, expanded: true});
@@ -974,8 +974,16 @@ Ext.onReady(function () {
                 icon: menu.attributes.icon, iconCls: menu.attributes.iconCls, cls: menu.attributes.cls, frequentOriginalId: menu.id,
                 checked: true}));
         }
+        Ext.each(Ext.suppliesPersonalItems.notes, function (note) {
+            var parts = note.note_date.split('-');
+            var label = note.title + ' · ' + parts[2] + '-' + parts[1] + '-' + (Number(parts[0])+543);
+            folder.appendChild(new Ext.tree.TreeNode({id: 'supplies-note-' + note.note_id,
+                text: Ext.util.Format.htmlEncode(label), leaf: true, personalNoteId: note.note_id,
+                icon: './images/icons/text_columns.png'}));
+        });
         folder.expand(false, false);
     }
+    Ext.suppliesPersonalItems.onchange = renderFrequentMenus;
     var loader = new Ext.tree.TreeLoader({
         preloadChildren: true,
         dataUrl: "/supplies/api/userMenu/userTree.php",
@@ -986,7 +994,8 @@ Ext.onReady(function () {
         // The API returns every permitted level, but Ext 3 normally creates only
         // expanded branches. Materialize collapsed branches for search/favorites.
         loadedNode.eachChild(function (child) { treeLoader.doPreload(child); });
-        renderFrequentMenus();
+        if (loadedNode === root) Ext.suppliesPersonalItems.refresh();
+        else renderFrequentMenus();
     });
     Ext.urlEIS =
             location.protocol + '//' +
@@ -1024,7 +1033,7 @@ Ext.onReady(function () {
                 beforequery: function (event) {
                     var field=event.combo, query=menuSearchText(event.query).toLowerCase(), matches=[];
                     root.cascade(function (node) {
-                        if(node.leaf&&!node.attributes.frequentOriginalId){
+                        if(node.leaf&&!node.attributes.frequentOriginalId&&!node.attributes.personalNoteId){
                             var text=menuSearchText(node.text);
                             if(query&&text.toLowerCase().indexOf(query)!==-1)matches.push([node.id,text,!!readFrequentMenus()[node.id]]);
                         }
@@ -1169,6 +1178,7 @@ Ext.onReady(function () {
         }
     });
     TreePanel1.on("click", function (n) {
+        if (n.attributes.personalNoteId) { Ext.openSuppliesNotebook(n.attributes.personalNoteId); return; }
         if (n.leaf) {
             var originalMenuId = n.attributes.frequentOriginalId || n.id;
             // ignore clicks on folders and currently selected node
@@ -2923,7 +2933,25 @@ Ext.onReady(function () {
             Ext.EventObject.stopEvent();
             menu.showAt(Ext.EventObject.getXY());
         };
-        TreePanel1.on("contextmenu", function (n) {
+        TreePanel1.on("contextmenu", function (n, event) {
+            if (n.leaf && !n.attributes.personalNoteId) {
+                event.stopEvent();
+                var menuId = n.attributes.frequentOriginalId || n.id;
+                var checked = !!readFrequentMenus()[menuId];
+                var favoriteMenu = new Ext.menu.Menu({items: [{
+                    text: checked ? 'นำออกจากเมนูที่ใช้บ่อย' : 'บันทึกเมนูที่ใช้บ่อย',
+                    icon: './images/icons/disk.png',
+                    handler: function () { setFavoriteMenu(menuId, !checked); }
+                }]});
+                favoriteMenu.on('hide', function () { favoriteMenu.destroy.defer(100, favoriteMenu); });
+                favoriteMenu.showAt(event.getXY());
+                return;
+            }
+            if (n.attributes.personalNoteId) {
+                event.stopEvent();
+                Ext.openSuppliesNotebook(n.attributes.personalNoteId);
+                return;
+            }
             showMenu();
         });
         Ext.get('headerx').on("contextmenu", function (n) {
