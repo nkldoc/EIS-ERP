@@ -1,57 +1,77 @@
 (function () {
-  "use strict";
-  var batch;
-  window.procurementLoadProgress = function (title) {
-    var started = performance.now(), completed = 0;
-    var stages = title === 'Yearly PR'
-      ? ['เตรียมตัวกรอง', 'รับข้อมูลจากเซิร์ฟเวอร์', 'ตรวจสอบการตอบกลับ', 'อ่านข้อมูล', 'ตรวจสอบข้อมูลรายปี', 'เตรียมวงเงินแยกแหล่งเงิน', 'เตรียมยอดแยกสถานะ', 'รวมข้อมูลรายเดือน', 'แสดงตารางและกราฟ', 'โหลดเสร็จสมบูรณ์']
-      : ['เตรียมรายงาน', 'รับข้อมูลจากเซิร์ฟเวอร์', 'อ่านข้อมูล', 'เตรียมรายการ PR', 'เตรียมแหล่งเงิน', 'เตรียมรายชื่อเจ้าหน้าที่', 'เตรียมตัวกรองเจ้าหน้าที่', 'เตรียมหน่วยงาน', 'เตรียมรายงานส่วนบุคคล', 'แสดงตารางและกราฟ'];
-    if (!batch || batch.stores.every(function(store){return store.done;})) {
-      if(batch){clearTimeout(batch.closeTimer);batch.panel.remove();}
-      var panel=document.createElement('div');
-      panel.className='procurement-load-progress';
-      panel.innerHTML='<strong></strong><progress max="100" value="1" aria-label="Loading progress"></progress><span></span><div class="load-store-details"></div><small></small>';
-      document.body.appendChild(panel);
-      batch={panel:panel,started:performance.now(),stores:[],timer:null};
-      batch.timer=setInterval(function(){update();},100);
+  'use strict';
+  var states={};
+  var tabs={overview:['overviewSection','ภาพรวมจัดซื้อ'],contract:['contractTab','สัญญาและเบิกจ่าย'],monthly:['monthlyTab','รายเดือน / รายปี'],kpi:['kpiTab','รายงาน KPI'],calendar:['calendarTab','ปฏิทิน KPI'],personal:['personalTab','รายงานส่วนบุคคล']};
+  var defaultStages=['เตรียมรายงาน','รับข้อมูลจากเซิร์ฟเวอร์','อ่านข้อมูล','เตรียมรายการ PR','เตรียมแหล่งเงิน','เตรียมรายชื่อเจ้าหน้าที่','เตรียมตัวกรองเจ้าหน้าที่','เตรียมหน่วยงาน','เตรียมตารางและกราฟ','แสดงผลเสร็จสมบูรณ์'];
+  var yearlyStages=['เตรียมตัวกรอง','รับข้อมูลจากเซิร์ฟเวอร์','ตรวจสอบการตอบกลับ','อ่านข้อมูล','ตรวจสอบข้อมูลรายปี','เตรียมวงเงินแยกแหล่งเงิน','เตรียมยอดแยกสถานะ','รวมข้อมูลรายเดือน','แสดงตารางและกราฟ','โหลดเสร็จสมบูรณ์'];
+  function frame(){return new Promise(function(resolve){requestAnimationFrame(function(){setTimeout(resolve,0);});});}
+  function surface(tab){
+    var root=document.getElementById(tabs[tab][0]);if(!root)return null;
+    var panel=document.getElementById('tabPreload-'+tab);
+    if(!panel){
+      panel=document.createElement('div');panel.id='tabPreload-'+tab;panel.className='tab-preload tab-preload-'+tab;panel.hidden=true;
+      panel.innerHTML='<div class="tab-preload-heading"><span class="tab-preload-spinner" aria-hidden="true"></span><strong></strong><b></b></div><progress max="100"></progress><div class="tab-preload-footer"><span role="status" aria-live="polite"></span><small></small></div><button type="button" hidden>ลองอีกครั้ง</button>';
+      root.prepend(panel);
     }
-    var current=batch, store={title:title,percent:0,label:'',done:false};
-    current.stores.push(store);
-    var panel=current.panel;
-    panel.querySelector('strong').textContent='\u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e23\u0e27\u0e21';
-    function update(label) {
-      if(label)store.label=label;
-      var total=current.stores.reduce(function(sum,item){return sum+item.percent;},0)/current.stores.length;
-      var finished=current.stores.every(function(item){return item.done;});
-      var failed=current.stores.some(function(item){return item.error;});
-      var percentage=Math.max(1,Math.floor(total));
-      if(!finished||failed)percentage=Math.min(99,percentage);
-      panel.querySelector('progress').value=percentage;
-      panel.querySelector('span').textContent=percentage+'%';
-      var details=panel.querySelector('.load-store-details');details.textContent='';
-      current.stores.forEach(function(item){var row=document.createElement('div');row.textContent=item.title+' ('+(100/current.stores.length).toFixed(0)+'%): '+item.percent+'% ? '+item.label;details.appendChild(row);});
-      panel.querySelector('small').textContent='\u0e40\u0e27\u0e25\u0e32\u0e42\u0e2b\u0e25\u0e14\u0e23\u0e27\u0e21 '+((performance.now()-current.started)/1000).toFixed(1)+' \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35';
+    return {root:root,panel:panel,button:document.querySelector('.dashboard-tabs button[data-tab="'+tab+'"]')};
+  }
+  function begin(tab,stages){
+    var ui=surface(tab),start=performance.now(),completed=0;
+    var state={percent:0};states[tab]=state;
+    function current(){return states[tab]===state;}
+    function badge(text,busy,error){
+      if(!ui||!ui.button)return;
+      var label=ui.button.querySelector('.tab-load-badge');
+      if(!label){label=document.createElement('span');label.className='tab-load-badge';ui.button.appendChild(label);}
+      label.textContent=text;label.classList.toggle('is-error',!!error);label.classList.toggle('is-loading',!!busy);
+      ui.button.setAttribute('aria-busy',busy?'true':'false');
     }
-    update();
-    return {
-      step: async function (label, work) {
-        var result = work ? await work() : undefined;
-        completed = Math.min(10, completed + 1);
-        store.percent=completed*10;
-        update(stages[completed-1] || label);
-        await new Promise(function(resolve){requestAnimationFrame(function(){setTimeout(resolve,0);});});
-        return result;
-      },
-      finish: function (error) {
-        store.done=true;store.error=error;
-        if(!error)store.percent=100;
-        update(error ? 'โหลดไม่สำเร็จ: ' + error.message : 'โหลดเสร็จสมบูรณ์');
-        if(current.stores.every(function(item){return item.done;})){
-          clearInterval(current.timer);
-          var failed=current.stores.some(function(item){return item.error;});
-          current.closeTimer=setTimeout(function(){panel.remove();},failed?10000:5000);
-        }
-      }
-    };
+    function set(value,label,waiting){
+      if(!current()||!ui)return;
+      state.percent=Math.max(state.percent,Math.min(99,value));
+      ui.panel.hidden=false;ui.panel.classList.remove('is-error','is-complete');ui.root.setAttribute('aria-busy','true');
+      var bar=ui.panel.querySelector('progress');bar.setAttribute('aria-label','ความคืบหน้า '+tabs[tab][1]);
+      if(waiting)bar.removeAttribute('value');else bar.value=state.percent;
+      ui.panel.querySelector('strong').textContent='กำลังโหลด '+tabs[tab][1];
+      ui.panel.querySelector('b').textContent=waiting?'กำลังประมวลผล':state.percent+'%';
+      ui.panel.querySelector('[role="status"]').textContent=label;
+      ui.panel.querySelector('small').textContent=((performance.now()-start)/1000).toFixed(1)+' วินาที';
+      ui.panel.querySelector('button').hidden=true;badge('กำลังโหลด',true,false);
+    }
+    function finish(error){
+      if(!current()||!ui)return;
+      ui.root.setAttribute('aria-busy','false');
+      ui.panel.classList.toggle('is-error',!!error);ui.panel.classList.toggle('is-complete',!error);
+      ui.panel.querySelector('progress').value=error?state.percent:100;
+      ui.panel.querySelector('strong').textContent=error?'โหลด '+tabs[tab][1]+' ไม่สำเร็จ':tabs[tab][1]+' พร้อมแสดงผล';
+      ui.panel.querySelector('b').textContent=error?'ไม่สำเร็จ':'100%';
+      ui.panel.querySelector('[role="status"]').textContent=error?error.message:'โหลดเสร็จสมบูรณ์';
+      ui.panel.querySelector('small').textContent=((performance.now()-start)/1000).toFixed(1)+' วินาที';
+      var retry=ui.panel.querySelector('button');retry.hidden=!error;
+      retry.onclick=function(){var target=document.getElementById(tab==='monthly'?'refreshYearlySummary':tab==='contract'?'retryContractLoad':'refreshButton');if(target)target.click();};
+      badge(error?'โหลดไม่สำเร็จ':'พร้อม',false,!!error);
+      if(!error)setTimeout(function(){if(current())ui.panel.hidden=true;},1200);
+    }
+    set(0,'เตรียมข้อมูล',true);
+    return {set:set,finish:finish,isCurrent:current,cancel:function(){if(current()&&ui){ui.panel.hidden=true;ui.root.setAttribute('aria-busy','false');badge('',false,false);}},
+      step:async function(label,work){
+        var next=completed+1;set(state.percent,stages[completed]||label,!!work);
+        var result=work?await work():undefined;
+        completed=Math.min(stages.length,next);set(completed/stages.length*100,stages[completed-1]||label,false);
+        await frame();return result;
+      }};
+  }
+  window.procurementLoadProgress=function(title){
+    var tab=title==='Yearly PR'?'monthly':title==='Contract PR'?'contract':'overview';
+    return begin(tab,tab==='monthly'?yearlyStages:defaultStages);
+  };
+  window.procurementTabPreload={
+    wait:function(tab,label){if(!tabs[tab])return;var task=begin(tab,defaultStages);task.set(0,label,true);},
+    run:function(tab,work){
+      var task=begin(tab,['เตรียมแสดงผล','แสดงตารางและกราฟ']);
+      return frame().then(function(){if(!task.isCurrent())return;task.set(50,'แสดงตารางและกราฟ',false);return frame();})
+        .then(function(){if(!task.isCurrent())return;if(work()===false){task.cancel();return;}task.finish();})
+        .catch(function(error){task.finish(error);console.error(error);});
+    }
   };
 }());

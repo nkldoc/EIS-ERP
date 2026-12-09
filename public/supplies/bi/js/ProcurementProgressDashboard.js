@@ -551,19 +551,22 @@
     if(contractLoadedVersion===dataVersion){renderContractData();return;}
     if(contractRequest)return;
     var version=dataVersion,from=appliedReport.from,to=appliedReport.to;
+    var progress=window.procurementLoadProgress?window.procurementLoadProgress('Contract PR'):null,failure;
+    if(progress&&progress.set)progress.set(10,'กำลังรับข้อมูลสัญญาและการเงินจากเซิร์ฟเวอร์',true);
     setContractState('กำลังโหลดรายละเอียดสัญญาและการเงิน…');
     contractRequest=fetch('../api/List_ProcurementProgress.php?view=contract&year_from='+encodeURIComponent(from)+'&year_to='+encodeURIComponent(to),{credentials:'same-origin'})
-      .then(function(response){if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
+      .then(function(response){if(!response.ok)throw new Error('HTTP '+response.status);if(progress&&progress.set)progress.set(35,'อ่านข้อมูลสัญญาและงวดงาน',true);return response.json();})
       .then(function(result){
         if(version!==dataVersion)return;
         if(!result.success||!Array.isArray(result.data))throw new Error(result.msg||'โหลดรายละเอียดไม่สำเร็จ');
+        if(progress&&progress.set)progress.set(70,'รวมข้อมูลตามตัวกรองรายงาน',false);
         var byId={};result.data.forEach(function(row){byId[String(row.tor_id)]=row;});
         allRows.forEach(function(row){var detail=byId[String(row.tor_id)]||{};row.period_contracts=detail.period_contracts||[];row.financial_contracts=detail.financial_contracts||[];});
         contractLoadedVersion=version;setContractState('');applyFilters();
-      }).catch(function(error){if(version===dataVersion)setContractState('โหลดข้อมูลไม่สำเร็จ: '+error.message,true);})
-      .finally(function(){if(version===dataVersion)contractRequest=null;});
+      }).catch(function(error){failure=error;if(version===dataVersion)setContractState('โหลดข้อมูลไม่สำเร็จ: '+error.message,true);})
+      .finally(function(){if(version===dataVersion){contractRequest=null;if(progress)progress.finish(failure);}else if(progress&&progress.cancel)progress.cancel();});
   }
-  function render(){
+  function renderActiveTab(){
     if(!hasData)return;
     renderMetrics();
     if(activeTab==='overview'){
@@ -574,9 +577,16 @@
     else if(activeTab==='calendar')renderWarnings();
     else if(activeTab==='personal')renderPersonal();
   }
+  function render(){
+    var preload=window.procurementTabPreload,tab=activeTab,version=dataVersion;
+    if(!hasData){if(preload&&tab!=='monthly')preload.wait(tab,'รอข้อมูลภาพรวมจัดซื้อก่อนแสดงรายงาน');return;}
+    if(preload&&tab!=='contract'&&tab!=='monthly'){
+      preload.run(tab,function(){if(activeTab!==tab||dataVersion!==version)return false;renderActiveTab();});
+    }else renderActiveTab();
+  }
   function currentFiscalYear(){var d=new Date();return d.getFullYear()+(d.getMonth()>=9?544:543);}
   function initFiscalYearFilters(){var current=currentFiscalYear(),years=[];for(var y=current;y>=current-10;y--)years.push(y);["yearFromFilter","yearToFilter"].forEach(function(id){el(id).innerHTML=years.map(function(v){return '<option value="'+v+'">'+v+'</option>';}).join('');el(id).value=String(current);});}
-  async function loadData(){if(el("refreshButton").disabled)return;el("refreshButton").disabled=true;resetReportDetails();var progress=window.procurementLoadProgress("Dashboard PR"),failure;await progress.step("1/10");var requestedFund=el("fundFilter").value;var from=Number(el("yearFromFilter").value),to=Number(el("yearToFilter").value);if(from>to){var swap=from;from=to;to=swap;el("yearFromFilter").value=String(from);el("yearToFilter").value=String(to);}el("refreshButton").disabled=true;el("loading").classList.add("show");fetch("../api/List_ProcurementProgress.php?view=overview&year_from="+encodeURIComponent(from)+"&year_to="+encodeURIComponent(to),{credentials:"same-origin"}).then(async function(r){await progress.step("2/10");if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(async function(j){await progress.step("3/10");if(!j.success)throw new Error(j.msg||"โหลดข้อมูลไม่สำเร็จ");allRows=j.data||[];hasData=true;if(window.procurementReportFilters)window.procurementReportFilters.fill(el('overviewWorklineFilter'),window.procurementReportFilters.options(allRows,'workline'),'\u0e23\u0e27\u0e21\u0e17\u0e38\u0e01\u0e2a\u0e32\u0e22\u0e07\u0e32\u0e19');await progress.step("4/10");appliedReport={from:String(from),to:String(to),fund:requestedFund};fillSelect(el("fundFilter"),unique("fund_source").concat(requestedFund && unique("fund_source").indexOf(requestedFund)<0 ? [requestedFund] : []),"รวมทั้งหมด");el("fundFilter").value=requestedFund;await progress.step("5/10");fillSelect(el("statusOwnerFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("6/10");fillSelect(el("ownerMatrixFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("7/10");fillSelect(el("departmentMatrixFilter"),unique("department_name"),"รวมทุกหน่วยงาน");await progress.step("8/10");fillSelect(el("personalOwnerFilter"),unique("owner_name"),"เลือกเจ้าหน้าที่");if(!el("personalOwnerFilter").value&&el("personalOwnerFilter").options.length>1)el("personalOwnerFilter").selectedIndex=1;await progress.step("9/10");applyFilters();await progress.step("10/10");}).catch(function(err){failure=err;hasData=allRows.length>0;if(hasData)render();alert("โหลดข้อมูลไม่สำเร็จ: "+err.message);}).finally(function(){progress.finish(failure);el("loading").classList.remove("show");el("refreshButton").disabled=false;});}
+  async function loadData(){if(el("refreshButton").disabled)return;el("refreshButton").disabled=true;resetReportDetails();var progress=window.procurementLoadProgress("Dashboard PR"),failure;await progress.step("1/10");var requestedFund=el("fundFilter").value;var from=Number(el("yearFromFilter").value),to=Number(el("yearToFilter").value);if(from>to){var swap=from;from=to;to=swap;el("yearFromFilter").value=String(from);el("yearToFilter").value=String(to);}el("refreshButton").disabled=true;if(progress.set)progress.set(10,'\u0e01\u0e33\u0e25\u0e31\u0e07\u0e23\u0e31\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e32\u0e01\u0e40\u0e0b\u0e34\u0e23\u0e4c\u0e1f\u0e40\u0e27\u0e2d\u0e23\u0e4c',true);fetch("../api/List_ProcurementProgress.php?view=overview&year_from="+encodeURIComponent(from)+"&year_to="+encodeURIComponent(to),{credentials:"same-origin"}).then(async function(r){await progress.step("2/10");if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(async function(j){await progress.step("3/10");if(!j.success)throw new Error(j.msg||"โหลดข้อมูลไม่สำเร็จ");allRows=j.data||[];hasData=true;if(window.procurementReportFilters)window.procurementReportFilters.fill(el('overviewWorklineFilter'),window.procurementReportFilters.options(allRows,'workline'),'\u0e23\u0e27\u0e21\u0e17\u0e38\u0e01\u0e2a\u0e32\u0e22\u0e07\u0e32\u0e19');await progress.step("4/10");appliedReport={from:String(from),to:String(to),fund:requestedFund};fillSelect(el("fundFilter"),unique("fund_source").concat(requestedFund && unique("fund_source").indexOf(requestedFund)<0 ? [requestedFund] : []),"รวมทั้งหมด");el("fundFilter").value=requestedFund;await progress.step("5/10");fillSelect(el("statusOwnerFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("6/10");fillSelect(el("ownerMatrixFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("7/10");fillSelect(el("departmentMatrixFilter"),unique("department_name"),"รวมทุกหน่วยงาน");await progress.step("8/10");fillSelect(el("personalOwnerFilter"),unique("owner_name"),"เลือกเจ้าหน้าที่");if(!el("personalOwnerFilter").value&&el("personalOwnerFilter").options.length>1)el("personalOwnerFilter").selectedIndex=1;await progress.step("9/10");applyFilters();await progress.step("10/10");}).catch(function(err){failure=err;hasData=allRows.length>0;if(hasData)render();alert("โหลดข้อมูลไม่สำเร็จ: "+err.message);}).finally(function(){progress.finish(failure);el("refreshButton").disabled=false;});}
   el('overviewWorklineFilter').addEventListener('change',applyFilters);
   el("statusOwnerFilter").addEventListener("change",renderStatus); var searchTimer;el("keywordFilter").addEventListener("input",function(){clearTimeout(searchTimer);searchTimer=setTimeout(applyFilters,250);}); el("refreshButton").addEventListener("click",loadData);
 

@@ -20,6 +20,7 @@ if (empty($_SESSION['user_id'])) {
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
 <link rel="stylesheet" href="../css/ProcurementPopulation.css?v=20261209-2">
+<link rel="stylesheet" href="../css/ProcurementTabPreload.css?v=20261209-1">
 </head>
 <body>
 <main class="dashboard-shell">
@@ -195,13 +196,12 @@ if (empty($_SESSION['user_id'])) {
     <header><div><h2 id="problemDetailsTitle">รายละเอียดปัญหา PR</h2><p id="problemDetailsProject"></p></div><button id="closeProblemDetails" type="button" aria-label="ปิดรายละเอียด">✕ ปิด</button></header>
     <div class="problem-details-layout"><div id="problemDetailsContent"></div><section class="problem-history-section"><h3>ประวัติการติดตามทั้งหมด</h3><div id="problemDetailsHistory" class="table-scroll" aria-live="polite"></div></section></div>
 </dialog>
-<div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
-<script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
+<script src="../js/ProcurementLoadProgress.js?v=20261209-tabs"></script>
 <script src="../js/ProcurementReportFilters.js?v=20261208-1"></script>
 <script src="../js/ProcurementDetailTools.js?v=20261209-cancelled"></script>
 <script src="../js/ProcurementFinancialReports.js?v=20261208-workline"></script>
 <script src="../js/ProcurementPrFlow.js?v=20261208-workline"></script>
 <script src="../js/ProcurementPopulation.js?v=20261209-2"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261209-performance"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261209-tabs"></script>
 <script src="../js/ProcurementYearlySummary.js?v=20261209-performance"></script>
 </body></html>
