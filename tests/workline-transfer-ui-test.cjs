@@ -23,8 +23,9 @@ assert.equal(requests[2].params.target,4);assert.equal(requests[2].params.token,
 requests[2].success({responseText:JSON.stringify({success:false,msg:'stale'})});requests[2].callback();assert(save.disabled);
 console.log('PASS: preview required, stale confirmations rejected, duplicate save blocked, failure requires new preview');
 
-checkbox.value=true;checkbox.handlers.check();assert(source.disabled);assert(save.disabled);
-preview.handler();const unassignedRequest=requests[3];assert.equal(unassignedRequest.params.mode,'unassigned');assert.equal(unassignedRequest.params.source,0);
+checkbox.value=true;checkbox.handlers.check();assert(!source.disabled);assert(save.disabled);
+source.value=3;target.value=4;
+preview.handler();const unassignedRequest=requests[3];assert.equal(unassignedRequest.params.mode,'unassigned');assert.equal(unassignedRequest.params.source,3);
 unassignedRequest.success({responseText:JSON.stringify({success:true,token:'unassigned',data:{employees:[],prs:[{id:55}]}})});unassignedRequest.callback();
-save.handler();confirms[2][2]('yes');assert.equal(requests[4].params.mode,'unassigned');assert.equal(requests[4].params.source,0);
-console.log('PASS: unassigned mode skips source, requires a fresh preview and carries scope to save');
+save.handler();confirms[2][2]('yes');assert.equal(requests[4].params.mode,'unassigned');assert.equal(requests[4].params.source,3);
+console.log('PASS: unassigned owner mode uses selected source, requires a fresh preview and carries scope to save');

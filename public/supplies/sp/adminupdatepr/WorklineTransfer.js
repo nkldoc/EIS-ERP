@@ -6,7 +6,7 @@ function createWorklineTransferTab() {
             mode:'local',triggerAction:'all',editable:false,forceSelection:true,width:300,emptyText:'เลือกสายงาน'});
     }
     var source=line('สายงานต้นทาง'),target=line('สายงานปลายทาง');
-    var unassigned=new Ext.form.Checkbox({boxLabel:'ย้ายเฉพาะ PR ที่ยังไม่ได้มอบหมายให้สายงาน (ไม่ย้ายพนักงาน)',checked:false});
+    var unassigned=new Ext.form.Checkbox({boxLabel:'ย้ายเฉพาะ PR ที่ยังไม่มีผู้รับผิดชอบ (ไม่ย้ายพนักงาน)',checked:false});
     var employees=new Ext.data.JsonStore({fields:['id','c_name','emp_code','i_enable']});
     var prs=new Ext.data.JsonStore({fields:['id','c_code','c_name','employee_name','i_enabled','i_pr_year']});
     var encode=Ext.util.Format.htmlEncode;
@@ -18,7 +18,7 @@ function createWorklineTransferTab() {
         if(summary.rendered)summary.getEl().update('เลือกสายงานแล้วกดตรวจสอบรายการก่อนย้าย');
     }
     function setBusy(value) {
-        busy=value;source.setDisabled(value||unassigned.getValue());target.setDisabled(value);unassigned.setDisabled(value);previewButton.setDisabled(value);
+        busy=value;source.setDisabled(value);target.setDisabled(value);unassigned.setDisabled(value);previewButton.setDisabled(value);
         saveButton.setDisabled(value||!preview);
     }
     function request(action,params,done) {
@@ -37,21 +37,21 @@ function createWorklineTransferTab() {
         if(busy)return;
         invalidate();
         var mode=unassigned.getValue()?'unassigned':'all';
-        var from=mode==='unassigned'?0:Number(source.getValue()),to=Number(target.getValue());
-        if(!to||(mode==='all'&&(!from||from===to)))return Ext.Msg.alert('ข้อมูลไม่ครบ','เลือกสายงานต้นทางและปลายทางที่แตกต่างกัน หรือเลือกโหมด PR ที่ยังไม่มอบหมายสายงาน');
+        var from=Number(source.getValue()),to=Number(target.getValue());
+        if(!from||!to||from===to)return Ext.Msg.alert('ข้อมูลไม่ครบ','เลือกสายงานต้นทางและปลายทางที่แตกต่างกัน หรือเลือกโหมด PR ที่ยังไม่มีผู้รับผิดชอบ');
         var version=generation;
         request('preview',{source:from,target:to,mode:mode},function(result){
             if(version!==generation)return;
             preview={source:from,target:to,mode:mode,token:result.token};
             employees.loadData(result.data.employees);prs.loadData(result.data.prs);
-            var fromLabel=mode==='unassigned'?'PR ที่ยังไม่มอบหมายสายงาน':source.getRawValue();
-            summary.getEl().update('<b>'+encode(fromLabel)+' → '+encode(target.getRawValue())+'</b><br>พนักงานที่จะย้าย <b>'+employees.getCount()+'</b> คน · PR ที่เกี่ยวข้อง <b>'+prs.getCount()+'</b> รายการ<br>รวมทุกปีและรายการยกเลิก · คงผู้รับผิดชอบ PR คนเดิม · '+(mode==='unassigned'?'เฉพาะสายงานว่างหรือ 0 · ไม่ย้ายพนักงาน':'รวม PR ในสายงานต้นทางและ PR ของพนักงานต้นทาง'));
+            var fromLabel=source.getRawValue();
+            summary.getEl().update('<b>'+encode(fromLabel)+' → '+encode(target.getRawValue())+'</b><br>พนักงานที่จะย้าย <b>'+employees.getCount()+'</b> คน · PR ที่เกี่ยวข้อง <b>'+prs.getCount()+'</b> รายการ<br>รวมทุกปีและรายการยกเลิก · คงผู้รับผิดชอบ PR คนเดิม · '+(mode==='unassigned'?'เฉพาะ PR ในสายงานต้นทางที่ผู้รับผิดชอบว่างหรือ 0 · ไม่ย้ายพนักงาน':'รวม PR ในสายงานต้นทางและ PR ของพนักงานต้นทาง'));
         });
     }
     function save() {
         if(busy||!preview)return;
         var current=preview,version=generation;
-        Ext.Msg.confirm('ยืนยันย้ายสายงาน','จาก '+encode(current.mode==='unassigned'?'PR ที่ยังไม่มอบหมายสายงาน':source.getRawValue())+' ไป '+encode(target.getRawValue())+
+        Ext.Msg.confirm('ยืนยันย้ายสายงาน','จาก '+encode(source.getRawValue())+' ไป '+encode(target.getRawValue())+
             '<br>พนักงาน '+employees.getCount()+' คน และ PR ที่เกี่ยวข้อง '+prs.getCount()+' รายการ'+
             '<br><br>ย้ายทุกปี รวมรายการยกเลิก โดยคงเจ้าของ PR และผู้รับผิดชอบสัญญา/งวด/ตรวจรับคนเดิม<br>ยืนยันการย้ายหรือไม่?',function(answer){
             if(answer!=='yes'||busy||current!==preview||version!==generation)return;
@@ -69,7 +69,7 @@ function createWorklineTransferTab() {
     var previewButton=new Ext.Button({text:'ตรวจสอบรายการก่อนย้าย',iconCls:'icon-search',handler:loadPreview});
     var saveButton=new Ext.Button({text:'ย้ายพนักงานทั้งหมดพร้อม PR',iconCls:'icon-save',disabled:true,handler:save});
     source.on('select',invalidate);target.on('select',invalidate);
-    unassigned.on('check',function(){invalidate();source.setDisabled(unassigned.getValue());saveButton.setText(unassigned.getValue()?'ย้าย PR ที่ยังไม่มอบหมายสายงาน':'ย้ายพนักงานทั้งหมดพร้อม PR');});
+    unassigned.on('check',function(){invalidate();saveButton.setText(unassigned.getValue()?'ย้าย PR ที่ยังไม่มีผู้รับผิดชอบ':'ย้ายพนักงานทั้งหมดพร้อม PR');});
     var employeeGrid=new Ext.grid.GridPanel({title:'พนักงานทั้งหมด',store:employees,autoExpandColumn:'line_employee_name',
         viewConfig:{emptyText:'ยังไม่มีรายการตรวจสอบ',deferEmptyText:false},
         columns:[{header:'รหัสพนักงาน',dataIndex:'emp_code',width:120,renderer:encode},

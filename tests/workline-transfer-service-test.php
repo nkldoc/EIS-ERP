@@ -35,14 +35,15 @@ $failed=false;
 try { worklineTransferSave(function(){throw new RuntimeException('audit unavailable');},$snapshot,99,5); }
 catch (RuntimeException $expected) {$failed=true;}
 checkLine($failed,'Write errors propagate to transaction rollback');
-checkLine(worklineTransferInput(array('mode'=>'unassigned','target'=>3))===array(0,3),'Unassigned mode does not need a source workline');
+checkLine(worklineTransferInput(array('mode'=>'unassigned','source'=>2,'target'=>3))===array(2,3),'Unassigned owner mode requires a source workline');
 $unassignedQueries=array();
 $unassigned=worklineTransferSnapshot(function($sql,$params)use(&$unassignedQueries){
     $unassignedQueries[]=$sql;
-    if(strpos($sql,'FROM dbo.sp_department')!==false)return array(array('id'=>3));
-    checkLine(strpos($sql,'WHERE ISNULL(t.dc_department_id,0)=0')!==false,'Only truly unassigned PRs selected');
-    return array(array('id'=>55,'dc_department_id'=>null,'sp_emp_id'=>0));
-},0,3,'unassigned');
+    if(strpos($sql,'FROM dbo.sp_tor')!==false)checkLine($params===array(2),'Bind selected source workline');
+    if(strpos($sql,'FROM dbo.sp_department')!==false)return array(array('id'=>2),array('id'=>3));
+    checkLine(strpos($sql,'WHERE t.dc_department_id=? AND ISNULL(t.sp_emp_id,0)=0')!==false,'Only ownerless PRs in the chosen workline selected');
+    return array(array('id'=>55,'dc_department_id'=>2,'sp_emp_id'=>0));
+},2,3,'unassigned');
 checkLine(!$unassigned['employees'] && count($unassignedQueries)===2,'Unassigned mode never loads employees for transfer');
 $unassignedWrites=array();
 $counts=worklineTransferSave(function($sql,$params)use(&$unassignedWrites){$unassignedWrites[]=$sql;},$unassigned,99,5);

@@ -37,15 +37,15 @@ function sqlsrv_query($conn,$sql,$params=array()){
     if (strpos($sql,'UPDATE ')===0){$state['writes']++;$rows=array();}
     elseif (strpos($sql,'INSERT ')===0){if($case==='audit_failure')return false;$state['audits']++;$rows=array();}
     elseif (strpos($sql,'FROM dbo.dc_user')!==false)$rows=$case==='permission'?array():array(array('dc_user_id'=>99));
-    elseif (strpos($sql,'FROM dbo.sp_department')!==false)$rows=$case==='unassigned'?array(array('id'=>3)):array(array('id'=>2),array('id'=>3));
-    elseif (strpos($sql,'FROM dbo.sp_tor')!==false)$rows=array(array('id'=>41,'dc_department_id'=>$case==='unassigned'?null:2,'sp_emp_id'=>7));
+    elseif (strpos($sql,'FROM dbo.sp_department')!==false)$rows=array(array('id'=>2),array('id'=>3));
+    elseif (strpos($sql,'FROM dbo.sp_tor')!==false)$rows=array(array('id'=>41,'dc_department_id'=>2,'sp_emp_id'=>$case==='unassigned'?0:7));
     else $rows=array(array('id'=>7,'dc_department_id'=>2));
     return (object)array('rows'=>$rows);
 }
 $_SESSION=array('user_id'=>99,'dc_cost_id'=>5);
 $_SERVER['REQUEST_METHOD']=$case==='get'?'GET':'POST';
 $_POST=array('action'=>$case==='preview'?'preview':'save','source'=>2,'target'=>3,'token'=>'valid');
-$mode=$case==='unassigned'?'unassigned':'all';$sourceId=$mode==='unassigned'?0:2;
+$mode=$case==='unassigned'?'unassigned':'all';$sourceId=2;
 $_POST['mode']=$case==='mode_tamper'?'unassigned':$mode;$_POST['source']=$sourceId;
 $snapshot=worklineTransferSnapshot(function($sql,$params){$s=sqlsrv_query('fake',$sql,$params);return $s->rows;},$sourceId,3,$mode);
 $_SESSION['workline_transfer_preview']=array('source'=>$sourceId,'target'=>3,'mode'=>$mode,'created_at'=>time(),'token'=>$case==='token'?'wrong':'valid','fingerprint'=>$case==='stale'?'stale':worklineTransferFingerprint($snapshot));

@@ -4,10 +4,6 @@ function worklineTransferInput($input) {
     $mode = worklineTransferMode($input);
     $source = filter_var($input['source'] ?? null, FILTER_VALIDATE_INT);
     $target = filter_var($input['target'] ?? null, FILTER_VALIDATE_INT);
-    if ($mode === 'unassigned') {
-        if (!$target || $target < 1) throw new InvalidArgumentException('เลือกสายงานปลายทาง');
-        return array(0,$target);
-    }
     if (!$source || !$target || $source < 1 || $target < 1 || $source === $target) {
         throw new InvalidArgumentException('เลือกสายงานต้นทางและปลายทางที่แตกต่างกัน');
     }
@@ -20,11 +16,11 @@ function worklineTransferMode($input) {
 }
 function worklineTransferSnapshot($rows, $source, $target, $mode='all') {
     $lines = $rows('SELECT dc_department_id AS id,c_name,i_seq FROM dbo.sp_department WITH (UPDLOCK,HOLDLOCK) WHERE dc_department_id IN (?,?) ORDER BY dc_department_id', array($source,$target));
-    if (count($lines) !== ($mode==='unassigned'?1:2)) throw new InvalidArgumentException('ไม่พบสายงานต้นทางหรือปลายทาง');
+    if (count($lines) !== 2) throw new InvalidArgumentException('ไม่พบสายงานต้นทางหรือปลายทาง');
     $employees = $mode==='unassigned'?array():$rows('SELECT sp_emp_id AS id,c_name,emp_code,dc_department_id,i_parent,i_enable,CONVERT(varchar(23),d_update,121) AS updated_at FROM dbo.sp_emp WITH (UPDLOCK,HOLDLOCK) WHERE dc_department_id=? ORDER BY sp_emp_id', array($source));
     // Include PRs in the source workline and all PRs owned by its employees.
-    $condition=$mode==='unassigned'?'ISNULL(t.dc_department_id,0)=0':'t.dc_department_id=? OR t.sp_emp_id IN (SELECT sp_emp_id FROM dbo.sp_emp WITH (UPDLOCK,HOLDLOCK) WHERE dc_department_id=?)';
-    $prs = $rows('SELECT t.tor_id AS id,t.c_code,t.c_name,t.dc_department_id,t.sp_emp_id,t.i_enabled,t.i_pr_year,CONVERT(varchar(23),t.d_update,121) AS updated_at,e.c_name AS employee_name FROM dbo.sp_tor t WITH (UPDLOCK,HOLDLOCK) LEFT JOIN dbo.sp_emp e ON e.sp_emp_id=t.sp_emp_id WHERE '.$condition.' ORDER BY t.tor_id', $mode==='unassigned'?array():array($source,$source));
+    $condition=$mode==='unassigned'?'t.dc_department_id=? AND ISNULL(t.sp_emp_id,0)=0':'t.dc_department_id=? OR t.sp_emp_id IN (SELECT sp_emp_id FROM dbo.sp_emp WITH (UPDLOCK,HOLDLOCK) WHERE dc_department_id=?)';
+    $prs = $rows('SELECT t.tor_id AS id,t.c_code,t.c_name,t.dc_department_id,t.sp_emp_id,t.i_enabled,t.i_pr_year,CONVERT(varchar(23),t.d_update,121) AS updated_at,e.c_name AS employee_name FROM dbo.sp_tor t WITH (UPDLOCK,HOLDLOCK) LEFT JOIN dbo.sp_emp e ON e.sp_emp_id=t.sp_emp_id WHERE '.$condition.' ORDER BY t.tor_id', $mode==='unassigned'?array($source):array($source,$source));
     if (!$employees && !$prs) throw new InvalidArgumentException('สายงานต้นทางไม่มีพนักงานหรือ PR ให้ย้าย');
     return array('source'=>$source,'target'=>$target,'mode'=>$mode,'lines'=>$lines,'employees'=>$employees,'prs'=>$prs);
 }
