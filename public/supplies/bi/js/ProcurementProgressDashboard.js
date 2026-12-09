@@ -58,6 +58,7 @@
     filteredRows = allRows.filter(function (r) { return (!workline||String(r.workline_id||0)===workline) && (!fund || r.fund_source === fund) && (!keyword || [r.pr_code,r.contract_code,r.c_name,r.owner_name,r.department_name].concat(documentValues(r),reportMetaValues(r),[overlapCodeLabel(r)]).join(" ").toLowerCase().indexOf(keyword) >= 0); });
     appliedReport.workline=workline?((allRows.find(function(row){return String(row.workline_id||0)===workline;})||{}).workline_name||'ยังไม่ระบุสายงาน'):'รวมทุกสายงาน';
     updateReportContext();
+    if(window.procurementPopulation)window.procurementPopulation.render(filteredRows,openDimensionDetails);
     render();
   }
   function updateReportContext(){var from=appliedReport.from,to=appliedReport.to,fund=appliedReport.fund||"รวมทุกแหล่งเงิน",yearText=from===to?from:(from+" – "+to),now=new Date(),reportedAt=now.toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});el("reportContext").innerHTML='<strong>รายงานปีงบประมาณ '+esc(yearText)+'</strong><span>แหล่งเงิน: '+esc(fund)+' \u00b7 '+esc(appliedReport.workline||'')+'</span><small>'+number(filteredRows.length)+' รายการ</small><small class="report-generated-at">ณ วันที่เรียกรายงาน '+esc(reportedAt)+' น.</small>';document.title='Dashboard จัดซื้อจัดจ้าง | ปีงบประมาณ '+yearText+' | '+fund;}

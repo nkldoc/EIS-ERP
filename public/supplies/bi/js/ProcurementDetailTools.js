@@ -16,6 +16,15 @@
   }
   function attach(bodyId,rows,onFilter,paired){
     var body=document.getElementById(bodyId);if(!body)return;
+    rows.forEach(function(item,index){
+      var row=item.row||(item.contract&&item.contract.row)||item;
+      if(Number(row.i_enabled)!==2)return;
+      var tr=body.children[paired?index*2:index],code=String(row.pr_code||row.c_code||'');
+      if(!tr||!code)return;
+      Array.from(tr.cells).forEach(function(cell){
+        if(cell.textContent.trim()===code){cell.classList.add('pr-cancelled-code');cell.title='ยกเลิก';}
+      });
+    });
     var table=body.closest('table'),state=states.get(bodyId);
     // Keep document numbers beside the PR/project instead of at the far right.
     if(body.querySelector&&body.querySelector('.document-code-cell')){

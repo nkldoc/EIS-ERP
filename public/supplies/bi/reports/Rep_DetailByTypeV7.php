@@ -177,7 +177,7 @@ function thaiDate($dateStr)
 							?>
 								<tr>
 									<td class="text-center text-muted"><?= $i + 1 ?></td>
-									<td class="font-weight-bold text-primary"><?= htmlspecialchars($displayCode, ENT_QUOTES, 'UTF-8') ?><?php if ($isContractReservation): ?><small class="d-block text-muted">เลขสัญญา · ยังไม่มีเลข PR</small><?php endif; ?></td>
+									<td class="font-weight-bold text-primary <?= (int)($row['i_enabled'] ?? 1) === 2 ? 'pr-cancelled-code' : '' ?>"><?= htmlspecialchars($displayCode, ENT_QUOTES, 'UTF-8') ?><?php if ($isContractReservation): ?><small class="d-block text-muted">เลขสัญญา · ยังไม่มีเลข PR</small><?php endif; ?></td>
 									<td style="vertical-align: top;">
 										<div class="text-left" style="min-width: 350px; white-space: normal; word-wrap: break-word; line-height: 1.4;">
 											<?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?>
@@ -264,9 +264,9 @@ function thaiDate($dateStr)
 			window.URL.revokeObjectURL(url);
 		}
 	</script>
-    <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261208-workline">
+    <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261209-cancelled">
     <script src="../js/ProcurementReportFilters.js?v=20261208-1"></script>
-    <script src="../js/ProcurementDetailTools.js?v=20261208-1"></script>
+    <script src="../js/ProcurementDetailTools.js?v=20261209-cancelled"></script>
     <script src="../js/ProcurementYearlyDrilldown.js?v=20261208-workline"></script>
     <script>
     (function(){

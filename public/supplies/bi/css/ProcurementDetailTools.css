@@ -2,3 +2,4 @@
 
 .overlap-dialog tbody>tr[hidden],.table-modern tbody>tr[hidden]{display:none!important}
 .detail-scope-filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;flex-basis:100%;order:-1;padding-bottom:10px;border-bottom:1px solid #e0e8f3}.detail-scope-filters[hidden]{display:none!important}.detail-scope-filters label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#637b98}.detail-scope-filters select{min-width:180px;max-width:330px;border:1px solid #d4dfef;background:#fff;border-radius:7px;padding:8px 11px;color:#3c587c;font:inherit;font-size:12px}.detail-scope-filters select:focus{outline:2px solid #93b3e2;outline-offset:1px}@media(max-width:550px){.detail-scope-filters label,.detail-scope-filters select{width:100%;max-width:none}}
+.pr-cancelled-code,.pr-cancelled-code a{color:#c62828!important;text-decoration:line-through!important;text-decoration-color:#dc2626!important;text-decoration-thickness:2px!important;}

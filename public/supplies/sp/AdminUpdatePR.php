@@ -75,10 +75,11 @@ if (!isset($_SESSION['user_id'])) {
         <script type="text/javascript" src="adminupdatepr/PRLifecycle.js?_dc=<?= filemtime(__DIR__ . '/adminupdatepr/PRLifecycle.js'); ?>"></script>
         <script type="text/javascript" src="adminupdatepr/FormAdd.js?_dc=<?= filemtime(__DIR__ . '/adminupdatepr/FormAdd.js'); ?>"></script>
         <script type="text/javascript" src="adminupdatepr/PRProductTypeEditor.js?_dc=<?= __VPRODUCT_; ?>"></script>
-        <script type="text/javascript" src="adminupdatepr/FormGrid.js?_dc=<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="adminupdatepr/FormGrid.js?_dc=<?= filemtime(__DIR__ . '/adminupdatepr/FormGrid.js'); ?>"></script>
         <script type="text/javascript" src="adminupdatepr/FormGridDtl.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="tor/contractDetails.js?_dc=<?= filemtime(__DIR__ . '/tor/contractDetails.js'); ?>"></script>
-        <script type="text/javascript" src="adminupdatepr/AdminManagement.js?_dc=<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="adminupdatepr/AdminManagement.js?_dc=<?= filemtime(__DIR__ . '/adminupdatepr/AdminManagement.js'); ?>"></script>
+        <script type="text/javascript" src="adminupdatepr/WorklineTransfer.js?_dc=<?= filemtime(__DIR__ . '/adminupdatepr/WorklineTransfer.js'); ?>"></script>
     </head>
 
     <body>

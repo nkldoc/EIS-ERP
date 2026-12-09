@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');const context={window:{}};vm.runInNewContext(fs.readFileSync('public/supplies/bi/js/ProcurementPopulation.js','utf8'),context);const g=context.window.procurementPopulation.group;
+const base={pr_code:'PR25691000001',i_enabled:1,i_type_bg:1,i_is_notor:0,procurement_start_date:'2026-10-01'};
+assert.equal(g(base),5);assert.equal(g({...base,i_enabled:2,i_type_bg:12}),0);assert.equal(g({...base,i_type_bg:12}),1);assert.equal(g({...base,i_type_bg:2}),2);assert.equal(g({...base,i_is_notor:1}),-1);assert.equal(g({...base,procurement_start_date:'2026-09-01'}),4);console.log('PASS: disjoint PR explanation groups');
+const host={dataset:{},querySelectorAll(){return [];},querySelector(){return {appendChild(){}};}};
+context.document={getElementById(){return host;},createElement(){return {setAttribute(){}};}};
+context.window.procurementPopulation.render([base,{...base,i_is_notor:1},{...base,i_enabled:2}],()=>{});
+assert(host.innerHTML.includes('pipeline-step'));
+assert(host.innerHTML.includes('data-population="all">2</button>'));
+assert(!host.innerHTML.includes('data-population="3"'));
+assert(host.innerHTML.includes('width:50.0%'));
+console.log('PASS: card totals and progress exclude no-TOR rows');

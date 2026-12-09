@@ -50,13 +50,13 @@ function List_QueryParam()
 	// if (@$_REQUEST["year_en"] > 0) {
 	// 	$where    .= " AND a.i_year LIKE '%" . $_REQUEST["year_en"] . "%' ";
 	// }
-	$typeCondition = " AND a.i_type_bg = 1 ";
+	$typeCondition = " AND a.i_type_bg = 1 AND a.i_enabled=1 ";
 	if (@$_REQUEST["Performance_Summary"] == 1) {
         $psYear = (int)($_REQUEST['yearEn'] ?? 0);
         if (!$psYear) { $psYear = (int)($_REQUEST['year'] ?? 0) - 543 + ((int)($_REQUEST['month'] ?? 0)>=10 ? 1 : 0); }
         $psMonth = (int)($_REQUEST['month'] ?? 0);
         $monthExpression = "CASE WHEN b.c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2)) ELSE MONTH(b.d_tor_date) END";
-        $yearExpression = "CASE WHEN TRY_CONVERT(INT,b.i_yyyy)<2500 THEN TRY_CONVERT(INT,b.i_yyyy)+543 ELSE TRY_CONVERT(INT,b.i_yyyy) END";
+        $yearExpression = "TRY_CONVERT(INT,SUBSTRING(b.c_code,3,4)) + CASE WHEN TRY_CONVERT(INT,SUBSTRING(b.c_code,7,2))>=10 THEN 1 ELSE 0 END";
         if (($_REQUEST['all_summary_years'] ?? '') === '1') {
             $where .= " AND " . $yearExpression . " >=2566";
         } else {
@@ -103,6 +103,7 @@ function List_QueryParam()
 						,b.c_name
 						,b.c_code
 						,b.i_type_bg
+                        ,b.i_enabled
 						,con.c_code AS contract_code
 						from sp_Tor a
 						inner join NMU_ERP..sp_Tor b on a.tor_id = b.tor_id 
@@ -110,10 +111,10 @@ function List_QueryParam()
                             WHERE c.sp_tor_id=b.tor_id AND c.i_enabled=1
                             ORDER BY c.sp_tor_contract_id DESC) con
 						where 1 = 1 
-						AND a.i_enabled = 1
+
 						{$typeCondition}
 						{$where}   
-						
+
 ";
 	$stmt = $db->QueryParam($sqlMain, $scopeParams);
 	// /******echo sql******/
@@ -141,6 +142,7 @@ function List_QueryParam()
 				"c_code"                            => $row["c_code"],
 				"c_name"                            => $row["c_name"],
                 "i_type_bg"                         => intval($row["i_type_bg"]),
+                "i_enabled"                         => intval($row["i_enabled"]),
                 "contract_code"                     => $row["contract_code"],
 				// "tor_type"                          => $row["tor_type"],
 				"sp_emp"                         => $row["sp_emp"],

@@ -12,18 +12,19 @@ if (empty($_SESSION['user_id'])) {
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Dashboard ติดตามงานจัดซื้อจัดจ้าง</title>
     <link rel="stylesheet" href="../css/ProcurementProgressDashboard.css?v=20261208-workline">
-    <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261208-workline">
+    <link rel="stylesheet" href="../css/ProcurementDetailTools.css?v=20261209-cancelled">
     <link rel="stylesheet" href="../css/ProcurementFinancialReports.css?v=20261204-1">
     <link rel="stylesheet" href="../css/ProcurementYearlyDrilldown.css?v=20261208-workline">
     <script src="../lib/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+<link rel="stylesheet" href="../css/ProcurementPopulation.css?v=20261209-2">
 </head>
 <body>
 <main class="dashboard-shell">
     <header class="dashboard-header">
-        <div class="dashboard-brand"><h1><span class="title-icon">▧</span> Dashboard ติดตามงานจัดซื้อจัดจ้าง</h1><p>นับ PR ภายในปี ไม่ซ้ำ · ตัดรายการยกมาจากปีก่อน เลข PR ที่ลงท้ายด้วย /ปี พ.ศ. โครงการต่อเนื่องหลัก และรายการไม่มี TOR</p></div>
+        <div class="dashboard-brand"><h1><span class="title-icon">▧</span> Dashboard ติดตามงานจัดซื้อจัดจ้าง</h1><p>นับ PR ตามเดือนของเลขเอกสาร · รวมรายการที่เคยตัดออก · ไม่รวมเลขต่อท้าย /ปี พ.ศ.</p></div>
         <div id="reportContext" class="report-context" aria-live="polite"><strong>รายงานปีงบประมาณ</strong><span>กำลังโหลดข้อมูล...</span></div>
         <div class="header-actions">
             <label>ปีงบประมาณเริ่มต้น <select id="yearFromFilter"></select></label>
@@ -114,7 +115,7 @@ if (empty($_SESSION['user_id'])) {
         <div id="detailSummary" class="detail-summary" aria-live="polite"></div>
     </section>
     <section id="monthlyTab" class="tab-pane">
-        <div class="tab-title"><div><h2>สรุปข้อมูลรายปี — ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</h2><p>ใช้ PR ชุดเดียวกับภาพรวม · ปีงบประมาณต้องตรงกับปีจากเลข PR · ตัดโครงการต่อเนื่องหลัก รายการยกมาจากปีก่อน และรายการไม่มี TOR · ไม่นับ PR ที่ลงท้ายด้วย /ปี พ.ศ.</p><small id="yearlyWorklineContext"></small></div><div class="report-scope-controls"><label>สายงาน<select id="yearlyWorklineFilter"><option value="">รวมทุกสายงาน</option></select><small>เลือกแล้วกดดึงข้อมูลรายปีใหม่</small></label><button id="refreshYearlySummary" class="primary-button" type="button">ดึงข้อมูลรายปีใหม่</button></div></div>
+        <div class="tab-title"><div><h2>สรุปข้อมูลรายปี — ภาพรวมการจัดซื้อจัดจ้างรายเดือน/ปี</h2><p>นับ PR ชุดเดียวกับภาพรวม ตามเดือนจากเลข PR รวมรายการที่เคยตัดออก ไม่รวม /ปี พ.ศ.</p><small id="yearlyWorklineContext"></small></div><div class="report-scope-controls"><label>สายงาน<select id="yearlyWorklineFilter"><option value="">รวมทุกสายงาน</option></select><small>เลือกแล้วกดดึงข้อมูลรายปีใหม่</small></label><button id="refreshYearlySummary" class="primary-button" type="button">ดึงข้อมูลรายปีใหม่</button></div></div>
         <article class="panel"><div class="panel-heading"><h2>เปรียบเทียบช่วงเดือนที่เลือกกับปีก่อน</h2><div class="header-actions"><label>ปีงบประมาณ<select id="compareFiscalYear"></select></label><div class="month-filter-control"><span>เดือน</span><details class="month-multiselect"><summary id="selectedMonthsLabel">เลือกเดือน</summary><div class="month-select-popup"><div class="month-select-actions"><button type="button" id="selectAllFiscalMonths">Select all</button><button type="button" id="deselectAllFiscalMonths">Deselect all</button></div><div id="compareFiscalMonth" role="group" aria-label="เลือกเดือน"></div></div></details></div></div></div><div id="yearlyComparison" aria-live="polite"></div><p class="muted">ค่าเริ่มต้นเลือกตั้งแต่ตุลาคมถึงเดือนปัจจุบัน · เปรียบเทียบเดือนชุดเดียวกันกับปีก่อน</p></article>
         <article class="panel" id="yearlyStatusSummaryPanel"><div class="yearly-table-heading"><h2>สรุปจำนวน PR แยกตามสถานะ</h2><div id="yearlyStatusFilters" class="yearly-status-filters" role="group" aria-label="สถานะการจ่ายงาน"><label><input type="checkbox" value="unassigned" checked> ยังไม่จ่ายงาน (ปกติ)</label><label><input type="checkbox" value="assigned" checked> จ่ายงานแล้ว (ปกติ)</label><label><input type="checkbox" value="other" checked> อื่น ๆ</label></div></div><p class="muted">สรุปตามปีและเดือนที่เลือก · เลือกทุกเดือนจะรวมรายการไม่ระบุเดือนด้วย · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlyStatusTotals" aria-live="polite"></div></article>
         <article class="panel" id="yearlyTablePanel"><div class="panel-heading"><h2>ตารางข้อมูลรายปี (จำนวน PR)</h2></div><p class="muted">เปรียบเทียบจำนวนรายเดือนของแต่ละปีงบประมาณ · คลิกจำนวนเพื่อดูรายละเอียด PR</p><div id="yearlySummaryTable" class="table-scroll dimension-summary-table" aria-live="polite"></div></article>
@@ -193,9 +194,10 @@ if (empty($_SESSION['user_id'])) {
 <div id="loading" class="loading"><div class="spinner"></div><span>กำลังโหลดข้อมูล...</span></div>
 <script src="../js/ProcurementLoadProgress.js?v=20261201-2"></script>
 <script src="../js/ProcurementReportFilters.js?v=20261208-1"></script>
-<script src="../js/ProcurementDetailTools.js?v=20261208-1"></script>
+<script src="../js/ProcurementDetailTools.js?v=20261209-cancelled"></script>
 <script src="../js/ProcurementFinancialReports.js?v=20261208-workline"></script>
 <script src="../js/ProcurementPrFlow.js?v=20261208-workline"></script>
-<script src="../js/ProcurementProgressDashboard.js?v=20261208-overview-status"></script>
-<script src="../js/ProcurementYearlySummary.js?v=20261208-no-continuing"></script>
+<script src="../js/ProcurementPopulation.js?v=20261209-2"></script>
+<script src="../js/ProcurementProgressDashboard.js?v=20261209-population"></script>
+<script src="../js/ProcurementYearlySummary.js?v=20261209-population"></script>
 </body></html>

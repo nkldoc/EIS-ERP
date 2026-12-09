@@ -24,7 +24,7 @@ function List_QueryParam()
 	// Same active-document population and stored fiscal year as the overview.
 	$sqlMain = "SET NOCOUNT ON;
         ;WITH pr AS (
-            SELECT CASE WHEN TRY_CONVERT(INT,i_yyyy)<2500 THEN TRY_CONVERT(INT,i_yyyy)+543 ELSE TRY_CONVERT(INT,i_yyyy) END AS year_th,
+            SELECT TRY_CONVERT(INT,SUBSTRING(s.c_code,3,4)) + CASE WHEN TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2))>=10 THEN 1 ELSE 0 END AS year_th,
                 CASE WHEN c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) BETWEEN 1 AND 12
                     THEN TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) ELSE MONTH(d_tor_date) END AS doc_month
             FROM NMU_ERP.dbo.sp_Tor s WHERE {$population} {$statusCondition} {$worklineCondition}
@@ -56,7 +56,7 @@ function List_QueryParam()
 	}
 	// Funding amounts use exactly the same active documents and fiscal/month rules.
 	$fundSql = "WITH pr AS (
-        SELECT CASE WHEN TRY_CONVERT(INT,s.i_yyyy)<2500 THEN TRY_CONVERT(INT,s.i_yyyy)+543 ELSE TRY_CONVERT(INT,s.i_yyyy) END AS year_th,
+        SELECT TRY_CONVERT(INT,SUBSTRING(s.c_code,3,4)) + CASE WHEN TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2))>=10 THEN 1 ELSE 0 END AS year_th,
             CASE WHEN s.c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2)) ELSE MONTH(s.d_tor_date) END AS doc_month,
             ISNULL(s.f_total_amt,0) AS amount,
             ISNULL((SELECT TOP 1 bt.c_name FROM NMU_DATACENTER.dbo.dc_expense_budget_type bt WHERE bt.dc_expense_budget_type_id=s.dc_expense_budget_type_id),N'ไม่ระบุแหล่งเงิน') AS fund_source
@@ -79,7 +79,7 @@ function List_QueryParam()
 	$statusTotals = array();
 	$statusExpression = procurementYearlyStatusExpression('s');
 	$totalsSql = "WITH pr AS (SELECT {$statusExpression} AS assignment_status,
-        CASE WHEN TRY_CONVERT(INT,i_yyyy)<2500 THEN TRY_CONVERT(INT,i_yyyy)+543 ELSE TRY_CONVERT(INT,i_yyyy) END AS year_th,
+        TRY_CONVERT(INT,SUBSTRING(s.c_code,3,4)) + CASE WHEN TRY_CONVERT(INT,SUBSTRING(s.c_code,7,2))>=10 THEN 1 ELSE 0 END AS year_th,
         CASE WHEN c_code LIKE 'PR%' AND TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) BETWEEN 1 AND 12 THEN TRY_CONVERT(INT,SUBSTRING(c_code,7,2)) ELSE MONTH(d_tor_date) END AS doc_month
         FROM NMU_ERP.dbo.sp_Tor s WHERE {$population} {$worklineCondition}
         ) SELECT assignment_status,year_th,CASE WHEN doc_month>=10 THEN doc_month-9 WHEN doc_month>=1 THEN doc_month+3 ELSE 0 END AS month_no,COUNT(*) AS total_pr

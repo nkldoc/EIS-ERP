@@ -18,9 +18,10 @@ $yearFrom = isset($_REQUEST['year_from']) ? intval($_REQUEST['year_from']) : 0;
 $yearTo = isset($_REQUEST['year_to']) ? intval($_REQUEST['year_to']) : 0;
 $keyword = isset($_REQUEST['keyword']) ? trim($_REQUEST['keyword']) : "";
 $params = array();
+$reportYear = "(" . procurementReportYear("s") . ")-543";
 $where = " WHERE " . procurementReportScope("s");
 if ($year > 0) {
-    $where .= " AND s.i_yyyy = ? ";
+    $where .= " AND {$reportYear} = ? ";
     $params[] = $year > 2500 ? $year - 543 : $year;
 }
 if ($yearFrom > 0 && $yearTo > 0) {
@@ -29,7 +30,7 @@ if ($yearFrom > 0 && $yearTo > 0) {
     if ($fromAd > $toAd) {
         $tmp = $fromAd; $fromAd = $toAd; $toAd = $tmp;
     }
-    $where .= " AND s.i_yyyy BETWEEN ? AND ? ";
+    $where .= " AND {$reportYear} BETWEEN ? AND ? ";
     $params[] = $fromAd;
     $params[] = $toAd;
 }
@@ -40,7 +41,7 @@ if ($keyword !== "") {
 }
 
 $sql = "SELECT
-            s.tor_id, s.c_code AS pr_code, s.c_name, s.i_yyyy, s.i_type_bg,
+            s.tor_id, s.c_code AS pr_code, s.c_name, s.i_yyyy, s.i_type_bg, s.i_enabled, s.i_is_notor,
             ISNULL(s.dc_department_id,0) AS workline_id,ISNULL(s.tor_type_id,0) AS method_id,
             ISNULL((SELECT TOP 1 dept.c_name FROM dbo.sp_department dept WHERE dept.dc_department_id=s.dc_department_id),N'ยังไม่ระบุสายงาน') AS workline_name,
             ISNULL(s.sp_emp_id, 0) AS assigned_owner_id, ISNULL(s.plan_status, 0) AS plan_status,
