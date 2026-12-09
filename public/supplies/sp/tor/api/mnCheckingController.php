@@ -183,7 +183,102 @@ function previewValueExpression($fieldName, $dataType, $alias) {
     return "CONVERT(nvarchar(max), [{$fieldName}]) AS {$alias}";
 }
 
+function checkingAssetAccountingContext($db, $checkHeaderId) {
+    $stmt = $db->QueryParam(
+        "SELECT TOP 1
+            (SELECT COUNT(*) FROM dbo.sp_tor_hdr_period p
+             WHERE p.sp_tor_contract_id = h.sp_tor_contract_id AND p.i_enabled = 1) AS period_row_count,
+            (SELECT COUNT(DISTINCT ISNULL(p.i_period, p.sp_tor_hdr_period_id)) FROM dbo.sp_tor_hdr_period p
+             WHERE p.sp_tor_contract_id = h.sp_tor_contract_id AND p.i_enabled = 1) AS installment_count,
+            (SELECT COUNT(DISTINCT p.i_yyyy) FROM dbo.sp_tor_hdr_period p
+             WHERE p.sp_tor_contract_id = h.sp_tor_contract_id AND p.i_enabled = 1
+               AND p.i_yyyy IS NOT NULL) AS budget_year_count,
+            c.dc_expense_budget_type_id, c.dc_expense_budget_type2_id, c.dc_expense_budget_type3_id,
+            (SELECT TOP 1 am.am_mode_id FROM " . DB_CENTER . "am_mode_acc am
+             WHERE am.c_code = '9999') AS holding_am_mode_id
+         FROM dbo.sp_check_period_hdr h
+         INNER JOIN dbo.sp_tor_contract c ON c.sp_tor_contract_id = h.sp_tor_contract_id
+         WHERE h.sp_check_period_hdr_id = ?",
+        array((int) $checkHeaderId)
+    );
+    $row = $stmt ? $db->Fetch($stmt) : false;
+    if (!$row) {
+        return null;
+    }
+
+    $installmentCount = (int) $row['installment_count'];
+    $periodRowCount = (int) $row['period_row_count'];
+    $budgetYearCount = (int) $row['budget_year_count'];
+    $fundingSourceCount = 0;
+    foreach (array('dc_expense_budget_type_id', 'dc_expense_budget_type2_id', 'dc_expense_budget_type3_id') as $field) {
+        if ((int) ($row[$field] ?? 0) > 0) {
+            $fundingSourceCount++;
+        }
+    }
+
+    $rule = 'asset';
+    if ($installmentCount > 1) {
+        $rule = 'wip';
+    } else if ($periodRowCount > 1 || $budgetYearCount > 1 || $fundingSourceCount > 1) {
+        $rule = 'holding';
+    }
+
+    return array(
+        'rule' => $rule,
+        'holding_am_mode_id' => (int) ($row['holding_am_mode_id'] ?: 35),
+        'installment_count' => $installmentCount,
+        'period_row_count' => $periodRowCount,
+        'budget_year_count' => $budgetYearCount,
+        'funding_source_count' => $fundingSourceCount
+    );
+}
+
+function applyCheckingAssetAccountingRule(&$request, &$data, $context) {
+    if (intval($request['i_product_type'] ?? 0) !== 2) {
+        return;
+    }
+
+    $total = (float) str_replace(',', '', $request['f_net_total_price'] ?? '0')
+        + (float) str_replace(',', '', $request['f_wip_total_price'] ?? '0')
+        + (float) str_replace(',', '', $request['f_under_total_price'] ?? '0');
+
+    if ($context['rule'] === 'wip') {
+        $request['_force_multi_period_wip'] = 1;
+        $request['i_workin_process'] = 1;
+        $request['workin_process'] = 1;
+        $request['i_workin_process2'] = 0;
+        $request['am_mode_id'] = 0;
+        $request['inv_mode_id'] = 0;
+        $request['f_wip_total_price'] = $total;
+        $request['f_net_total_price'] = 0;
+        $request['f_under_total_price'] = 0;
+    } else {
+        unset($request['_force_multi_period_wip']);
+        $request['i_workin_process'] = 0;
+        $request['workin_process'] = 0;
+        $request['i_workin_process2'] = 0;
+        $request['inv_mode_id'] = 0;
+        $request['f_net_total_price'] = $total;
+        $request['f_wip_total_price'] = 0;
+        $request['f_under_total_price'] = 0;
+        if ($context['rule'] === 'holding') {
+            $request['am_mode_id'] = $context['holding_am_mode_id'];
+        }
+    }
+
+    foreach (array('i_product_type', 'i_workin_process', 'workin_process', 'i_workin_process2',
+        'am_mode_id', 'inv_mode_id', 'f_net_total_price', 'f_wip_total_price', 'f_under_total_price') as $field) {
+        if (array_key_exists($field, $request)) {
+            $data[$field] = $request[$field];
+        }
+    }
+}
+
 function shouldUseWorkInProcessAccount($request, $db) {
+    if (!empty($request['_force_multi_period_wip'])) {
+        return true;
+    }
+
     // ประเภทงาน 8 คือ "จ้างแบบไม่ได้ของ" ต้องลงบัญชีค่าใช้จ่ายตามหมวดงบประมาณ
     // แม้ค่าจากหน้าจอเดิมจะส่ง i_workin_process = 1 มาก็ตาม
     if (intval(isset($request['i_working_type']) ? $request['i_working_type'] : 0) === 8) {
@@ -2570,6 +2665,10 @@ switch ($mode) {
                             ,a.po_expense_id
                             ,a.i_hire_type
                             ,a.i_product_type
+                            ,(SELECT TOP 1 p.am_mode_id FROM sp_tor_dtl_period p
+                              WHERE p.sp_tor_dtl_period_id = a.sp_tor_dtl_period_id) AS am_mode_id
+                            ,(SELECT TOP 1 p.inv_mode_id FROM sp_tor_dtl_period p
+                              WHERE p.sp_tor_dtl_period_id = a.sp_tor_dtl_period_id) AS inv_mode_id
                             ,a.i_is_inv
                             ,cc.i_is_last
                             ,b.dc_acc_id
@@ -2606,6 +2705,7 @@ switch ($mode) {
 //                 echo $sqlMain;
 //        exit;
         $hdr_id = $_REQUEST["sp_check_period_hdr_id"] ?? null;
+        $assetAccounting = checkingAssetAccountingContext($db, $hdr_id);
         $stmt = $db->QueryParam($sqlMain, array($hdr_id));
         $i = 0;
 
@@ -2619,6 +2719,11 @@ switch ($mode) {
                 "sp_tor_hdr_period_id" => intval($row["sp_tor_hdr_period_id"]),
                 "sp_tranf_hdr_id" => intval($row["sp_tranf_hdr_id"]),
                 "i_product_type" => intval($row["i_product_type"]),
+                "asset_accounting_rule" => $assetAccounting['rule'] ?? '',
+                "holding_am_mode_id" => intval($assetAccounting['holding_am_mode_id'] ?? 0),
+                "contract_period_count" => intval($assetAccounting['installment_count'] ?? 0),
+                "am_mode_id" => intval($row["am_mode_id"] ?? 0),
+                "inv_mode_id" => intval($row["inv_mode_id"] ?? 0),
                 "i_is_inv" => intval($row["i_is_inv"]),
                 "i_qty" => intval($row["i_qty"]),
                 "i_qty_tranf" => intval($row["i_qty_tranf"]),
@@ -2724,6 +2829,24 @@ switch ($mode) {
         break;
     case "INSERT_CHECKING_DTL":
         requirePaidCheckingAdmin($db, $_REQUEST['sp_check_period_hdr_id'] ?? 0);
+        $assetAccounting = checkingAssetAccountingContext($db, $_REQUEST['sp_check_period_hdr_id'] ?? 0);
+        if (intval($_REQUEST['i_product_type'] ?? 0) === 2 && !$assetAccounting) {
+            header("Content-Type: application/json; charset=utf-8");
+            http_response_code(422);
+            echo json_encode(array("success" => false, "msg" => "ไม่พบข้อมูลงวดและแหล่งเงินของรายการครุภัณฑ์"));
+            exit;
+        }
+        if ($assetAccounting && $assetAccounting['rule'] === 'asset'
+                && (intval($_REQUEST['am_mode_id'] ?? 0) <= 0
+                    || intval($_REQUEST['am_mode_id'] ?? 0) === intval($assetAccounting['holding_am_mode_id']))) {
+            header("Content-Type: application/json; charset=utf-8");
+            http_response_code(422);
+            echo json_encode(array("success" => false, "msg" => "กรุณาระบุประเภทครุภัณฑ์จริงสำหรับสัญญางวดเดียว แหล่งเงินเดียว"));
+            exit;
+        }
+        if ($assetAccounting) {
+            applyCheckingAssetAccountingRule($_REQUEST, $data, $assetAccounting);
+        }
         $hdr_id = $data['sp_tranf_hdr_id'] ?? null;
         $i_product_type = $data['i_product_type'] ?? null; //
         if ($hdr_id > 0) {
@@ -2798,7 +2921,7 @@ switch ($mode) {
                     exit();
                 }
                 $arrParam = array(STATUS_ENABLE, $_REQUEST['am_mode_id']);
-                $dc_acc = "SELECT  a.dc_acc_id from " . DB_CENTER . "am_mode_acc a where a.i_enabled = ?  and   am_mode_id = ?;";
+                $dc_acc = "SELECT  a.dc_acc_id from " . DB_CENTER . "am_mode_acc a where (a.i_enabled = ? OR a.c_code = '9999') and am_mode_id = ?;";
                 $stmt2 = $db->QueryParam($dc_acc, $arrParam);
                 $Fetch_dc_acc_id = $db->Fetch($stmt2);
                 $dc_acc_id = $Fetch_dc_acc_id["dc_acc_id"] ?? 0;
@@ -2969,7 +3092,7 @@ switch ($mode) {
                         $arrParam2["f_net_total_price"] = $f_net_total_price; //0
                     } else if ($_REQUEST['i_workin_process'] == 0 && $_REQUEST['i_product_type'] == 2 && $_REQUEST['i_workin_process2'] == 0) { // ครุภัณฑ์  เข้าเกณฑ์
                         $arrParam = array(STATUS_ENABLE, $_REQUEST['am_mode_id']);
-                        $dc_acc = "SELECT  a.dc_acc_id from " . DB_CENTER . "am_mode_acc a where a.i_enabled = ? and  am_mode_id = ?;";
+                        $dc_acc = "SELECT  a.dc_acc_id from " . DB_CENTER . "am_mode_acc a where (a.i_enabled = ? OR a.c_code = '9999') and am_mode_id = ?;";
                         $stmt2 = $db->QueryParam($dc_acc, $arrParam);
                         $Fetch_dc_acc_id = $db->Fetch($stmt2);
                         $dc_acc_id = $Fetch_dc_acc_id["dc_acc_id"];

@@ -11,6 +11,94 @@ Ext.checkingBudgetYearError = function (selectedYear, activeYear, bookingId) {
     if (selected < active && bookingId && String(bookingId).trim() !== '0') return '';
     return selected < active ? 'ใช้เงินปีก่อน กรุณาเลือกใบกันเงินเหลื่อมปี' : 'ใช้เงินปีงบประมาณ ไม่ตรงกับปีงบที่เปิด';
 };
+Ext.showCheckingCategory = function (productType) {
+        var asset = Ext.getCmp('am_mode_idID');
+        var material = Ext.getCmp('inv_mode_idID');
+        var workMode = Ext.getCmp('workin_processID');
+        if (asset) { asset.setVisible(Number(productType) === 2); }
+        if (material) { material.setVisible(Number(productType) === 1); }
+        if (Number(productType) !== 2 && workMode && workMode.items && workMode.items.each) {
+                workMode.items.each(function (radio) { if (radio.setDisabled) { radio.setDisabled(false); } });
+        }
+};
+
+Ext.setCheckingAssetMode = function (record) {
+        var field = Ext.getCmp('am_mode_idID');
+        if (!field || !record) { return; }
+        var store = field.getStore();
+        var rule = String(record.get('asset_accounting_rule') || 'asset');
+        var persistedValue = record.get('am_mode_id') || '';
+        var holdingId = Number(record.get('holding_am_mode_id') || 35);
+        var applyMode = function () {
+                if (field.destroyed || field.isDestroyed) { return; }
+                store.clearFilter();
+                if (rule === 'holding') {
+                        field.show();
+                        field.setReadOnly(true);
+                        field.hideTrigger = true;
+                        if (field.trigger) { field.trigger.hide(); }
+                        var holdingIndex = store.findExact(field.valueField, String(holdingId));
+                        if (holdingIndex < 0) { holdingIndex = store.findExact('c_code', '9999'); }
+                        if (holdingIndex < 0) { holdingIndex = store.find('c_code', '9999', 0); }
+                        if (holdingIndex >= 0) { field.setValue(store.getAt(holdingIndex).get(field.valueField)); }
+                        else { field.clearValue(); }
+                } else if (rule === 'asset') {
+                        field.show();
+                        field.setReadOnly(false);
+                        field.hideTrigger = false;
+                        if (field.trigger) { field.trigger.show(); }
+                        store.filterBy(function (item) {
+                                return String(item.get('c_code') || '') !== '9999';
+                        });
+                        var selectedIndex = store.findExact(field.valueField, String(persistedValue));
+                        if (!selectedIndex && selectedIndex !== 0) { selectedIndex = -1; }
+                        if (selectedIndex >= 0) { field.setValue(store.getAt(selectedIndex).get(field.valueField)); }
+                        else { field.clearValue(); }
+                } else {
+                        field.hide();
+                        field.clearValue();
+                }
+        };
+        if (store.getCount()) { applyMode(); }
+        else {
+                store.load({ params: { include_checking_default: 1 }, callback: function (records, options, success) {
+                        if (success) { applyMode(); }
+                } });
+        }
+};
+
+Ext.applyCheckingAssetAccounting = function (record) {
+        if (!record || Number(record.get('i_product_type')) !== 2) {
+                Ext.showCheckingCategory(record ? record.get('i_product_type') : 0);
+                return;
+        }
+        var rule = String(record.get('asset_accounting_rule') || 'asset');
+        var workMode = Ext.getCmp('workin_processID');
+        if (workMode) {
+                workMode.show();
+                workMode.setValue({ i_workin_process: rule === 'wip' ? 1 : 0 });
+                if (workMode.items && workMode.items.each) {
+                        workMode.items.each(function (radio) { if (radio.setDisabled) { radio.setDisabled(true); } });
+                }
+        }
+        var total = Ext.getCmp('f_totalID') ? Ext.getCmp('f_totalID').getValue() : record.get('f_net_total_price');
+        var netField = Ext.getCmp('f_net_total_priceID');
+        var wipField = Ext.getCmp('f_wip_total_priceID');
+        var underField = Ext.getCmp('f_under_total_priceID');
+        var qtyField = Ext.getCmp('i_qty3ID');
+        if (rule === 'wip') {
+                if (wipField) { wipField.show(); wipField.setValue(total); }
+                if (netField) { netField.hide(); netField.setValue(0); }
+                if (underField) { underField.hide(); underField.setValue(0); }
+                if (qtyField) { qtyField.hide(); }
+        } else {
+                if (netField) { netField.show(); netField.setValue(total); }
+                if (wipField) { wipField.hide(); wipField.setValue(0); }
+                if (underField) { underField.hide(); underField.setValue(0); }
+                if (qtyField) { qtyField.show(); }
+        }
+        Ext.setCheckingAssetMode(record);
+};
 // End checking budget year validation
 // ปัดเศษ 4 ทิ้ง 5 ขึ้น (ทศนิยม 2 ตำแหน่ง) กัน floating point เช่น 1091.215 -> 1091.22
 function roundHalfUp2(v) {
@@ -12307,6 +12395,11 @@ Ext.AppUx = function (app, menu) {
                         { name: "po_expense_id" },
                         { name: "i_hire_type" },
                         { name: "i_product_type" },
+                        { name: "asset_accounting_rule" },
+                        { name: "holding_am_mode_id", type: "int" },
+                        { name: "contract_period_count", type: "int" },
+                        { name: "am_mode_id" },
+                        { name: "inv_mode_id" },
                         { name: "i_is_inv" },
                         { name: "i_yyyy_overlap" },
                         { name: "i_yyyy_overlap2" },
@@ -12352,6 +12445,7 @@ Ext.AppUx = function (app, menu) {
                 url: "api/All_AmModeAcc.php",
                 baseParams: {
                         type: "am_mode_acc",
+                        include_checking_default: 1,
                 },
                 root: "data",
                 idProperty: "id",
@@ -14120,8 +14214,9 @@ Ext.AppUx = function (app, menu) {
                                                                                 id: "am_mode_idID",
                                                                                 hidden: true,
                                                                                 submitValue: true,
-                                                                                value: "35",
-                                                                                readOnly: true,
+                                                                                value: "",
+                                                                                editable: false,
+                                                                                readOnly: false,
                                                                                 name: "c_am_mode_id",
                                                                                 hiddenName: "am_mode_id",
                                                                                 valueField: "id",
@@ -14264,8 +14359,17 @@ Ext.AppUx = function (app, menu) {
                                                                                         if (storePeriodDtlTransf.data.i_product_type == 1 && Ext.getCmp("inv_mode_idID").getValue() == "") {
                                                                                                 msg += "กรุณาระบุ หมวดวัสดุ";
                                                                                         }
-                                                                                        if (storePeriodDtlTransf.data.i_product_type == 2 && Ext.getCmp("am_mode_idID").getValue() == "") {
+                                                                                        if (storePeriodDtlTransf.data.i_product_type == 2
+                                                                                                && storePeriodDtlTransf.data.asset_accounting_rule !== "wip"
+                                                                                                && Ext.getCmp("am_mode_idID").getValue() == "") {
                                                                                                 msg += "กรุณาระบุ หมวดสินทรัพย์";
+                                                                                        }
+                                                                                        if (storePeriodDtlTransf.data.i_product_type == 2
+                                                                                                && storePeriodDtlTransf.data.asset_accounting_rule === "asset") {
+                                                                                                var selectedAssetMode = Ext.am_mode_acc.getById(Ext.getCmp("am_mode_idID").getValue());
+                                                                                                if (selectedAssetMode && String(selectedAssetMode.get("c_code")) === "9999") {
+                                                                                                        msg += "กรุณาระบุ ประเภทครุภัณฑ์จริง ไม่ใช่บัญชีพัก";
+                                                                                                }
                                                                                         }
                                                                                         if (Ext.getCmp("am_mode_idID").getValue() == "") {
                                                                                                 $am_mode_id = 0;
@@ -18985,6 +19089,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                         }
                                                                                                                                 });
                                                                                                                                 Ext.getCmp("f_totalID").setValue(Ext.floatRenderer(Ext.f_net_tranf_price));
+                                                                                                                                Ext.applyCheckingAssetAccounting(Ext.recDtl);
                                                                                                                                 // Ext.getCmp("i_qty_tranfID").setValue(Ext.floatRenderer(Ext.i_qty_tranf));
                                                                                                                                 // Ext.getCmp("f_total_add_vat_amtID").setValue(Ext.floatRenderer(Ext.f_total_add_vat_amt));
                                                                                                                         }
