@@ -865,7 +865,7 @@
 			{ id: 'c_debtor_name', header: "ลูกค้า", width:210, sortable: true, dataIndex: 'c_debtor_name' }, 
 			{ header: "หน่วยงาน", sortable: true, dataIndex: 'c_cost_name' ,width:120, },
 			{
-				header: "วันที่ใบวางบิล",  
+				header: "วันที่ใบแจ้งหนี้",
 				sortable:false,
 				align: 'center', 
 				dataIndex: 'c_billing_date',
@@ -977,7 +977,7 @@
 	},{ 
 			xtype:'textfield', fieldLabel:'เลขที่ใบวางบิล/แจ้งหนี้'  ,name:'inv_code', readOnly:true,
 	},{ 
-			xtype:'textfield', fieldLabel:'วันที่ใบวางบิล/แจ้งหนี้'  ,name:'d_billing_date', readOnly:true,  
+			xtype:'textfield', fieldLabel:'วันที่ใบแจ้งหนี้'  ,name:'d_billing_date', readOnly:true,
 	},{ 
 			xtype:'textfield', fieldLabel:'วันที่ครบกำหนดชำระ'  ,name:'d_endpay_date', readOnly:true,  
 

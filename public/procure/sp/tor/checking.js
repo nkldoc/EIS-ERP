@@ -9463,7 +9463,7 @@ function showCustomEditForm(rec) {
                                                                                                                                                                 rec.set('i_pr_type1', codeValue);
                                                                                                                                                         }
 
-                                                                                                                                                        updateModifyDate('วันที่วางบิล');
+                                                                                                                                                        updateModifyDate('วันที่ใบแจ้งหนี้');
                                                                                                                                                         if (Ext.storeDtl) {
                                                                                                                                                                 Ext.storeDtl.reload();
                                                                                                                                                         }
@@ -9548,7 +9548,7 @@ function showCustomEditForm(rec) {
                                                                                                                                                                 rec.set('i_pr_type1', codeValue);
                                                                                                                                                         }
 
-                                                                                                                                                        updateModifyDate('วันที่วางบิล');
+                                                                                                                                                        updateModifyDate('วันที่ใบแจ้งหนี้');
                                                                                                                                                         if (Ext.storeDtl) {
                                                                                                                                                                 Ext.storeDtl.reload();
                                                                                                                                                         }
@@ -14620,7 +14620,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                                                                         rec.set('i_pr_type1', codeValue);
                                                                                                                                                                                 }
 
-                                                                                                                                                                                updateModifyDate('วันที่วางบิล');
+                                                                                                                                                                                updateModifyDate('วันที่ใบแจ้งหนี้');
                                                                                                                                                                                 if (Ext.storeDtl) {
                                                                                                                                                                                         Ext.storeDtl.reload();
                                                                                                                                                                                 }

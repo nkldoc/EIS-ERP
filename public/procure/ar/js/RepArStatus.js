@@ -315,7 +315,7 @@ Ext.onReady(function() {
 							}).mini,
 							/* {
 								xtype: 'compositefield',
-								fieldLabel: 'ระหว่างวันที่ (วันที่วางบิล/แจ้งหนี้) ',
+								fieldLabel: 'ระหว่างวันที่ (วันที่ใบแจ้งหนี้) ',
 								msgTarget : 'side',
 								anchor    : '-20',
 								defaults: { flex: 1 },

@@ -134,7 +134,7 @@ var adjHdrItems = function () {
                             fieldLabel: 'เลขที่ใบวางบิล/ใบแจ้งหนี้',
                             name: 'bl_code',
                         }, {
-                            fieldLabel: 'วันที่วางบิล/แจ้งหนี้	',
+                            fieldLabel: 'วันที่ใบแจ้งหนี้	',
                             name: 'd_billing_date',
                         }, {
                             fieldLabel: 'จำนวนเงิน',

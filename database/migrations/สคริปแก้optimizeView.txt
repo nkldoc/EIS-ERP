@@ -1,0 +1,201 @@
+USE [NMU_EIS];
+GO
+SET NOCOUNT ON;
+
+-- STEP 1: ดูนิยาม view ที่อ้างคอลัมน์ผิด
+SELECT
+    N'1. View definition' AS step,
+    OBJECT_DEFINITION(
+        OBJECT_ID(N'dbo.vw_ap_type1_hdr_asset_supplies')
+    ) AS view_definition;
+
+
+-- STEP 2: ค้นว่าคอลัมน์ f_working_for_gx อยู่ที่ใด
+SELECT
+    N'2. Column location' AS step,
+    N'NMU_EIS' AS database_name,
+    s.name AS schema_name,
+    o.name AS object_name,
+    o.type_desc,
+    c.name AS column_name
+FROM NMU_EIS.sys.columns c
+JOIN NMU_EIS.sys.objects o ON o.object_id = c.object_id
+JOIN NMU_EIS.sys.schemas s ON s.schema_id = o.schema_id
+WHERE c.name = N'f_working_for_gx'
+
+UNION ALL
+
+SELECT
+    N'2. Column location',
+    N'NMU_ERP',
+    s.name,
+    o.name,
+    o.type_desc,
+    c.name
+FROM NMU_ERP.sys.columns c
+JOIN NMU_ERP.sys.objects o ON o.object_id = c.object_id
+JOIN NMU_ERP.sys.schemas s ON s.schema_id = o.schema_id
+WHERE c.name = N'f_working_for_gx'
+
+UNION ALL
+
+SELECT
+    N'2. Column location',
+    N'NMU_DATACENTER',
+    s.name,
+    o.name,
+    o.type_desc,
+    c.name
+FROM NMU_DATACENTER.sys.columns c
+JOIN NMU_DATACENTER.sys.objects o ON o.object_id = c.object_id
+JOIN NMU_DATACENTER.sys.schemas s ON s.schema_id = o.schema_id
+WHERE c.name = N'f_working_for_gx';
+
+
+-- STEP 3: ดูตาราง/view ที่ view ทรัพย์สินอ้างถึง
+SELECT DISTINCT
+    N'3. Dependencies' AS step,
+    referenced_server_name,
+    referenced_database_name,
+    referenced_schema_name,
+    referenced_entity_name
+FROM sys.sql_expression_dependencies
+WHERE referencing_id =
+    OBJECT_ID(N'dbo.vw_ap_type1_hdr_asset_supplies');
+
+
+-- STEP 4: แสดงรายการ AP ที่มีคีย์ค้นหาซ้ำ พร้อมข้อมูลแต่ละแถว
+;WITH duplicate_keys AS (
+    SELECT
+        sp_check_period_hdr_id,
+        i_sys,
+        ISNULL(i_type_doc_dtl, 0) AS doc_detail_type,
+        dc_cost_acc_id,
+        COUNT_BIG(*) AS duplicate_count
+    FROM NMU_DATACENTER.dbo.dc_map_send_ap
+    WHERE i_enable = 1
+      AND i_type_doc = 1
+      AND (i_type_doc_dtl IS NULL OR i_type_doc_dtl IN (0,1,2,3,4))
+      AND sp_check_period_hdr_id IS NOT NULL
+      AND i_sys IS NOT NULL
+      AND dc_cost_acc_id IS NOT NULL
+    GROUP BY
+        sp_check_period_hdr_id,
+        i_sys,
+        ISNULL(i_type_doc_dtl, 0),
+        dc_cost_acc_id
+    HAVING COUNT_BIG(*) > 1
+)
+SELECT TOP (200)
+    N'4. Duplicate AP rows' AS step,
+    k.duplicate_count,
+    m.*
+FROM NMU_DATACENTER.dbo.dc_map_send_ap m
+JOIN duplicate_keys k
+  ON k.sp_check_period_hdr_id = m.sp_check_period_hdr_id
+ AND k.i_sys = m.i_sys
+ AND k.doc_detail_type = ISNULL(m.i_type_doc_dtl, 0)
+ AND k.dc_cost_acc_id = m.dc_cost_acc_id
+WHERE m.i_enable = 1
+  AND m.i_type_doc = 1
+ORDER BY
+    m.sp_check_period_hdr_id,
+    m.i_sys,
+    m.dc_cost_acc_id,
+    m.dc_map_send_ap_id;
+
+
+-- STEP 5: ดูดัชนีเดิม รวมคอลัมน์ INCLUDE และ filtered index
+SELECT
+    N'5. AP map indexes' AS step,
+    i.name AS index_name,
+    i.type_desc,
+    i.is_unique,
+    i.is_disabled,
+    i.filter_definition,
+    c.name AS column_name,
+    ic.key_ordinal,
+    ic.is_descending_key,
+    ic.is_included_column
+FROM NMU_DATACENTER.sys.indexes i
+JOIN NMU_DATACENTER.sys.tables t
+  ON t.object_id = i.object_id
+JOIN NMU_DATACENTER.sys.schemas s
+  ON s.schema_id = t.schema_id
+JOIN NMU_DATACENTER.sys.index_columns ic
+  ON ic.object_id = i.object_id
+ AND ic.index_id = i.index_id
+JOIN NMU_DATACENTER.sys.columns c
+  ON c.object_id = ic.object_id
+ AND c.column_id = ic.column_id
+WHERE s.name = N'dbo'
+  AND t.name = N'dc_map_send_ap'
+ORDER BY i.index_id, ic.index_column_id;
+
+SELECT
+    N'5. Cancellation indexes' AS step,
+    i.name AS index_name,
+    i.type_desc,
+    i.is_unique,
+    i.is_disabled,
+    i.filter_definition,
+    c.name AS column_name,
+    ic.key_ordinal,
+    ic.is_descending_key,
+    ic.is_included_column
+FROM NMU_ERP.sys.indexes i
+JOIN NMU_ERP.sys.tables t
+  ON t.object_id = i.object_id
+JOIN NMU_ERP.sys.schemas s
+  ON s.schema_id = t.schema_id
+JOIN NMU_ERP.sys.index_columns ic
+  ON ic.object_id = i.object_id
+ AND ic.index_id = i.index_id
+JOIN NMU_ERP.sys.columns c
+  ON c.object_id = ic.object_id
+ AND c.column_id = ic.column_id
+WHERE s.name = N'dbo'
+  AND t.name = N'sp_check_period_disable_acc'
+ORDER BY i.index_id, ic.index_column_id;
+
+
+-- STEP 6: ตรวจว่า view เดิมและ demo คอมไพล์ผ่านหรือไม่
+-- ใช้ dynamic SQL เพื่อจับ error จาก view ชั้นล่างได้
+BEGIN TRY
+    EXEC sys.sp_executesql
+        N'SELECT TOP (0) * FROM dbo.vw_ap_v2_hdr;';
+
+    SELECT N'6. Original view' AS step, N'PASS' AS result;
+END TRY
+BEGIN CATCH
+    SELECT
+        N'6. Original view' AS step,
+        ERROR_NUMBER() AS error_number,
+        ERROR_PROCEDURE() AS error_procedure,
+        ERROR_LINE() AS error_line,
+        ERROR_MESSAGE() AS error_message;
+END CATCH;
+
+IF OBJECT_ID(N'dbo.vw_ap_v2_hdr_demo', N'V') IS NOT NULL
+BEGIN
+    BEGIN TRY
+        EXEC sys.sp_executesql
+            N'SELECT TOP (0) * FROM dbo.vw_ap_v2_hdr_demo;';
+
+        SELECT N'6. Demo view' AS step, N'PASS' AS result;
+    END TRY
+    BEGIN CATCH
+        SELECT
+            N'6. Demo view' AS step,
+            ERROR_NUMBER() AS error_number,
+            ERROR_PROCEDURE() AS error_procedure,
+            ERROR_LINE() AS error_line,
+            ERROR_MESSAGE() AS error_message;
+    END CATCH;
+END
+ELSE
+BEGIN
+    SELECT
+        N'6. Demo view' AS step,
+        N'ยังไม่มี dbo.vw_ap_v2_hdr_demo' AS result;
+END;
