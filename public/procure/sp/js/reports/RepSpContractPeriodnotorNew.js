@@ -125,14 +125,14 @@ Ext.urlReportHTML = "report/RepSpContract_registrationGL_html.php"; // endpoint 
 Ext.dc_creditor = new Ext.data.JsonStore({
     autoDestroy: false,
     autoLoad: true,
-    url: "api/All_PoWorkingImpHdr.php", // ใช้ endpoint เดียวกับ RepSpContractPeriodnotorNew.js (คืน record "ทั้งหมด" ให้ถูกต้อง)
-    baseParams: { type: "dc_creditor", Repall: "Repall" },
+    url: "api/All_PoWorkingImpHdr.php",
+    baseParams: { type: "dc_creditor", all: "all_dc" }, // all_dc = ให้ API ใส่ตัวเลือก "- เลือกทั้งหมด -" (id 0)
     root: "data",
     idProperty: "id",
     fields: ["id", "c_code", "c_name"],
     listeners: {
         load: function (t, records, options) {
-            Ext.getCmp("dc_creditor_idID").setValue(0);
+            Ext.getCmp("dc_creditor_idID").setValue("0");
         },
     },
 });
@@ -149,7 +149,6 @@ Ext.dc_creditor = new Ext.data.JsonStore({
       Ext.getCmp("dis_dc_department_idID").setValue(getStoreItems(Ext.sp_department,Ext.getCmp("dc_department_idID").getValue() , "c_name"));
       Ext.getCmp("dis_sp_emp_idID").setValue(getStoreItems(Ext.sp_emp,Ext.getCmp("sp_emp_idID").getValue() , "c_name"));
       Ext.getCmp("dis_sp_tor_contract_idID").setValue(getStoreItems(Ext.sp_tor_contract,Ext.getCmp("sp_tor_contract_idID").getValue() , "c_code"));
-      // หมายเหตุ: ตัดฟิลด์ i_type_Rep (radiogroup เรียงตาม) ออกจากฟอร์มแบบง่ายแล้ว จึงไม่ต้อง sync ค่า dis_i_type_RepID ตรงนี้อีกต่อไป
       // ช่วงวันที่เริ่มสัญญา (d_date_start/d_date_end) เพิ่มกลับเข้ามาแล้ว ให้ sync ค่า dis_d_date_startID / dis_d_date_endID ด้วย
       Ext.getCmp("dis_d_date_startID").setValue(Ext.util.Format.date(Ext.getCmp("d_date_startID").getValue(), "Y-m-d"));
       Ext.getCmp("dis_d_date_endID").setValue(Ext.util.Format.date(Ext.getCmp("d_date_endID").getValue(), "Y-m-d"));
@@ -181,7 +180,7 @@ Ext.dc_creditor = new Ext.data.JsonStore({
     // คงค่า i_sys ไว้ตามค่าจาก hidden field เดิม (ค่าเริ่มต้น "0" = ไม่กรองแยกระบบ)
     // อ่านค่า i_type_Rep จาก DOM โดยตรง (1=PR, 2=เลขสัญญา, 0=ทั้งหมด)
     var checkedRep = document.querySelector('input[name="i_type_Rep"]:checked');
-    values['i_type_Rep'] = checkedRep ? checkedRep.value : '1';
+    values['i_type_Rep'] = checkedRep ? checkedRep.value : '0';
     var qs = [];
     for (var k in values) {
         if (values.hasOwnProperty(k)) {
@@ -199,7 +198,7 @@ Ext.dc_creditor = new Ext.data.JsonStore({
     var values = form.getValues();
     // ข้อมูลซื้อจ้าง (i_sys) ถูกแทนที่ด้วยฟิลด์ "ส่วนงาน" (dc_cost_acc_id) แล้ว
     var checkedRep = document.querySelector('input[name="i_type_Rep"]:checked');
-    values['i_type_Rep'] = checkedRep ? checkedRep.value : '1';
+    values['i_type_Rep'] = checkedRep ? checkedRep.value : '0';
     values['auto'] = 'excel'; // บอกหน้า HTML report ให้ดาวน์โหลด Excel อัตโนมัติหลังโหลดข้อมูลเสร็จ
     var qs = [];
     for (var k in values) {
@@ -273,9 +272,8 @@ Ext.dc_creditor = new Ext.data.JsonStore({
                   {xtype: "hidden", id: "dis_po_expense_idID", name: "dis_po_expense_id", value: "ทั้งหมด"},
                   {xtype: "hidden", id: "dis_dc_creditor_idID", name: "dis_dc_creditor_id", value: "ทั้งหมด"},
                   {xtype: "hidden", id: "dis_i_yyyyID", name: "dis_i_yyyy", value: "ทั้งหมด"},
-                  // ไม่มี UI ให้เลือกสิทธิ์การดูข้อมูล/เรียงลำดับ/ส่วนงานแล้ว ใช้ค่า default ที่เหมาะสมแทน
+                  // ไม่มี UI ให้เลือกสิทธิ์การดูข้อมูล/ส่วนงานแล้ว ใช้ค่า default ที่เหมาะสมแทน
                   { xtype: "hidden", id: "viewID", name: "i_view", value: (Ext.session.i_level || 1) },
-                  { xtype: "hidden", id: "i_type_RepID", name: "i_type_Rep", value: "1" },
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                   new Ext.form.ComboBox({
                     id: "i_yyyyID",
@@ -510,6 +508,17 @@ Ext.dc_creditor = new Ext.data.JsonStore({
                     typeAhead: false,
                     value: "0",
                   }),
+                  {
+                    xtype: "radiogroup",
+                    id: "i_type_RepID",
+                    fieldLabel: "เรียงตาม",
+                    columns: [115, 115, 115],
+                    items: [
+                      { boxLabel: "ทั้งหมด", name: "i_type_Rep", inputValue: 0, checked: true },
+                      { boxLabel: "เลขที่PR", name: "i_type_Rep", inputValue: 1 },
+                      { boxLabel: "เลขสัญญา", name: "i_type_Rep", inputValue: 2 },
+                    ],
+                  },
                 ],
               },
             ],

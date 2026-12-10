@@ -28,11 +28,12 @@ $p_budget   = getIntParam('dc_expense_budget_type_id'); // NULL or int
 $p_expense  = getIntParam('po_expense_id');             // NULL or int
 $p_contract = getIntParam('sp_tor_contract_id');        // NULL or int
 $p_yyyy     = getIntParam('i_yyyy');                    // NULL or int
+$afterFix   = getStrParam('i_after_fix', '1') === '0' ? 0 : 1;   // 1 = หลังแก้ไข (ค่าเริ่มต้น), 0 = ก่อนแก้ไข
 $p_emp      = getIntParam('sp_emp_id');                 // NULL or int
 $p_creditor = getIntParam('dc_creditor_id');            // NULL or int
 $i_view     = (int)getStrParam('i_view', '1');          // 1/2/3
 $dc_dept_id = getIntParam('dc_department_id');
-$i_type_Rep = (int)getStrParam('i_type_Rep', '1');      // 1=PR 2=เลขสัญญา
+$i_type_Rep = (int)getStrParam('i_type_Rep', '0');      // 0=ทั้งหมด 1=PR 2=เลขสัญญา
 // หมายเหตุ: ไฟล์นี้เป็นของ EIS_PROCURE (มหาวิทยาลัย) ล้วนๆ ไม่มี i_sys ให้เลือกแล้ว
 // (คงค่า i_sys = 3 ไว้ในผลลัพธ์ เพื่อให้ html/js เดิมที่ใช้ badge ยังทำงานได้โดยไม่ต้องแก้)
 
@@ -67,8 +68,10 @@ if ($i_view == 3 && $p_emp !== null) {
 $extraDeptWhere = "AND (? IS NULL OR (SELECT dc_department_id FROM EIS_PROCURE..sp_emp WHERE sp_emp_id = a.sp_emp_id) = ?)";
 
 // ── 3. ORDER BY ────────────────────────────────────────────────────────────────
-// เรียงตามเลขที่สัญญา (ทุกโหมด) โดยสัญญากลุ่ม "สนธ." ไปอยู่ท้ายรายงาน (เดิมโหมด PR เรียงตามเลขที่ PR)
-$orderBy = "CASE WHEN c_code LIKE N'สนธ.%' THEN 1 ELSE 0 END ASC, c_code ASC, i_period ASC";
+// เลือก "เลขที่PR" เรียงตามเลขที่ PR / นอกนั้นเรียงตามเลขที่สัญญา โดยสัญญากลุ่ม "สนธ." ไปอยู่ท้ายรายงาน
+$orderBy = ($i_type_Rep === 1)
+    ? "CASE WHEN ISNULL(PR_code, '') = '' THEN 1 ELSE 0 END ASC, PR_code ASC, c_code ASC, i_period ASC"   // แถวไม่มีเลข PR ไว้ท้าย
+    : "CASE WHEN c_code LIKE N'สนธ.%' THEN 1 ELSE 0 END ASC, c_code ASC, i_period ASC";
 
 // ── 4. SQL ────────────────────────────────────────────────────────────────────
 // DatabaseServer::QueryParam ใช้ ? เป็น placeholder
@@ -99,7 +102,7 @@ SELECT
     ELSE ''
   END AS stats_period
   ,CASE WHEN ISNULL(a.parent_id, 0) > 0 THEN (SELECT c_code FROM EIS_PROCURE.dbo.sp_tor_contract WHERE sp_tor_contract_id = a.parent_id) ELSE a.c_code END AS c_code
-  ,a.i_enabled AS i_enabled_status
+  ,CASE WHEN a.i_enabled = 2 OR aa.i_enabled = 2 THEN 2 ELSE 1 END AS i_enabled_status
   ,CASE WHEN a.i_is_close = 1 AND g.c_code_ref IS NOT NULL THEN N'ปิดสัญญาแล้ว' ELSE N'กำลังดำเนินการ' END AS stats_con
   ,(SELECT (SELECT c_name FROM NMU_DATACENTER.dbo.dc_expense_budget_type WHERE dc_expense_budget_type_id = aa.dc_expense_budget_type_id) FROM EIS_PROCURE.dbo.sp_tor aa WHERE a.sp_tor_id = tor_id) AS dc_expense_budget_typ
   ,(SELECT (SELECT c_name FROM NMU_EIS.dbo.bg_expense WHERE bg_expense_id = aa.po_expense_id) FROM EIS_PROCURE.dbo.sp_tor aa WHERE a.sp_tor_id = tor_id) AS bg_expense
@@ -158,14 +161,14 @@ LEFT JOIN NMU_DATACENTER..dc_cost dcc ON dcc.dc_cost_id = a.dc_cost_id
 WHERE a.i_enabled IN (1, 2)
   AND a.c_code IS NOT NULL
   AND a.c_code <> 'NULL'
-  AND aa.i_enabled = 1
-  AND aa.i_type_bg IN (1, 2, 3, 4, 5, 6, 7, 8, 10, 13)
+  AND (aa.i_enabled = 1 OR (aa.i_enabled = 2 AND ? = 1))
+  AND (aa.i_type_bg IN (1, 2, 3, 4, 5, 6, 7, 8, 10, 13) OR (aa.i_type_bg = 0 AND ? = 1))
   AND (? IS NULL OR aa.dc_expense_budget_type_id = ?)
   AND (? IS NULL OR aa.po_expense_id = ?)
   AND (? IS NULL OR a.sp_tor_contract_id = ?)
   AND (? IS NULL OR a.d_doc_date >= ?)
   AND (? IS NULL OR a.d_doc_date <= ?)
-  AND (? IS NULL OR aa.i_yyyy = ?)
+  AND (? IS NULL OR (? = 1 AND RIGHT(a.c_code, 4) = ?) OR (? = 0 AND aa.i_yyyy = ?))
   AND (? IS NULL OR a.sp_emp_id = ?)
   AND (? IS NULL OR a.dc_creditor_id = ?)
   $extraDeptWhere
@@ -176,13 +179,15 @@ ORDER BY $orderBy
 ";
 
 // ── 5. Bind params ───────────────────────────────────────────────────────────
+$yyyyStr = $p_yyyy === null ? null : (string)($p_yyyy + 543);   // ปี พ.ศ. ท้ายเลขสัญญา
 $arrParam = [
+    $afterFix,   $afterFix,        // รวม PR ที่ยกเลิก / PR ประเภท 0 เมื่อเป็น "หลังแก้ไข"
     $p_budget,   $p_budget,
     $p_expense,  $p_expense,
     $p_contract, $p_contract,
     $d_date_start, $d_date_start,  // สำหรับ (? IS NULL OR >= ?)
     $d_date_end,   $d_date_end,    // สำหรับ (? IS NULL OR <= ?)
-    $p_yyyy,     $p_yyyy,
+    $p_yyyy, $afterFix, $yyyyStr, $afterFix, $p_yyyy,   // หลังแก้ไข: ปีจากเลขท้ายสัญญา / ก่อนแก้ไข: ปีของ PR
     $p_emp,      $p_emp,
     $p_creditor, $p_creditor,
     $dc_dept_id, $dc_dept_id,
