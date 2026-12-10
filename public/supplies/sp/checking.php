@@ -9,11 +9,22 @@ if (!isset($_SESSION['user_id'])) {
     echo "<script>window.top.location.href =\"../access/signin.php\"</script>";
     exit;
 }
+$adminDetailCheckId = intval($_GET['admin_detail_check_id'] ?? 0);
+$adminDetailTab = intval($_GET['admin_detail_tab'] ?? 0);
+if (isset($_GET['admin_detail_check_id']) &&
+    (intval($_SESSION['dc_center_user'] ?? 0) !== 1 || $adminDetailCheckId <= 0 || $adminDetailTab < 0 || $adminDetailTab > 2)) {
+    http_response_code(403);
+    exit('ไม่มีสิทธิ์เปิดแท็บแก้ไข ADMIN หรือรายการไม่ถูกต้อง');
+}
 $db = new DatabaseServer();
-$pg = new clsPageStatus($db, $_GET["st"] ?? $_SESSION["st"] ?? null);
-$_SESSION["st"] = $_GET["st"] ?? $_SESSION["st"] ?? null;
-$scriptFile = __DIR__ . '/tor/' . $pg->get_js() . '.js';
-$js = $pg->get_js() . ".js?__dc=" . (is_file($scriptFile) ? filemtime($scriptFile) : __VPRODUCT_);
+if ($adminDetailCheckId > 0) {
+    $js = 'checking.js?__dc=' . filemtime(__DIR__ . '/tor/checking.js');
+} else {
+    $pg = new clsPageStatus($db, $_GET["st"] ?? $_SESSION["st"] ?? null);
+    $_SESSION["st"] = $_GET["st"] ?? $_SESSION["st"] ?? null;
+    $scriptFile = __DIR__ . '/tor/' . $pg->get_js() . '.js';
+    $js = $pg->get_js() . ".js?__dc=" . (is_file($scriptFile) ? filemtime($scriptFile) : __VPRODUCT_);
+}
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -86,6 +97,17 @@ $js = $pg->get_js() . ".js?__dc=" . (is_file($scriptFile) ? filemtime($scriptFil
             }());
 
             //--------config ---------------------------------------------------------------
+            <?php if ($adminDetailCheckId > 0): ?>
+            Ext.menu_name = 'รายละเอียด ADMIN';
+            Ext.menu_code = '';
+            Ext.menu_id = 0;
+            Ext.menu_type_id = 0;
+            Ext.menu_i_alarm = 0;
+            Ext.menu_i_day = 0;
+            Ext.menu_i_config = 0;
+            Ext.menu_js = 'checking';
+            Ext.adminDetailEditor = <?= json_encode(array('checkId'=>$adminDetailCheckId,'tab'=>$adminDetailTab)) ?>;
+            <?php else: ?>
             Ext.menu_name = '<?PHP echo "{$pg->get_menu()}";
 $_SESSION['menu'] = "{$pg->get_menu()}"; ?>';
             Ext.menu_code = '<?PHP echo "{$pg->get_code()}"; ?>';
@@ -95,6 +117,7 @@ $_SESSION['menu'] = "{$pg->get_menu()}"; ?>';
             Ext.menu_i_day = <?PHP echo "{$pg->get_i_day()}"; ?>;
             Ext.menu_i_config = <?PHP echo "{$pg->get_i_config()}"; ?>;
             Ext.menu_js = '<?PHP echo "{$pg->get_js()}"; ?>';
+            <?php endif; ?>
             Ext.pOntimePass = '<?PHP echo STATIC_HOURLY_TOKEN; ?>';
 
             console.log(
@@ -113,7 +136,11 @@ $_SESSION['menu'] = "{$pg->get_menu()}"; ?>';
         <script type="text/javascript" src="./tor/contractDetails.js?_dc=<?= filemtime(__DIR__ . '/tor/contractDetails.js'); ?>"></script>
         <script type="text/javascript" src="./tor/checkingParent.js?_dc=<?= filemtime(__DIR__ . '/tor/checkingParent.js'); ?>"></script>
         <script type="text/javascript" src="./tor/checkingChildNumber.js?_dc=<?= filemtime(__DIR__ . '/tor/checkingChildNumber.js'); ?>"></script>
+        <script type="text/javascript" src="./tor/checkingClosedPeriod.js?_dc=<?= filemtime(__DIR__ . '/tor/checkingClosedPeriod.js'); ?>"></script>
         <script type="text/javascript" src="./tor/<?PHP echo $js; ?>"></script>
+        <?php if ($adminDetailCheckId > 0): ?>
+        <style>#tabpanel-edit-custom > .x-tab-panel-header{display:none!important}</style>
+        <?php endif; ?>
         <!-- <script type="text/javascript" src="./tor/deliverWork.js?_dc=<?= __VPRODUCT_; ?>"></script> -->
         <!-- <script type="text/javascript" src="./tor/pageStatus.js?_dc=<?= __VPRODUCT_; ?>"></script> -->
           <!--<script type="text/javascript" src="./tor/receive-validation/ui/console-log-window.js?_dc=<?= __VPRODUCT_; ?>"></script>-->

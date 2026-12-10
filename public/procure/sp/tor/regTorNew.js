@@ -1047,7 +1047,38 @@ Ext.AppUx = function (app, menu) {
   //    console.log(' >>> ' + Ext.getDate.getNowCarlen());
   //    console.log(' >>> ' + Ext.getDate.defaultDate());
   //interlizing
-  Ext.loadStore = function (status, show) {
+  var prFormLoading = false;
+  Ext.loadStore = function (status, show, storesReady) {
+    if (!storesReady && (status === "add" || status === "edit")) {
+      if (prFormLoading) return;
+      if (status === "edit" && Ext.isEmpty(Ext.selectRow)) {
+        Ext.Msg.alert("\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19", "\u0e01\u0e23\u0e38\u0e13\u0e32\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e17\u0e35\u0e48\u0e08\u0e30\u0e41\u0e01\u0e49\u0e44\u0e02");
+        return;
+      }
+      var selectedRow = Ext.selectRow;
+      var stores = [Ext.dc_cost, Ext.torType, Ext.torItems, Ext.dc_expense_budget_type, Ext.po_expense, Ext.po_expense_expire];
+      var remaining = stores.length;
+      var failed = false;
+      prFormLoading = true;
+      Ext.Msg.wait("\u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 PR \u0e01\u0e23\u0e38\u0e13\u0e32\u0e23\u0e2d\u0e2a\u0e31\u0e01\u0e04\u0e23\u0e39\u0e48", "\u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25");
+      Ext.each(stores, function (store) {
+        store.load({
+          callback: function (records, options, success) {
+            if (!success) failed = true;
+            remaining--;
+            if (remaining !== 0) return;
+            prFormLoading = false;
+            Ext.Msg.hide();
+            if (failed) {
+              Ext.Msg.alert("\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19", "\u0e44\u0e21\u0e48\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e42\u0e2b\u0e25\u0e14\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e15\u0e31\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e44\u0e14\u0e49 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e25\u0e2d\u0e07\u0e43\u0e2b\u0e21\u0e48\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07");
+            } else if (status !== "edit" || Ext.selectRow === selectedRow) {
+              Ext.loadStore(status, show, true);
+            }
+          },
+        });
+      });
+      return;
+    }
     var statusx = status;
     // console.log(statusx);
     if (statusx == "add") {
@@ -1116,8 +1147,20 @@ Ext.AppUx = function (app, menu) {
       if (!Ext.selectRow.get("tor_type_id")) Ext.selectRow.set("tor_type_id", null);
       if (!Ext.selectRow.get("c_comment")) Ext.selectRow.set("c_comment", null);
 
+      // Existing PRs may reference a cost centre outside the selectable lookup scope.
+      Ext.each([["dc_cost_id", "dc_cost_idTxt"], ["dc_cost2_id", "dc_cost2_idTxt"]], function (fields) {
+        var id = Ext.selectRow.get(fields[0]), label = Ext.selectRow.get(fields[1]);
+        if (id && label && Ext.dc_cost.findExact("id", String(id)) < 0) {
+          Ext.dc_cost.add(new Ext.dc_cost.recordType({id: String(id), c_name: label}));
+        }
+      });
+      if (!Ext.selectRow.get("sp_type_id")) Ext.selectRow.set("sp_type_id", null);
       var winApp = AppPoStore(statusx);
       Ext.getCmp("winChequeID").items.items[0].getForm().loadRecord(Ext.selectRow);
+      var paCombo = Ext.getCmp("sp_type_idID");
+      if (paCombo && paCombo.getValue() && Ext.torItems.findExact("id", String(paCombo.getValue())) < 0) {
+        paCombo.setRawValue("\u0e44\u0e21\u0e48\u0e23\u0e30\u0e1a\u0e38");
+      }
       winApp.show();
       // ส่งรายการแล้วจะอัพเดทไม่ได้
       if (Ext.selectRow.get("tor_status_id") > 0) {
@@ -2993,7 +3036,7 @@ Ext.AppUx = function (app, menu) {
                       this.store.load({
                         callback: function (record, operation, success) {
                           if (success) {
-                            Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("c_name"));
+                            Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("id"));
                           }
                         },
                       });
@@ -3091,7 +3134,7 @@ Ext.AppUx = function (app, menu) {
             Ext.storeDtl.setBaseParam("mode", "LIST");
             Ext.storeDtl.setBaseParam("act", "SEARCH");
             Ext.storeDtl.setBaseParam("d_tor_date", Ext.getCmp("sd_tor_dateID").getValue());
-            Ext.storeDtl.setBaseParam("tor_type_id", Ext.getCmp("stor_type_idID").getValue());
+            Ext.storeDtl.setBaseParam("tor_type_id", (Ext.getCmp("stor_type_idID").getValue() == 0 ? "" : Ext.getCmp("stor_type_idID").getValue()));
             Ext.storeDtl.setBaseParam("dc_cost3_id", Ext.getCmp("dc_cost3_idID").getValue());
 
             Ext.storeDtl.setBaseParam("c_code", Ext.getCmp("sc_codeID").getValue());

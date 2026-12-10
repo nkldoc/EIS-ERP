@@ -534,7 +534,7 @@ Ext.AppUx = function (app, menu) {
                             {
                                 readOnly: true,
                                 name: "d_billing_date",
-                                fieldLabel: "วันที่วางบิล",
+                                fieldLabel: "วันที่ใบแจ้งหนี้",
                                 width: 200,
                                 id: "d_billing_dateID",
                                 validator: function (val) {
@@ -605,7 +605,7 @@ Ext.AppUx = function (app, menu) {
 //                                                rec.set('i_pr_type1', codeValue); 
 //                                            }
                        
-//                                            updateModifyDate('วันที่วางบิล');
+//                                            updateModifyDate('วันที่ใบแจ้งหนี้');
                                            if(Ext.storeDtl) {
                                                 Ext.storeDtl.reload();
                                             }
@@ -1498,14 +1498,14 @@ Ext.AppUx = function (app, menu) {
                         dataIndex: "d_checking_date",
                     },
                     {
-                        header: "วันที่วางบิล",
+                        header: "วันที่ใบแจ้งหนี้",
                         sortable: false,
                         align: "center",
                         dataIndex: "d_reg_billing_date",
 //
 //                    },
 //                    {
-//                        header: "วันที่วางบิล",
+//                        header: "วันที่ใบแจ้งหนี้",
 //                        sortable: false,
 //                        align: "center",
 //                        dataIndex: "d_post_billing_date",

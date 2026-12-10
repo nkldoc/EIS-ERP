@@ -2,6 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 class Node {
  constructor(text=''){this.textContent=text;this.children=[];this.dataset={};this.events={};this.value='';this.hidden=false;this.style={};}
  append(...nodes){this.children.push(...nodes);}
+ prepend(...nodes){this.children.unshift(...nodes);}
  before(node){this.toolbar=node;}
  setAttribute(name,value){this[name]=value;}
  addEventListener(name,fn){this.events[name]=fn;}
@@ -27,7 +28,7 @@ assert(tools.values(row)[1].includes('#10'));assert(tools.values(row)[3].include
 let visible;
 tools.attach('rows',data,rows=>visible=rows);
 assert.equal(visible.length,3);
-const toolbar=wrapper.toolbar,search=toolbar.children[0],clear=toolbar.children[1],grid=toolbar.children[3].children[1];
+const toolbar=wrapper.toolbar,search=toolbar.children[1],clear=toolbar.children[2],grid=toolbar.children[4].children[1];
 search.value='IR00';search.events.input();
 const owner=grid.children[1].children[1];owner.value='สมชาย';owner.events.input();
 assert.equal(visible.length,2);assert(body.children[1].hidden);

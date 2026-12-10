@@ -162,7 +162,7 @@ formPanelDtl = function (args) {
                                             return value;//return value != "" ? longThaiDate(value) : "";
                                         }
                                     }, {
-                                        header: "วันที่วางบิล",
+                                        header: "วันที่ใบแจ้งหนี้",
                                         sortable: true,
                                         dataIndex: "d_billing_date",
                                         width: 100,
@@ -270,7 +270,7 @@ console.log(Ext.getCmp('dtl_mode').getValue().boxLabel);
                                             },
                                             {
                                                 xtype: "datefield",
-                                                fieldLabel: "วันที่วางบิล",
+                                                fieldLabel: "วันที่ใบแจ้งหนี้",
                                                 id: "dtl_d_billing_date",
                                                 value: addY(543),
                                                 listeners: {

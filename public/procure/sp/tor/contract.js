@@ -2350,7 +2350,7 @@ const Uiedit_contract = function (rec) {
                                                                 this.store.load({
                                                                     callback: function (record, operation, success) {
                                                                         if (success) {
-                                                                            Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("c_name"));
+                                                                            Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("id"));
                                                                         }
                                                                     },
                                                                 });

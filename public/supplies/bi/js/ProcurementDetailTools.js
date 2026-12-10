@@ -16,18 +16,33 @@
   }
   function attach(bodyId,rows,onFilter,paired){
     var body=document.getElementById(bodyId);if(!body)return;
+    rows.forEach(function(item,index){
+      var row=item.row||(item.contract&&item.contract.row)||item;
+      if(Number(row.i_enabled)!==2)return;
+      var tr=body.children[paired?index*2:index],code=String(row.pr_code||row.c_code||'');
+      if(!tr||!code)return;
+      Array.from(tr.cells).forEach(function(cell){
+        if(cell.textContent.trim()===code){cell.classList.add('pr-cancelled-code');cell.title='ยกเลิก';}
+      });
+    });
     var table=body.closest('table'),state=states.get(bodyId);
     // Keep document numbers beside the PR/project instead of at the far right.
     if(body.querySelector&&body.querySelector('.document-code-cell')){
       if(!table.dataset.documentOrder){
         var head=table.tHead.rows[0],anchor=head.cells[3];
-        Array.from(head.cells).slice(-4).forEach(function(cell){head.insertBefore(cell,anchor);});
+        Array.from(head.cells).filter(function(cell){return headers.indexOf(cell.textContent.trim())>=0;}).forEach(function(cell){head.insertBefore(cell,anchor);});
         table.dataset.documentOrder='1';
       }
       Array.from(body.children).forEach(function(tr){
         var cells=Array.from(tr.cells).filter(function(td){return td.classList.contains('document-code-cell');});
         if(cells.length===4&&!tr.dataset.documentOrder){var anchor=tr.cells[3];cells.forEach(function(td){tr.insertBefore(td,anchor);});tr.dataset.documentOrder='1';}
       });
+    }
+    var shared=window.procurementReportFilters,hasMetadata=shared&&rows.some(function(item){var row=shared.source(item);return row.workline_id!=null||row.method_id!=null;});
+    if(hasMetadata){
+      var header=table.tHead.rows[0];
+      ['สายงาน','วิธีการดำเนินงาน'].forEach(function(label){if(!Array.from(header.cells).some(function(th){return th.textContent.trim()===label;})){var th=document.createElement('th');th.textContent=label;header.append(th);}});
+      rows.forEach(function(row,index){var tr=body.children[paired?index*2:index];if(tr&&tr.cells.length===header.cells.length-2)shared.metadata(row).forEach(function(value){var td=document.createElement('td');td.textContent=value;tr.append(td);});});
     }
     if(!state){
       var toolbar=document.createElement('div');toolbar.className='detail-search-tools';
@@ -39,8 +54,10 @@
       var wrapper=table.closest('.table-scroll')||table.closest('.table-responsive')||table;
       wrapper.before(toolbar);
       state={search:search,count:count,grid:grid,fields:[],items:[],query:'',onFilter:onFilter};states.set(bodyId,state);
+      var scopeFilters=document.createElement('div');scopeFilters.className='detail-scope-filters';state.scopeFilters=scopeFilters;
+      ['workline','method'].forEach(function(key){var label=document.createElement('label'),span=document.createElement('span'),select=document.createElement('select');span.textContent=key==='workline'?'สายงาน':'วิธีการดำเนินงาน';select.setAttribute('aria-label',span.textContent);label.append(span,select);scopeFilters.append(label);state[key]=select;select.addEventListener('change',function(){apply(state);});});toolbar.prepend(scopeFilters);
       search.addEventListener('input',function(){apply(state);});
-      clear.addEventListener('click',function(){search.value='';state.fields.forEach(function(f){f.value='';});apply(state);});
+      clear.addEventListener('click',function(){search.value='';state.workline.value='';state.method.value='';state.fields.forEach(function(f){f.value='';});apply(state);});
       Array.from(table.tHead.rows[0].cells).forEach(function(th,index){
         var label=document.createElement('label'),title=document.createElement('span'),input=document.createElement('input');
         title.textContent=th.textContent.trim();input.type='search';input.placeholder=title.textContent;input.setAttribute('aria-label','ค้นหา '+title.textContent);input.dataset.column=index;
@@ -48,6 +65,8 @@
       });
     }
     state.onFilter=onFilter;state.search.value='';state.fields.forEach(function(f){f.value='';});
+    state.scopeFilters.hidden=!hasMetadata;state.workline.value='';state.method.value='';
+    if(hasMetadata){shared.fill(state.workline,shared.options(rows,'workline'),'รวมทุกสายงาน');shared.fill(state.method,shared.options(rows,'method'),'รวมทุกวิธีดำเนินงาน');}
     var trs=Array.from(body.children);
     state.items=rows.map(function(row,index){var tr=trs[paired?index*2:index];return {row:row,tr:tr,extra:paired?trs[index*2+1]:null,cells:tr?Array.from(tr.cells).map(function(td){return td.textContent;}):[]};});
     apply(state);
@@ -55,7 +74,7 @@
   function apply(state){
     var columns={};state.fields.forEach(function(field){columns[field.dataset.column]=field.value;});
     var visible=[];
-    state.items.forEach(function(item){var show=matches(item.cells,state.search.value,columns);if(item.tr)item.tr.hidden=!show;if(!show&&item.extra)item.extra.hidden=true;if(show)visible.push(item.row);});
+    state.items.forEach(function(item){var shared=window.procurementReportFilters,scopeMatch=!shared||state.scopeFilters.hidden||shared.matches(item.row,state.workline.value,state.method.value);var show=scopeMatch&&matches(item.cells,state.search.value,columns);if(item.tr)item.tr.hidden=!show;if(!show&&item.extra)item.extra.hidden=true;if(show)visible.push(item.row);});
     state.count.textContent='แสดง '+visible.length.toLocaleString('th-TH')+' / '+state.items.length.toLocaleString('th-TH')+' รายการ';
     state.visible=visible;if(state.onFilter)state.onFilter(visible);
   }

@@ -1,0 +1,15 @@
+﻿const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('public/supplies/bi/js/ProcurementProgressDashboard.js','utf8');
+const start=source.indexOf('  function stage('),end=source.indexOf('  function applyFilters(',start);
+const ctx={};vm.runInNewContext(source.slice(start,end),ctx);
+const waiting='\u0e23\u0e2d\u0e14\u0e33\u0e40\u0e19\u0e34\u0e19\u0e01\u0e32\u0e23';
+const working='\u0e2d\u0e22\u0e39\u0e48\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e14\u0e33\u0e40\u0e19\u0e34\u0e19\u0e01\u0e32\u0e23';
+const contract='\u0e1a\u0e23\u0e34\u0e2b\u0e32\u0e23\u0e2a\u0e31\u0e0d\u0e0d\u0e32';
+const paid='\u0e40\u0e1a\u0e34\u0e01\u0e08\u0e48\u0e32\u0e22\u0e2a\u0e21\u0e1a\u0e39\u0e23\u0e13\u0e4c';
+for(const [row,expected] of [[{},waiting],[{tor_status_id:1},working],[{tor_status_id:20},contract],[{active_contracts:1},contract],[{active_contracts:1,period_total:2,arrival_total:1,inspection_total:1,billing_total:1,is_completed:1},contract],[{active_contracts:1,final_paid_contracts:1},paid],[{active_contracts:2,final_paid_contracts:1},contract],[{active_contracts:2,final_paid_contracts:2},paid]]) assert.strictEqual(ctx.stage(row),expected);
+const sql=fs.readFileSync('public/supplies/bi/api/List_ProcurementProgress.php','utf8');
+assert(sql.includes('MAX(p.is_final) AS is_final'));
+assert(sql.includes('MIN(ISNULL(h.has_paid,0)) AS has_paid'));
+assert(sql.includes('x.is_final=1 AND x.has_paid=1'));
+assert(sql.includes('ISNULL(p.i_is_last,0)=1'));
+console.log('PASS: four overview stages and final-installment payment aggregation');

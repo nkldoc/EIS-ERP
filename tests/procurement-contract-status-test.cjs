@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const source=fs.readFileSync(__dirname+'/../public/supplies/bi/js/ProcurementProgressDashboard.js','utf8');
+const source=fs.readFileSync(__dirname+'/../public/procure/bi/js/ProcurementProgressDashboard.js','utf8');
 const context={window:{}};vm.createContext(context);
 vm.runInContext(source.slice(source.indexOf('  function stage('),source.indexOf('  function applyFilters(')),context);
 const cases=[

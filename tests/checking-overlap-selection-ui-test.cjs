@@ -1,0 +1,36 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('public/supplies/sp/tor/checking.js','utf8');
+let pending,alerts=[],masked=false;
+const values={use_contract_overlap2:null,c_overlap:'SECOND',c_overlap2:'SECOND',first_contract_overlap:'FIRST',first_contract_overlap_year:2024,i_yyyy_overlap2:2025,sp_tor_contract_id:7};
+const record={get:k=>values[k],set:(k,v)=>values[k]=v};
+const fields={};for(const id of ['use_contract_overlap2ValueID','c_bookingID','i_yyyy_overlapID','c_booking_radiogroup'])fields[id]={setValue(v){this.value=v;},setReadOnly(){},show(){}};
+let checkHandler;
+fields.use_contract_overlap2ID={checked:false,setValue(value){const changed=this.checked!==value;this.checked=value;if(changed)checkHandler(this,value);}};
+fields.winPeriodHdrID={getEl:()=>({mask:()=>masked=true,unmask:()=>masked=false})};
+let bookings=[];
+const Ext={selectRow:record,getCmp:k=>fields[k],decode:JSON.parse,Ajax:{request:c=>pending=c},Msg:{alert:(...a)=>alerts.push(a)},booking_store:{
+    loadData:data=>bookings=data.data,findExact:(key,value)=>bookings.findIndex(b=>b[key]===value),getAt:i=>({get:k=>bookings[i][k]})}};
+function respond(request,rows,success=true){request.callback({},success,{responseText:JSON.stringify({data:rows})});}
+const context={Ext};vm.createContext(context);
+vm.runInContext(source.slice(source.indexOf('Ext.checkingUsesSecondOverlap ='),source.indexOf('Ext.isBook =')),context);
+const checkStart=source.indexOf('check: function (checkbox, checked) {',source.indexOf('id: "use_contract_overlap2ID"'));
+const checkEnd=source.indexOf('Ext.loadCheckingContractOverlap(checkbox, checked ? 2 : 1);',checkStart)+'Ext.loadCheckingContractOverlap(checkbox, checked ? 2 : 1);'.length;
+vm.runInContext('var checkHandler = function(checkbox,checked){'+source.slice(source.indexOf('{',checkStart)+1,checkEnd)+'};',context);
+checkHandler=context.checkHandler;
+assert(Ext.checkingUsesSecondOverlap(record));values.use_contract_overlap2=0;assert(!Ext.checkingUsesSecondOverlap(record));
+values.use_contract_overlap2=1;Ext.restoreCheckingOverlapSelection(record);
+assert(fields.use_contract_overlap2ID.checked);assert.equal(fields.use_contract_overlap2ValueID.value,1);
+assert.equal(pending.params.overlap_slot,2);assert.equal(pending.params.po_id,7);assert(masked);
+respond(pending,[{id:99,c_booking:'SECOND',i_year:2025}]);
+assert.equal(fields.c_bookingID.value,99);assert.equal(fields.c_bookingID.lastSelectionText,'SECOND');assert.equal(fields.i_yyyy_overlapID.value,2025);
+assert(Ext.overlap2SelectionReady&&!masked);
+fields.use_contract_overlap2ID.setValue(false);assert.equal(pending.params.overlap_slot,1);
+respond(pending,[{id:98,c_booking:'FIRST',i_year:2024}]);
+assert.equal(fields.use_contract_overlap2ValueID.value,0);assert.equal(fields.c_bookingID.value,98);assert.equal(values.c_overlap,'FIRST');
+fields.use_contract_overlap2ID.setValue(true);const old=pending;fields.use_contract_overlap2ID.setValue(false);const current=pending;
+respond(old,[{id:99,c_booking:'SECOND',i_year:2025}]);assert.equal(fields.c_bookingID.value,98,'Old response must not replace new choice');assert.equal(bookings[0].c_booking,'FIRST');
+respond(current,[{id:98,c_booking:'FIRST',i_year:2024}]);
+fields.use_contract_overlap2ID.setValue(true);respond(pending,[],false);assert(!Ext.overlap2SelectionReady);assert(alerts.length);
+assert(source.includes('name: "use_contract_overlap2"'));assert(source.includes('Ext.restoreCheckingOverlapSelection(rec);'));
+assert(source.indexOf('Ext.syncCheckingOverlapSelection();')<source.indexOf('form.submit({',source.indexOf('if (Ext.selectRow.data.check_pdf != 1) form.url = urlUpload;')));
+console.log('PASS: persisted checkbox restoration, explicit false, second/first document ID and year, stale responses, load failure guard');

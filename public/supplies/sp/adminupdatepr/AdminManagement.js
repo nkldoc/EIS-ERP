@@ -178,6 +178,8 @@ function createPrTransferTab() {
 }
 function createEmployeeManagementTab() {
     var employees = adminStore('employees', ['id', 'emp_code', 'c_name', 'search_label', 'department_name', 'dc_department_id', 'c_department', 'i_parent', 'i_level', 'i_enable']);
+    Ext.adminWorklineDirectoryStores = Ext.adminWorklineDirectoryStores || [];
+    Ext.adminWorklineDirectoryStores.push(employees);
     var departments = adminStore('departments', ['id', 'c_name', 'line_name']);
     var query = new Ext.form.TextField({width: 260, emptyText: 'ชื่อ สายงาน หรือ emp_code'});
     var lineFilter = new Ext.form.ComboBox({store: departments, displayField: 'line_name', valueField: 'id',

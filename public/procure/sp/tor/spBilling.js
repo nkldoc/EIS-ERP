@@ -220,7 +220,7 @@ Ext.colBar = [
 
     },
     {
-        header: "วันที่วางบิล",
+        header: "วันที่ใบแจ้งหนี้",
         sortable: false,
         align: "center",
         dataIndex: "d_post_billing_date",
@@ -621,7 +621,7 @@ function winTabBilling(sta) {
 
                                             },
                                             {
-                                                header: "วันที่วางบิล",
+                                                header: "วันที่ใบแจ้งหนี้",
                                                 sortable: false,
                                                 align: "center",
                                                 dataIndex: "d_post_billing_date",
@@ -1277,7 +1277,7 @@ Ext.AppUx = function (app, menu) {
                             {
                                 readOnly: true,
                                 name: "d_billing_date",
-                                fieldLabel: "วันที่วางบิล",
+                                fieldLabel: "วันที่ใบแจ้งหนี้",
                                 width: 200,
                                 id: "d_billing_dateID",
 
@@ -1714,7 +1714,7 @@ Ext.AppUx = function (app, menu) {
                                             this.store.load({
                                                 callback: function (record, operation, success) {
                                                     if (success) {
-                                                        Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("c_name"));
+                                                        Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("id"));
                                                     }
                                                 },
                                             });
@@ -2117,14 +2117,14 @@ Ext.AppUx = function (app, menu) {
                         dataIndex: "d_checking_date",
                     },
                     {
-                        header: "วันที่วางบิล",
+                        header: "วันที่ใบแจ้งหนี้",
                         sortable: false,
                         align: "center",
                         dataIndex: "d_reg_billing_date",
 //
 //                    },
 //                    {
-//                        header: "วันที่วางบิล",
+//                        header: "วันที่ใบแจ้งหนี้",
 //                        sortable: false,
 //                        align: "center",
 //                        dataIndex: "d_post_billing_date",

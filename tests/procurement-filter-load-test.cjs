@@ -1,22 +1,24 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const source = fs.readFileSync(__dirname + '/../public/supplies/bi/js/ProcurementProgressDashboard.js', 'utf8');
 const elements = {};
-for (const id of ['yearFromFilter','yearToFilter','fundFilter','keywordFilter','refreshButton','loading','statusOwnerFilter','ownerMatrixFilter','departmentMatrixFilter','personalOwnerFilter']) {
+for (const id of ['yearFromFilter','yearToFilter','fundFilter','keywordFilter','refreshButton','loading','statusOwnerFilter','ownerMatrixFilter','departmentMatrixFilter','personalOwnerFilter','overviewWorklineFilter']) {
   elements[id] = {value:'',disabled:false,options:[],classList:{add(){},remove(){}}};
 }
 elements.yearFromFilter.value='2570'; elements.yearToFilter.value='2570';
 let requests = [], renders = 0, fail = false;
 const context = {
   document:{getElementById:id=>elements[id]},
+  window:{procurementLoadProgress:()=>({step:async()=>{},finish(){}})},
   appliedReport:{from:'',to:'',fund:''}, allRows:[], filteredRows:[],
   el:id=>elements[id],
+  documentValues:()=>[],reportMetaValues:()=>[],overlapCodeLabel:()=>'',
   fillSelect(select){select.value='';}, unique(){return ['A','B'];},
-  updateReportContext(){}, render(){renders++;}, alert(){},
+  resetReportDetails(){}, updateReportContext(){}, render(){renders++;}, alert(){},
   fetch(url){requests.push(url);return Promise.resolve({ok:true,json:()=>Promise.resolve(fail?{success:false,msg:'failure'}:{success:true,data:[{fund_source:'A'},{fund_source:'B'}]})});}
 };
 vm.createContext(context);
 vm.runInContext(source.slice(source.indexOf('  function applyFilters('),source.indexOf('  function updateReportContext(')),context);
-vm.runInContext(source.slice(source.indexOf('  function loadData('),source.indexOf(' el("statusOwnerFilter").addEventListener')),context);
+vm.runInContext(source.match(/^  async function loadData\(\).*$/m)[0],context);
 const settle = () => new Promise(resolve=>setImmediate(resolve));
 (async()=>{
   assert(source.includes('initFiscalYearFilters();loadData();'), 'Initial page load still fetches');

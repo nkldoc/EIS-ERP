@@ -2058,7 +2058,7 @@ Ext.AppUx = function (app, menu) {
                       this.store.load({
                         callback: function (record, operation, success) {
                           if (success) {
-                            Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("c_name"));
+                            Ext.getCmp("stor_type_idID").setValue(this.data.items[0].get("id"));
                           }
                         },
                       });
@@ -2156,7 +2156,7 @@ Ext.AppUx = function (app, menu) {
             Ext.storeDtl.setBaseParam("mode", "LIST");
             Ext.storeDtl.setBaseParam("act", "SEARCH");
             Ext.storeDtl.setBaseParam("d_tor_date", Ext.getCmp("sd_tor_dateID").getValue());
-            Ext.storeDtl.setBaseParam("tor_type_id", Ext.getCmp("stor_type_idID").getValue());
+            Ext.storeDtl.setBaseParam("tor_type_id", (Ext.getCmp("stor_type_idID").getValue() == 0 ? "" : Ext.getCmp("stor_type_idID").getValue()));
             Ext.storeDtl.setBaseParam("dc_cost3_id", Ext.getCmp("dc_cost3_idID").getValue());
 
             Ext.storeDtl.setBaseParam("c_code", Ext.getCmp("sc_codeID").getValue());

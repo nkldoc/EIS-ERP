@@ -1129,7 +1129,7 @@ formPanelDtl = function (args,store) {
             },
           },
           {
-            header: "วันที่วางบิล",
+            header: "วันที่ใบแจ้งหนี้",
             sortable: true,
             align: "center",
             width: 120,

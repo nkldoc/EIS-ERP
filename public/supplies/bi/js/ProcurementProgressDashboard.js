@@ -2,12 +2,15 @@
   "use strict";
   var appliedReport = {from: "", to: "", fund: ""};
   var allRows = [], filteredRows = [], workloadChart, dimensionChart, statusChart, ownerStatusChart, departmentStatusChart, ownerRelationChart, personalStatusChart, personalRadarChart, kpiCharts = [], groupField = "procurement_type", workloadMetric = "count", dimensionTableMetric = "count", sankeyMetric = "count", relationOwner = "";
+  var activeTab='overview',hasData=false,dataVersion=0,contractLoadedVersion=-1,contractRequest=null;
   var colors = ["#168de2", "#11b997", "#f5b62e", "#ff7f43", "#7467c7", "#d65db1", "#5a9bd4", "#8bc56b"];
   function el(id) { return document.getElementById(id); }
   function documentValues(row,contractId){return typeof window!=='undefined'&&window.procurementDetailTools?window.procurementDetailTools.values(row,contractId):['','','',''];}
   function documentCells(row,contractId){return documentValues(row,contractId).map(function(value){return '<td class="document-code-cell">'+esc(value||'—').replace(/\n/g,'<br>')+'</td>';}).join('');}
   function documentHeaders(){return ['เลขสัญญา / ใบสั่ง','เลขงวด / รหัสงวด','เลขรับของ','เลขตรวจรับ / AP'];}
   function attachDetailSearch(id,rows,callback,paired){if(typeof window!=='undefined'&&window.procurementDetailTools)window.procurementDetailTools.attach(id,rows,callback,paired);}
+  function reportMetaHeaders(){return ['สายงาน','วิธีการดำเนินงาน'];}
+  function reportMetaValues(row){return typeof window!=='undefined'&&window.procurementReportFilters?window.procurementReportFilters.metadata(row):[row.workline_name||row.dc_department||'ยังไม่ระบุสายงาน',row.method_name||'ไม่ระบุวิธีดำเนินงาน'];}
   function esc(value) { return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function number(value) { return Number(value || 0).toLocaleString("th-TH"); }
   function money(value) { return Number(value || 0).toLocaleString("th-TH", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท"; }
@@ -19,14 +22,14 @@
       "รอดำเนินการ":"เริ่มจากเมนูจัดทำ PR แต่ยังไม่เข้าสู่ขั้นตอนดำเนินการจัดซื้อ และยังไม่มีสัญญาหรืองวดงาน",
       "อยู่ระหว่างดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
       "กำลังดำเนินการ":"ตั้งแต่เมนูดำเนินการจัดซื้อ/จัดจ้าง จนถึงก่อนบันทึกสัญญาหรือใบสั่งซื้อ",
-      "บริหารสัญญา":"มีสัญญาหรือใบสั่งซื้อแล้ว รวมทั้งที่ยังไม่จัดทำงวดและจัดทำงวดแล้ว ก่อนเข้าสู่ขั้นรับของหรือตรวจรับ",
+      "บริหารสัญญา":"ตั้งแต่เมนูลงนามในสัญญา ทั้งที่ยังไม่ออกเลขสัญญาและออกเลขสัญญาแล้ว",
       "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)":"รายการประเภทขอออกเลขสัญญาก่อน ยังไม่มีเลข PR และยังไม่มีงวดงาน",
       "ยกเลิก":"สถานะล่าสุดของรายการระบุว่ายกเลิก",
       "ไม่ระบุสถานะ":"ไม่มีข้อมูลสถานะที่ใช้ระบุขั้นตอนของรายการได้",
       "รับของ":"เริ่มจากเมนูรับของ เมื่อมีวันที่รับของหรือเลขที่รับของของงวด",
       "ตรวจรับ":"เริ่มจากเมนูตรวจรับ เมื่อมีเลขที่ตรวจรับ (check_id) และวันที่หรือเลขที่ตรวจรับ",
       "ขอเบิกจ่าย":"เอกสารเบิกจ่ายที่ใช้งานมีสถานะตั้งแต่ 2 ขึ้นไป (ส่งตรวจรับ) และยังไม่ครบเงื่อนไขเบิกจ่ายสมบูรณ์",
-      "เบิกจ่ายสมบูรณ์":"ทุกงวดมีรายการเบิกจ่าย และสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป",
+      "เบิกจ่ายสมบูรณ์":"เมื่องวดสุดท้ายของทุกสัญญามีสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป",
       "เบิกจ่ายแล้ว":"ทุกงวดมีรายการเบิกจ่าย และสถานะเบิกจ่ายจริงตั้งแต่ระดับ 11 ขึ้นไป"
     };
     return descriptions[status]||"สถานะจากเหตุการณ์ติดตามงานล่าสุดของ PR";
@@ -44,23 +47,22 @@
     window.addEventListener("scroll",function(){tip.classList.remove("show");},true);window.addEventListener("resize",function(){tip.classList.remove("show");});
   }
   function stage(row) {
-    if (Number(row.is_completed)) return "เบิกจ่ายสมบูรณ์";
-    if (Number(row.billing_total)) return "ขอเบิกจ่าย";
-    if (Number(row.inspection_total)) return "ตรวจรับ";
-    if (Number(row.arrival_total)) return "รับของ";
-    if (Number(row.period_total)) return "บริหารสัญญา";
-    if (Number(row.i_type_bg) === 10 && !String(row.pr_code || '').trim()) return "ขอออกเลขสัญญาก่อน (ยังไม่มี PR)";
-    var current=String(row.current_progress||'').trim();
-    if(/^(?:จัดทำสัญญา\s*\(\s*ยังไม่จัดทำงวด\s*\)|บริหารสัญญา\s*\/\s*งวด)$/.test(current))return 'บริหารสัญญา';
-    return current || "อยู่ระหว่างดำเนินการ";
+    var activeContracts = Number(row.active_contracts || 0);
+    if (activeContracts > 0 && Number(row.final_paid_contracts) >= activeContracts) return "เบิกจ่ายสมบูรณ์";
+    if (activeContracts > 0 || Number(row.sp_tor_contract_id) > 0 || Number(row.period_total) > 0 || Number(row.tor_status_id) === 20) return "บริหารสัญญา";
+    if ([1,11,12,14,15,16,17,18,19,22,23,28,29,30,31].indexOf(Number(row.tor_status_id)) !== -1) return "อยู่ระหว่างดำเนินการ";
+    return "รอดำเนินการ";
   }
   function applyFilters() {
     var fund = appliedReport.fund, keyword = el("keywordFilter").value.toLowerCase();
-    filteredRows = allRows.filter(function (r) { return (!fund || r.fund_source === fund) && (!keyword || [r.pr_code,r.contract_code,r.c_name,r.owner_name,r.department_name].concat(documentValues(r),[overlapCodeLabel(r)]).join(" ").toLowerCase().indexOf(keyword) >= 0); });
+    var workline=el('overviewWorklineFilter')?el('overviewWorklineFilter').value:'';
+    filteredRows = allRows.filter(function (r) { return (!workline||String(r.workline_id||0)===workline) && (!fund || r.fund_source === fund) && (!keyword || [r.pr_code,r.contract_code,r.c_name,r.owner_name,r.department_name].concat(documentValues(r),reportMetaValues(r),[overlapCodeLabel(r)]).join(" ").toLowerCase().indexOf(keyword) >= 0); });
+    appliedReport.workline=workline?((allRows.find(function(row){return String(row.workline_id||0)===workline;})||{}).workline_name||'ยังไม่ระบุสายงาน'):'รวมทุกสายงาน';
     updateReportContext();
+    if(typeof window!=='undefined'&&window.procurementPopulation)window.procurementPopulation.render(filteredRows,openDimensionDetails);
     render();
   }
-  function updateReportContext(){var from=appliedReport.from,to=appliedReport.to,fund=appliedReport.fund||"รวมทุกแหล่งเงิน",yearText=from===to?from:(from+" – "+to),now=new Date(),reportedAt=now.toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});el("reportContext").innerHTML='<strong>รายงานปีงบประมาณ '+esc(yearText)+'</strong><span>แหล่งเงิน: '+esc(fund)+'</span><small>'+number(filteredRows.length)+' รายการ</small><small class="report-generated-at">ณ วันที่เรียกรายงาน '+esc(reportedAt)+' น.</small>';document.title='Dashboard จัดซื้อจัดจ้าง | ปีงบประมาณ '+yearText+' | '+fund;}
+  function updateReportContext(){var from=appliedReport.from,to=appliedReport.to,fund=appliedReport.fund||"รวมทุกแหล่งเงิน",yearText=from===to?from:(from+" – "+to),now=new Date(),reportedAt=now.toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});el("reportContext").innerHTML='<strong>รายงานปีงบประมาณ '+esc(yearText)+'</strong><span>แหล่งเงิน: '+esc(fund)+' \u00b7 '+esc(appliedReport.workline||'')+'</span><small>'+number(filteredRows.length)+' รายการ</small><small class="report-generated-at">ณ วันที่เรียกรายงาน '+esc(reportedAt)+' น.</small>';document.title='Dashboard จัดซื้อจัดจ้าง | ปีงบประมาณ '+yearText+' | '+fund;}
   function renderMetrics() {
     var total = filteredRows.length, completed = filteredRows.filter(function (r) { return Number(r.is_completed) === 1; }).length;
     var contract = filteredRows.filter(function (r) { return Number(r.sp_tor_contract_id) > 0; }).length;
@@ -193,13 +195,13 @@
     var headers=['เลข PR / สัญญา','โครงการ/รายการ','ประเภทงาน','สถานะ','รหัสแผน (01–06)','เลขแผน','ลำดับแผน','เจ้าหน้าที่','หน่วยงาน','แหล่งเงิน','วงเงิน PR (บาท)','งวด','รับของ','ตรวจรับ','เบิกสมบูรณ์'];
     headers.splice(1,0,headers.splice(7,1)[0]);
     headers.push(overlapCodeColumnTitle);
-    headers=headers.concat(documentHeaders());
+    headers=headers.concat(documentHeaders(),reportMetaHeaders());
     var data=selectedDimensionRows.map(function(row){
       var code=String(row.plan_code||'').trim(),group=code.match(/^(0[1-6])(?:-|$)/);
-      return [String(row.pr_code||row.contract_code||'ยังไม่ออกเลข PR'),row.owner_name||'',row.c_name||stage(row),flowTypeLabel(row),stage(row),group?group[1]:'ไม่ระบุ',code||'ไม่ระบุ',row.plan_seq==null||row.plan_seq===''?'ไม่ระบุ':String(row.plan_seq),row.department_name||'',row.fund_source||'',Number(row.pr_amount)||0,Number(row.period_total)||0,Number(row.arrival_total)||0,Number(row.inspection_total)||0,Number(row.paid_total)||0,overlapCodeLabel(row)].concat(documentValues(row));
+      return [String(row.pr_code||row.contract_code||'ยังไม่ออกเลข PR'),row.owner_name||'',row.c_name||stage(row),flowTypeLabel(row),stage(row),group?group[1]:'ไม่ระบุ',code||'ไม่ระบุ',row.plan_seq==null||row.plan_seq===''?'ไม่ระบุ':String(row.plan_seq),row.department_name||'',row.fund_source||'',Number(row.pr_amount)||0,Number(row.period_total)||0,Number(row.arrival_total)||0,Number(row.inspection_total)||0,Number(row.paid_total)||0,overlapCodeLabel(row)].concat(documentValues(row),reportMetaValues(row));
     });
     var workbook=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet([headers].concat(data));
-    sheet['!cols']=[25,28,65,20,38,20,32,16,34,30,24,12,12,12,16,38,35,42,35,40].map(function(width){return {wch:width};});
+    sheet['!cols']=[25,28,65,20,38,20,32,16,34,30,24,12,12,12,16,38,35,42,35,40,28,35].map(function(width){return {wch:width};});
     sheet['!autofilter']={ref:sheet['!ref']};
     data.forEach(function(row,index){var cell=sheet[XLSX.utils.encode_cell({r:index+1,c:10})];if(cell)cell.z='#,##0.00';});
     XLSX.utils.book_append_sheet(workbook,sheet,'รายละเอียด PR');
@@ -216,7 +218,7 @@
     el('dimensionDetailsTitle').textContent=(status||'\u0e23\u0e27\u0e21\u0e17\u0e38\u0e01\u0e2a\u0e16\u0e32\u0e19\u0e30')+' \u00b7 '+(column||'\u0e23\u0e27\u0e21\u0e17\u0e38\u0e01\u0e2a\u0e16\u0e32\u0e19\u0e30');
     if(providedTitle)el('dimensionDetailsTitle').textContent=providedTitle;
     el('dimensionDetailsCount').textContent=number(rows.length)+' PR \u00b7 '+money(rows.reduce(function(sum,row){return sum+Number(row.pr_amount||0);},0));
-    el('dimensionDetailsRows').innerHTML=rows.map(function(row){return '<tr><td>'+esc(row.pr_code||row.contract_code||'\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</td><td>'+esc(row.owner_name||'\u0e44\u0e21\u0e48\u0e23\u0e30\u0e1a\u0e38')+'</td><td class="overlap-project">'+esc(row.c_name||stage(row))+'</td><td>'+esc(flowTypeLabel(row))+'</td><td>'+esc(stage(row))+'</td>'+prPlanCells(row)+'<td>'+esc(row.department_name)+'</td><td>'+esc(row.fund_source)+'</td><td>'+money(row.pr_amount)+'</td><td>'+number(row.period_total||0)+'</td><td>'+number(row.arrival_total||0)+'</td><td>'+number(row.inspection_total||0)+'</td><td>'+number(row.paid_total||0)+'</td><td>'+esc(overlapCodeLabel(row))+'</td>'+documentCells(row)+'</tr>';}).join('')||'<tr><td colspan="20">\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25</td></tr>';
+    el('dimensionDetailsRows').innerHTML=rows.map(function(row){return '<tr><td>'+esc(row.pr_code||row.contract_code||'\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</td><td>'+esc(row.owner_name||'\u0e44\u0e21\u0e48\u0e23\u0e30\u0e1a\u0e38')+'</td><td class="overlap-project">'+esc(row.c_name||stage(row))+'</td><td>'+esc(flowTypeLabel(row))+'</td><td>'+esc(stage(row))+'</td>'+prPlanCells(row)+'<td>'+esc(row.department_name)+'</td><td>'+esc(row.fund_source)+'</td><td>'+money(row.pr_amount)+'</td><td>'+number(row.period_total||0)+'</td><td>'+number(row.arrival_total||0)+'</td><td>'+number(row.inspection_total||0)+'</td><td>'+number(row.paid_total||0)+'</td><td>'+esc(overlapCodeLabel(row))+'</td>'+documentCells(row)+'</tr>';}).join('')||'<tr><td colspan="22">\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25</td></tr>';
     attachDetailSearch('dimensionDetailsRows',rows,function(visible){selectedDimensionRows=visible;el('exportDimensionDetails').disabled=!visible.length;el('dimensionDetailsCount').textContent=number(visible.length)+' / '+number(rows.length)+' PR · '+money(visible.reduce(function(sum,r){return sum+Number(r.pr_amount||0);},0));});
     if(!el('dimensionDetailsDialog').open)el('dimensionDetailsDialog').showModal();
   }
@@ -324,17 +326,17 @@
     selectedContractItems=selected;
     el("exportContractDetails").disabled=selected.length===0;
     el("contractListTitle").textContent=(selectedType||"รายการสัญญาทั้งหมด")+" ("+number(selected.length)+" สัญญา)";
-    el("contractDetailRows").innerHTML=selected.map(function(item){var c=item.contract,r=item.row;return '<tr><td>'+esc(item.type)+'</td><td>'+esc(c.c_code||"ไม่ระบุ")+(c.parent_contract_code?'<small class="contract-parent-code">'+esc(c.parent_contract_code)+'</small>':'')+'</td><td>'+esc(r.pr_code)+'</td><td class="overlap-project">'+esc(r.c_name)+'</td><td>'+esc(r.fund_source)+'</td><td>'+esc(c.contract_date?String(c.contract_date).slice(0,10):"—")+'</td><td>'+number(c.installment_count)+'</td><td>'+money(c.installment_amount)+'</td><td>'+money(c.f_total_amt)+'</td>'+documentCells(r,c.sp_tor_contract_id)+'</tr>';}).join('')||'<tr><td colspan="13" class="empty-state">ไม่พบสัญญาตามเงื่อนไข</td></tr>';
+    el("contractDetailRows").innerHTML=selected.map(function(item){var c=item.contract,r=item.row;return '<tr><td>'+esc(item.type)+'</td><td>'+esc(c.c_code||"ไม่ระบุ")+(c.parent_contract_code?'<small class="contract-parent-code">'+esc(c.parent_contract_code)+'</small>':'')+'</td><td>'+esc(r.pr_code)+'</td><td class="overlap-project">'+esc(r.c_name)+'</td><td>'+esc(r.fund_source)+'</td><td>'+esc(c.contract_date?String(c.contract_date).slice(0,10):"—")+'</td><td>'+number(c.installment_count)+'</td><td>'+money(c.installment_amount)+'</td><td>'+money(c.f_total_amt)+'</td>'+documentCells(r,c.sp_tor_contract_id)+'</tr>';}).join('')||'<tr><td colspan="15" class="empty-state">ไม่พบสัญญาตามเงื่อนไข</td></tr>';
     attachDetailSearch('contractDetailRows',selected,function(visible){selectedContractItems=visible;el('exportContractDetails').disabled=!visible.length;el('contractListTitle').textContent=(selectedType||'รายการสัญญาทั้งหมด')+' ('+number(visible.length)+' / '+number(selected.length)+')';});
   }
   function exportContractDetails() {
     if(!selectedContractItems.length)return;
     var workbook=XLSX.utils.book_new();
     var headers=["ประเภทสัญญา","เลขสัญญา/ใบสั่ง","เลข PR","โครงการ/รายการ","แหล่งเงิน","วันที่สัญญา","จำนวนงวด","วงเงินงวด (บาท)","วงเงินสัญญา (บาท)"];
-    headers=headers.concat(documentHeaders());
-    var rows=selectedContractItems.map(function(item){var c=item.contract,r=item.row;return [item.type,String(c.c_code||""),String(r.pr_code||""),String(r.c_name||""),String(r.fund_source||""),c.contract_date?String(c.contract_date).slice(0,10):"",Number(c.installment_count)||0,Number(c.installment_amount)||0,Number(c.f_total_amt)||0].concat(documentValues(r,c.sp_tor_contract_id));});
+    headers=headers.concat(documentHeaders(),reportMetaHeaders());
+    var rows=selectedContractItems.map(function(item){var c=item.contract,r=item.row;return [item.type,String(c.c_code||""),String(r.pr_code||""),String(r.c_name||""),String(r.fund_source||""),c.contract_date?String(c.contract_date).slice(0,10):"",Number(c.installment_count)||0,Number(c.installment_amount)||0,Number(c.f_total_amt)||0].concat(documentValues(r,c.sp_tor_contract_id),reportMetaValues(r));});
     var sheet=XLSX.utils.aoa_to_sheet([headers].concat(rows));
-    sheet['!cols']=[{wch:28},{wch:30},{wch:23},{wch:60},{wch:32},{wch:16},{wch:14},{wch:24},{wch:24},{wch:35},{wch:42},{wch:35},{wch:40}];
+    sheet['!cols']=[{wch:28},{wch:30},{wch:23},{wch:60},{wch:32},{wch:16},{wch:14},{wch:24},{wch:24},{wch:35},{wch:42},{wch:35},{wch:40},{wch:28},{wch:35}];
     sheet['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:headers.length-1}})};
     for(var r=1;r<=rows.length;r++){[7,8].forEach(function(col){var cell=sheet[XLSX.utils.encode_cell({r:r,c:col})];if(cell)cell.z='#,##0.00';});}
     XLSX.utils.book_append_sheet(workbook,sheet,"รายละเอียดสัญญา");
@@ -369,8 +371,8 @@
     el("overlapDialogRows").innerHTML = rows.map(function (r) {
       var contracts = Array.from(new Set((r.overlap_evidence || []).filter(function (i) { return i.source === 'PO'; }).map(function (i) { return i.reference; })));
       return '<tr><td><button class="pr-detail-toggle" type="button" data-pr-detail="' + Number(r.tor_id) + '" aria-expanded="false">' + esc(r.pr_code) + '</button></td><td class="overlap-project">' + esc(r.c_name) + '</td><td>' + esc(contracts.join(' / ') || 'ยังไม่มีสัญญา') + '</td><td>' + esc((r.overlap_codes || []).join(' / ') || 'ยังไม่มีเลขใบกัน') + '</td><td>' + esc(r.overlap_status) + '</td><td>' + esc(r.overlap_debt_status) + '</td><td>' + ((r.overlap_warnings || []).length ? '<span class="overlap-warning-tag">ต้องตรวจสอบ ' + number(r.overlap_warnings.length) + ' จุด</span>' : '—') + '</td>' + documentCells(r) + '</tr>' +
-        '<tr id="overlap-pr-' + Number(r.tor_id) + '" hidden><td colspan="11">' + overlapEvidenceHtml(r) + '</td></tr>';
-    }).join("") || '<tr><td colspan="11">ไม่พบข้อมูล</td></tr>';
+        '<tr id="overlap-pr-' + Number(r.tor_id) + '" hidden><td colspan="13">' + overlapEvidenceHtml(r) + '</td></tr>';
+    }).join("") || '<tr><td colspan="13">ไม่พบข้อมูล</td></tr>';
     attachDetailSearch('overlapDialogRows',rows,function(visible){var button=el('exportOverlapDetails');if(button)button.disabled=!visible.length;el('overlapDialogCount').textContent=number(visible.length)+' / '+number(rows.length)+' PR · คลิกเลข PR เพื่อดูหลักฐาน PR / PO / AP';},true);
     if (!dialog.open) dialog.showModal();
   }
@@ -398,15 +400,15 @@
   function exportDetails() {
     var headers = ["เลข PR","โครงการ/รายการ","เจ้าหน้าที่","แหล่งเงิน","ประเภท","ตามแผน/นอกแผน","กันเหลื่อมปี","สถานะล่าสุด PR","สถานะใบกันเหลื่อม","ระดับปัญหา","งวด","รับของ","ตรวจรับ","เบิกสมบูรณ์"];
     headers.push(overlapCodeColumnTitle);
-    headers=headers.concat(documentHeaders());
+    headers=headers.concat(documentHeaders(),reportMetaHeaders());
     var exportRows=typeof window!=='undefined'&&window.procurementDetailTools?window.procurementDetailTools.visible('detailRows',filteredRows):filteredRows;
     var rows = exportRows.map(function (r) {
       return [String(r.pr_code || ""), r.c_name || "", r.owner_name || "", r.fund_source || "", r.procurement_type || "", prPlanLabel(r), prCarryoverLabel(r), stage(r), r.overlap_status || "-",
         ["ปกติ","มีปัญหาเล็กน้อย / ดำเนินการต่อได้","มีปัญหา / ไม่สามารถดำเนินการต่อได้"][Number(r.importance_level || 0)] || "ปกติ",
-        Number(r.period_total || 0), Number(r.arrival_total || 0), Number(r.inspection_total || 0), Number(r.paid_total || 0),overlapCodeLabel(r)].concat(documentValues(r));
+        Number(r.period_total || 0), Number(r.arrival_total || 0), Number(r.inspection_total || 0), Number(r.paid_total || 0),overlapCodeLabel(r)].concat(documentValues(r),reportMetaValues(r));
     });
     var workbook = XLSX.utils.book_new(), sheet = XLSX.utils.aoa_to_sheet([headers].concat(rows));
-    sheet["!cols"] = [22,70,28,26,24,22,22,28,28,44,12,12,12,16,38,35,42,35,40].map(function (width) { return {wch: width}; });
+    sheet["!cols"] = [22,70,28,26,24,22,22,28,28,44,12,12,12,16,38,35,42,35,40,28,35].map(function (width) { return {wch: width}; });
     sheet["!autofilter"] = {ref: sheet["!ref"]};
     XLSX.utils.book_append_sheet(workbook, sheet, "รายการทั้งหมด");
     var summary = [["ปีงบประมาณ", appliedReport.from + " - " + appliedReport.to], ["แหล่งเงิน", appliedReport.fund || "รวมทั้งหมด"], ["คำค้น", el("keywordFilter").value], [], ["สถานะ", "จำนวนรายการ"]]
@@ -434,7 +436,7 @@
     }).join("");
     el("detailRows").innerHTML=filteredRows.map(function(r){var level=Number(r.importance_level||0),levelText=["ปกติ","มีปัญหาเล็กน้อย / ดำเนินการต่อได้","มีปัญหา / ไม่สามารถดำเนินการต่อได้"][level]||"ปกติ";function flag(v){return '<span class="stage-dot '+(Number(v)>0?'done':'pending')+'"></span>'+number(v);}
       var overlapClass=r.overlap_status==="ยังไม่ก่อหนี้"?"overlap-no-debt":(r.overlap_status==="ก่อหนี้แล้ว"?"overlap-debt":"overlap-saved"),overlap=r.overlap_status?'<span class="overlap-badge '+overlapClass+'">'+esc(r.overlap_status)+'</span>':'-';
-      var currentStage=stage(r);return '<tr><td><b>'+esc(r.pr_code || r.contract_code || '\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</b></td><td>'+esc(r.c_name || stage(r))+'</td><td>'+esc(r.owner_name)+'</td><td>'+esc(r.fund_source)+'</td><td>'+esc(r.procurement_type)+'</td><td>'+esc(prPlanLabel(r))+'</td><td>'+esc(prCarryoverLabel(r))+'</td><td class="status-hover"'+statusTitle(currentStage)+'>'+esc(currentStage)+'</td><td>'+overlap+'</td><td><button type="button" class="level problem-detail-link level-'+level+'" data-problem-pr="'+Number(r.tor_id)+'">'+esc(levelText)+'</button></td><td>'+flag(r.period_total)+'</td><td>'+flag(r.arrival_total)+'</td><td>'+flag(r.inspection_total)+'</td><td>'+flag(r.paid_total)+'</td><td>'+esc(overlapCodeLabel(r))+'</td>'+documentCells(r)+'</tr>';}).join("")||'<tr><td colspan="19">ไม่พบข้อมูล</td></tr>';
+      var currentStage=stage(r);return '<tr><td><b>'+esc(r.pr_code || r.contract_code || '\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</b></td><td>'+esc(r.c_name || stage(r))+'</td><td>'+esc(r.owner_name)+'</td><td>'+esc(r.fund_source)+'</td><td>'+esc(r.procurement_type)+'</td><td>'+esc(prPlanLabel(r))+'</td><td>'+esc(prCarryoverLabel(r))+'</td><td class="status-hover"'+statusTitle(currentStage)+'>'+esc(currentStage)+'</td><td>'+overlap+'</td><td><button type="button" class="level problem-detail-link level-'+level+'" data-problem-pr="'+Number(r.tor_id)+'">'+esc(levelText)+'</button></td><td>'+flag(r.period_total)+'</td><td>'+flag(r.arrival_total)+'</td><td>'+flag(r.inspection_total)+'</td><td>'+flag(r.paid_total)+'</td><td>'+esc(overlapCodeLabel(r))+'</td>'+documentCells(r)+'</tr>';}).join("")||'<tr><td colspan="21">ไม่พบข้อมูล</td></tr>';
     attachDetailSearch('detailRows',filteredRows,function(visible){el('exportDetailsButton').disabled=!visible.length;});
   }
   var matrixDetailScopes=[];
@@ -516,8 +518,8 @@
   function personalGroupHtml(groups,emptyText){var keys=Object.keys(groups).sort();if(!keys.length)return '<div class="empty-state">'+emptyText+'</div>';return keys.map(function(key){var rows=groups[key];return '<details class="personal-group"><summary><b>'+esc(key)+'</b><span>'+number(rows.length)+' รายการ</span></summary><div class="table-scroll"><table><thead><tr><th>เลข PR</th><th>รายการ</th><th>สถานะล่าสุด</th><th>KPI</th><th>ระดับปัญหา</th></tr></thead><tbody>'+rows.map(function(r){var result=kpiResult(r),lv=Number(r.importance_level||0),labels=['ผ่าน KPI','ไม่ผ่าน KPI','กำลังดำเนินการ','ยังไม่เริ่มคำนวณ'],currentStage=stage(r);return '<tr><td><b>'+esc(r.pr_code || r.contract_code || '\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e2d\u0e2d\u0e01\u0e40\u0e25\u0e02 PR')+'</b></td><td>'+esc(r.c_name || stage(r))+'</td><td class="status-hover"'+statusTitle(currentStage)+'>'+esc(currentStage)+'</td><td class="kpi-result-'+result+'">'+labels[result]+'</td><td><span class="level level-'+lv+'">ระดับ '+lv+'</span></td></tr>';}).join('')+'</tbody></table></div></details>';}).join('');}
   function renderPersonal(){
     var owner=el("personalOwnerFilter").value,rows=owner?filteredRows.filter(function(r){return r.owner_name===owner;}):[];
-    var completed=rows.filter(function(r){return Number(r.is_completed);}).length,contract=rows.filter(function(r){return Number(r.period_total)>0||r.contract_code;}).length;
-    var waiting=rows.filter(function(r){return !Number(r.period_total)&&!Number(r.is_completed)&&/รอ/.test(stage(r));}).length,working=rows.filter(function(r){return !Number(r.period_total)&&!Number(r.is_completed)&&!/รอ/.test(stage(r));}).length,contractActive=Math.max(0,contract-completed);
+    var completed=rows.filter(function(r){return stage(r)==="เบิกจ่ายสมบูรณ์";}).length,contract=rows.filter(function(r){return stage(r)==="บริหารสัญญา"||stage(r)==="เบิกจ่ายสมบูรณ์";}).length;
+    var waiting=rows.filter(function(r){return stage(r)==="รอดำเนินการ";}).length,working=rows.filter(function(r){return stage(r)==="อยู่ระหว่างดำเนินการ";}).length,contractActive=rows.filter(function(r){return stage(r)==="บริหารสัญญา";}).length;
     ["personalOwnerName","personalStatusOwner","personalRadarOwner","personalDurationOwner","personalListOwner"].forEach(function(id){el(id).textContent=owner||"-";});
     el("personalSummary").innerHTML=[["งานรับผิดชอบทั้งหมด",rows.length,""],["รอดำเนินการ",waiting,"red"],["กำลังดำเนินการ",working,"orange"],["บริหารสัญญา",contractActive,"purple"],["เบิกจ่ายแล้ว",completed,"green"]].map(function(x){return '<div'+(x[0]==="งานรับผิดชอบทั้งหมด"?'':statusTitle(x[0]))+' class="'+(x[0]==="งานรับผิดชอบทั้งหมด"?'':'status-hover')+'"><span>'+x[0]+'</span><strong class="'+x[2]+'">'+number(x[1])+'</strong></div>';}).join('');
     var cp=percent(contract,rows.length),pp=percent(completed,contract);el("personalContractPercent").textContent=cp+'%';el("personalContractBar").style.width=cp+'%';el("personalContractJobs").textContent=number(contract);el("personalTotalJobs").textContent=number(rows.length);el("personalPaymentPercent").textContent=pp+'%';el("personalPaymentBar").style.width=pp+'%';el("personalPaidJobs").textContent=number(completed);el("personalManagedJobs").textContent=number(contract);
@@ -530,11 +532,63 @@
     var k=[0,0,0,0];rows.forEach(function(r){k[kpiResult(r)]++;});el("personalKpiSummary").innerHTML=[["งานที่เข้าเกณฑ์ KPI",rows.length-k[3],''],['ผ่าน KPI',k[0],'green'],['ไม่ผ่าน KPI',k[1],'red'],['เฝ้าระวัง/กำลังดำเนินการ',k[2],'orange']].map(function(x){return '<article><span>'+x[0]+'</span><strong class="'+x[2]+'">'+number(x[1])+'</strong></article>';}).join('');
     var methods={},types={};rows.forEach(function(r){var m=kpiTarget(r)===100?'E-Bidding':(kpiTarget(r)===75?'เฉพาะเจาะจง (> 5 แสน)':'ทั่วไป/เฉพาะเจาะจง (≤ 5 แสน)'),t=r.procurement_type||'ไม่ระบุ';(methods[m]=methods[m]||[]).push(r);(types[t]=types[t]||[]).push(r);});el("personalMethodGroups").innerHTML=personalGroupHtml(methods,'กรุณาเลือกเจ้าหน้าที่');el("personalTypeGroups").innerHTML=personalGroupHtml(types,'กรุณาเลือกเจ้าหน้าที่');
   }
-  function render(){renderMetrics();if(window.procurementPrFlow)window.procurementPrFlow.render(filteredRows,stage,flowTypeLabel,openDimensionDetails);if(!el("workloadChart").closest("[hidden]"))renderWorkload();renderDimensionTable();try{renderDimensionChart();}catch(err){console.error("Dimension chart:",err);var canvas=el("dimensionChart"),holder=canvas&&canvas.parentNode;if(canvas)canvas.style.display="none";if(holder&&!holder.querySelector(".dimension-error"))holder.insertAdjacentHTML("beforeend",'<div class="empty-state dimension-error">ไม่สามารถแสดงกราฟมิติได้ กรุณากดดึงข้อมูลใหม่</div>');}try{renderSankey();}catch(sankeyError){console.error("Sankey chart:",sankeyError);if(el("sankeyChart"))el("sankeyChart").innerHTML='<div class="empty-state">ไม่สามารถแสดงกราฟ Sankey ได้</div>';}renderPipeline();renderContractReports();renderStatus();renderCrossReports();renderDetails();renderKpi();renderWarnings();renderPersonal();}
+  function setContractState(message,error){
+    el('contractLoadState').textContent=message||'';
+    el('contractLoadState').hidden=!message;
+    el('retryContractLoad').hidden=!error;
+    el('contractReportContent').hidden=contractLoadedVersion!==dataVersion;
+  }
+  function resetReportDetails(){
+    dataVersion++;contractLoadedVersion=-1;contractRequest=null;hasData=false;
+    setContractState('ข้อมูลสัญญาจะโหลดเมื่อเปิดแท็บสัญญาและเบิกจ่าย');
+  }
+  function renderContractData(){
+    renderPipeline();renderContractReports();
+    if(window.procurementFinancialReports)window.procurementFinancialReports.render(filteredRows,appliedReport);
+  }
+  function loadContractData(){
+    if(!hasData)return;
+    if(contractLoadedVersion===dataVersion){renderContractData();return;}
+    if(contractRequest)return;
+    var version=dataVersion,from=appliedReport.from,to=appliedReport.to;
+    var progress=window.procurementLoadProgress?window.procurementLoadProgress('Contract PR'):null,failure;
+    if(progress&&progress.set)progress.set(10,'กำลังรับข้อมูลสัญญาและการเงินจากเซิร์ฟเวอร์',true);
+    setContractState('กำลังโหลดรายละเอียดสัญญาและการเงิน…');
+    contractRequest=fetch('../api/List_ProcurementProgress.php?view=contract&year_from='+encodeURIComponent(from)+'&year_to='+encodeURIComponent(to),{credentials:'same-origin'})
+      .then(function(response){if(!response.ok)throw new Error('HTTP '+response.status);if(progress&&progress.set)progress.set(35,'อ่านข้อมูลสัญญาและงวดงาน',true);return response.json();})
+      .then(function(result){
+        if(version!==dataVersion)return;
+        if(!result.success||!Array.isArray(result.data))throw new Error(result.msg||'โหลดรายละเอียดไม่สำเร็จ');
+        if(progress&&progress.set)progress.set(70,'รวมข้อมูลตามตัวกรองรายงาน',false);
+        var byId={};result.data.forEach(function(row){byId[String(row.tor_id)]=row;});
+        allRows.forEach(function(row){var detail=byId[String(row.tor_id)]||{};row.period_contracts=detail.period_contracts||[];row.financial_contracts=detail.financial_contracts||[];});
+        contractLoadedVersion=version;setContractState('');applyFilters();
+      }).catch(function(error){failure=error;if(version===dataVersion)setContractState('โหลดข้อมูลไม่สำเร็จ: '+error.message,true);})
+      .finally(function(){if(version===dataVersion){contractRequest=null;if(progress)progress.finish(failure);}else if(progress&&progress.cancel)progress.cancel();});
+  }
+  function renderActiveTab(){
+    if(!hasData)return;
+    renderMetrics();
+    if(activeTab==='overview'){
+      if(window.procurementPrFlow)window.procurementPrFlow.render(filteredRows,stage,flowTypeLabel,openDimensionDetails);if(!el("workloadChart").closest("[hidden]"))renderWorkload();renderDimensionTable();try{renderDimensionChart();}catch(err){console.error("Dimension chart:",err);var canvas=el("dimensionChart"),holder=canvas&&canvas.parentNode;if(canvas)canvas.style.display="none";if(holder&&!holder.querySelector(".dimension-error"))holder.insertAdjacentHTML("beforeend",'<div class="empty-state dimension-error">ไม่สามารถแสดงกราฟมิติได้ กรุณากดดึงข้อมูลใหม่</div>');}try{renderSankey();}catch(sankeyError){console.error("Sankey chart:",sankeyError);if(el("sankeyChart"))el("sankeyChart").innerHTML='<div class="empty-state">ไม่สามารถแสดงกราฟ Sankey ได้</div>';}
+      renderStatus();renderCrossReports();renderDetails();
+    }else if(activeTab==='contract')loadContractData();
+    else if(activeTab==='kpi')renderKpi();
+    else if(activeTab==='calendar')renderWarnings();
+    else if(activeTab==='personal')renderPersonal();
+  }
+  function render(){
+    var preload=window.procurementTabPreload,tab=activeTab,version=dataVersion;
+    if(!hasData){if(preload&&tab!=='monthly')preload.wait(tab,'รอข้อมูลภาพรวมจัดซื้อก่อนแสดงรายงาน');return;}
+    if(preload&&tab!=='contract'&&tab!=='monthly'){
+      preload.run(tab,function(){if(activeTab!==tab||dataVersion!==version)return false;renderActiveTab();});
+    }else renderActiveTab();
+  }
   function currentFiscalYear(){var d=new Date();return d.getFullYear()+(d.getMonth()>=9?544:543);}
   function initFiscalYearFilters(){var current=currentFiscalYear(),years=[];for(var y=current;y>=current-10;y--)years.push(y);["yearFromFilter","yearToFilter"].forEach(function(id){el(id).innerHTML=years.map(function(v){return '<option value="'+v+'">'+v+'</option>';}).join('');el(id).value=String(current);});}
-  async function loadData(){if(el("refreshButton").disabled)return;var progress=window.procurementLoadProgress("Dashboard PR"),failure;await progress.step("1/10");var requestedFund=el("fundFilter").value;var from=Number(el("yearFromFilter").value),to=Number(el("yearToFilter").value);if(from>to){var swap=from;from=to;to=swap;el("yearFromFilter").value=String(from);el("yearToFilter").value=String(to);}el("refreshButton").disabled=true;el("loading").classList.add("show");fetch("../api/List_ProcurementProgress.php?year_from="+encodeURIComponent(from)+"&year_to="+encodeURIComponent(to),{credentials:"same-origin"}).then(async function(r){await progress.step("2/10");if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(async function(j){await progress.step("3/10");if(!j.success)throw new Error(j.msg||"โหลดข้อมูลไม่สำเร็จ");allRows=j.data||[];await progress.step("4/10");appliedReport={from:String(from),to:String(to),fund:requestedFund};fillSelect(el("fundFilter"),unique("fund_source").concat(requestedFund && unique("fund_source").indexOf(requestedFund)<0 ? [requestedFund] : []),"รวมทั้งหมด");el("fundFilter").value=requestedFund;await progress.step("5/10");fillSelect(el("statusOwnerFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("6/10");fillSelect(el("ownerMatrixFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("7/10");fillSelect(el("departmentMatrixFilter"),unique("department_name"),"รวมทุกหน่วยงาน");await progress.step("8/10");fillSelect(el("personalOwnerFilter"),unique("owner_name"),"เลือกเจ้าหน้าที่");if(!el("personalOwnerFilter").value&&el("personalOwnerFilter").options.length>1)el("personalOwnerFilter").selectedIndex=1;await progress.step("9/10");applyFilters();await progress.step("10/10");}).catch(function(err){failure=err;alert("โหลดข้อมูลไม่สำเร็จ: "+err.message);}).finally(function(){progress.finish(failure);el("loading").classList.remove("show");el("refreshButton").disabled=false;});}
-  el("statusOwnerFilter").addEventListener("change",renderStatus); el("keywordFilter").addEventListener("input",applyFilters); el("refreshButton").addEventListener("click",loadData);
+  async function loadData(){if(el("refreshButton").disabled)return;el("refreshButton").disabled=true;resetReportDetails();var progress=window.procurementLoadProgress("Dashboard PR"),failure;await progress.step("1/10");var requestedFund=el("fundFilter").value;var from=Number(el("yearFromFilter").value),to=Number(el("yearToFilter").value);if(from>to){var swap=from;from=to;to=swap;el("yearFromFilter").value=String(from);el("yearToFilter").value=String(to);}el("refreshButton").disabled=true;if(progress.set)progress.set(10,'\u0e01\u0e33\u0e25\u0e31\u0e07\u0e23\u0e31\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e32\u0e01\u0e40\u0e0b\u0e34\u0e23\u0e4c\u0e1f\u0e40\u0e27\u0e2d\u0e23\u0e4c',true);fetch("../api/List_ProcurementProgress.php?view=overview&year_from="+encodeURIComponent(from)+"&year_to="+encodeURIComponent(to),{credentials:"same-origin"}).then(async function(r){await progress.step("2/10");if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(async function(j){await progress.step("3/10");if(!j.success)throw new Error(j.msg||"โหลดข้อมูลไม่สำเร็จ");allRows=j.data||[];hasData=true;if(window.procurementReportFilters)window.procurementReportFilters.fill(el('overviewWorklineFilter'),window.procurementReportFilters.options(allRows,'workline'),'\u0e23\u0e27\u0e21\u0e17\u0e38\u0e01\u0e2a\u0e32\u0e22\u0e07\u0e32\u0e19');await progress.step("4/10");appliedReport={from:String(from),to:String(to),fund:requestedFund};fillSelect(el("fundFilter"),unique("fund_source").concat(requestedFund && unique("fund_source").indexOf(requestedFund)<0 ? [requestedFund] : []),"รวมทั้งหมด");el("fundFilter").value=requestedFund;await progress.step("5/10");fillSelect(el("statusOwnerFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("6/10");fillSelect(el("ownerMatrixFilter"),unique("owner_name"),"รวมทุกเจ้าหน้าที่");await progress.step("7/10");fillSelect(el("departmentMatrixFilter"),unique("department_name"),"รวมทุกหน่วยงาน");await progress.step("8/10");fillSelect(el("personalOwnerFilter"),unique("owner_name"),"เลือกเจ้าหน้าที่");if(!el("personalOwnerFilter").value&&el("personalOwnerFilter").options.length>1)el("personalOwnerFilter").selectedIndex=1;await progress.step("9/10");applyFilters();await progress.step("10/10");}).catch(function(err){failure=err;hasData=allRows.length>0;if(hasData)render();alert("โหลดข้อมูลไม่สำเร็จ: "+err.message);}).finally(function(){progress.finish(failure);el("refreshButton").disabled=false;});}
+  el('overviewWorklineFilter').addEventListener('change',applyFilters);
+  el("statusOwnerFilter").addEventListener("change",renderStatus); var searchTimer;el("keywordFilter").addEventListener("input",function(){clearTimeout(searchTimer);searchTimer=setTimeout(applyFilters,250);}); el("refreshButton").addEventListener("click",loadData);
 
   el("warningFilter").addEventListener("change",renderWarnings);el("personalOwnerFilter").addEventListener("change",renderPersonal);
   el("workloadMethodFilter").addEventListener("change",renderWorkload);
@@ -567,7 +621,7 @@
     });
   });
   el("ownerMatrixFilter").addEventListener("change",renderCrossReports);el("ownerTypeFilter").addEventListener("change",renderCrossReports);el("departmentMatrixFilter").addEventListener("change",renderCrossReports);el("relationOwnerButtons").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;relationOwner=b.getAttribute("data-owner")||"";renderCrossReports();});
-  document.querySelector(".dashboard-tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var tab=b.getAttribute("data-tab");[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");x.removeAttribute("aria-current");});b.classList.add("active");b.setAttribute("aria-current","page");el("overviewSection").style.display=tab==="overview"?"block":"none";[].forEach.call(document.querySelectorAll(".overview-extra"),function(x){x.style.display=tab==="overview"?"":"none";});[].forEach.call(document.querySelectorAll(".tab-pane"),function(x){x.classList.remove("active");x.removeAttribute("aria-current");});if(tab!=="overview")el(tab+"Tab").classList.add("active");window.scrollTo({top:0,behavior:"smooth"});});
+  document.querySelector(".dashboard-tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var tab=b.getAttribute("data-tab");activeTab=tab;[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");x.removeAttribute("aria-current");});b.classList.add("active");b.setAttribute("aria-current","page");el("overviewSection").style.display=tab==="overview"?"block":"none";[].forEach.call(document.querySelectorAll(".overview-extra"),function(x){x.style.display=tab==="overview"?"":"none";});[].forEach.call(document.querySelectorAll(".tab-pane"),function(x){x.classList.remove("active");x.removeAttribute("aria-current");});if(tab!=="overview")el(tab+"Tab").classList.add("active");render();window.scrollTo({top:0,behavior:"smooth"});});
   el("overlapReviewHeader").textContent = "ต้องตรวจสอบ";
   el("overlapOutsideHeader").textContent = "ไม่เข้าข่ายกันเหลื่อม";
   document.querySelector(".status-table-panel .muted").textContent = "คลิกตัวเลขเพื่อดูรายละเอียด · นับครั้งเดียวต่อ PR โดยให้กลุ่มพบใบกันมาก่อน · ก่อหนี้อ้างอิงสัญญาที่ใช้งาน";
@@ -576,6 +630,7 @@
     if (button) openOverlapDetails(button.getAttribute("data-stage-filter"), button.getAttribute("data-overlap-filter"));
   });
   el("pipelineGrid").addEventListener("click",function(event){if(!event.target.closest("#contractDetailsButton"))return;openContractDetails({});});
+  el('retryContractLoad').addEventListener('click',loadContractData);
   el("contractFundMode").addEventListener("change",renderContractReports);
   el("contractMonthMetric").addEventListener("change",renderContractReports);
   el("contractFundTable").addEventListener("click",function(event){var button=event.target.closest("[data-contract-fund]");if(button)openContractDetails({fund:button.getAttribute("data-contract-fund")});});

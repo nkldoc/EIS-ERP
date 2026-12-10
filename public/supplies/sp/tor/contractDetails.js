@@ -352,18 +352,137 @@
         var requestParams = id ? {sp_tor_contract_id: id} : {sp_tor_id: torId};
         if (options.adminPrManagement) requestParams.admin_pr_management = 1;
         if (Number(options.sp_check_period_hdr_id) > 0) requestParams.sp_check_period_hdr_id = Number(options.sp_check_period_hdr_id);
-        var tabs = new Ext.TabPanel({activeTab: options.initialTab || 0, border: false, deferredRender: false, items: [
+        var detailTabItems = [
             {title: 'PR / แหล่งเงิน / รายการ', autoScroll: true, bodyStyle: 'padding:12px', html: 'กำลังโหลดข้อมูล...'},
             {title: 'ผู้เสนอราคา / ผู้ชนะ', autoScroll: true, bodyStyle: 'padding:12px'},
             {title: 'สัญญา / งวด', autoScroll: true, bodyStyle: 'padding:12px'},
             {title: 'ตรวจรับ / เลขเบิก', autoScroll: true, bodyStyle: 'padding:12px'},
             {title: 'ตรวจสอบก่อนส่งเบิก', autoScroll: true, bodyStyle: 'padding:12px'}
-        ]});
-        var prCode = '', analysisRun = 0;
-        var copyButton = new Ext.Button({text: 'คัดลอกเลข PR', disabled: true, handler: function () { copyToClipboard(prCode); }});
+        ];
+        var adminTabTitles = ['ข้อมูลตรวจรับพัสดุ/ครุภัณฑ์', 'แหล่งเงิน/ประเภทงบและค่าใช้จ่าย/รายการย่อย', 'การจองงบประมาณ ปีปัจจุบัน/กันเหลื่อม'];
+        if (options.allowAdminEdit) Ext.each(adminTabTitles, function (title) {
+            detailTabItems.push({title: title, autoScroll: false, bodyStyle: 'padding:0', html: 'กำลังโหลดข้อมูล...'});
+        });
+        var tabs = new Ext.TabPanel({activeTab: options.initialTab || 0, border: false, deferredRender: false,
+            enableTabScroll: true, items: detailTabItems});
+        function renderAdminTabs(data) {
+            if (!options.allowAdminEdit) return;
+            Ext.each(adminTabTitles, function (title, index) {
+                var panel = tabs.items.get(5 + index);
+                if (!data.can_admin_edit || !data.checks.length) {
+                    panel.update('<p style="padding:12px">' + (data.can_admin_edit ? 'ยังไม่มีใบตรวจรับสำหรับ PR/สัญญานี้' : 'เฉพาะ Admin เท่านั้น') + '</p>');
+                    return;
+                }
+                var selectedId = Number(panel.adminCheckId || options.sp_check_period_hdr_id || 0);
+                var found = false, choices = '';
+                Ext.each(data.checks, function (check) { if (Number(check.sp_check_period_hdr_id) === selectedId) found = true; });
+                if (!found) selectedId = Number(data.checks[0].sp_check_period_hdr_id);
+                Ext.each(data.checks, function (check) {
+                    var checkId = Number(check.sp_check_period_hdr_id);
+                    choices += '<option value="' + checkId + '"' + (checkId === selectedId ? ' selected' : '') + '>' +
+                        encode((check.c_code || check.c_arrive_code || ('ตรวจรับ ID ' + checkId)) + ' / งวดที่ ' + (check.payment_period || check.i_period || '-')) + '</option>';
+                });
+                panel.adminCheckId = selectedId;
+                panel.update('<div style="height:100%"><div style="padding:8px;box-sizing:border-box;height:42px;background:#f4f7fb">ใบตรวจรับ ' +
+                    '<select class="admin-custom-check" style="max-width:65%">' + choices + '</select> ' +
+                    '<button type="button" class="admin-custom-refresh">โหลดข้อมูลใหม่</button></div>' +
+                    '<iframe class="admin-custom-frame" title="' + encode(title) + '" style="display:block;width:100%;height:calc(100% - 42px);border:0"></iframe></div>');
+                function loadEditor(force) {
+                    var frame = panel.body.dom.querySelector('.admin-custom-frame');
+                    if (!frame || (!force && frame.getAttribute('src'))) return;
+                    frame.src = '/supplies/sp/checking.php?admin_detail_check_id=' + panel.adminCheckId + '&admin_detail_tab=' + index;
+                }
+                panel.loadAdminEditor = loadEditor;
+                if (!panel.adminEventsBound) {
+                    panel.adminEventsBound = true;
+                    panel.on('activate', function () { if (panel.loadAdminEditor) panel.loadAdminEditor(false); });
+                    panel.body.on('change', function (event, select) {
+                        panel.adminCheckId = Number(select.value);
+                        panel.loadAdminEditor(true);
+                    }, null, {delegate: '.admin-custom-check'});
+                    panel.body.on('click', function (event) {
+                        event.stopEvent(); panel.loadAdminEditor(true);
+                    }, null, {delegate: '.admin-custom-refresh'});
+                }
+                if (tabs.getActiveTab() === panel) loadEditor(false);
+            });
+        }
+        var analysisRun = 0;
+        var amountTorId = 0;
+        function editAmounts() {
+            if (!amountTorId) return;
+            Ext.Ajax.request({url: 'tor/api/prContractAmountAdmin.php', method: 'GET',
+                params: {sp_tor_id: amountTorId, sp_tor_contract_id: id},
+                callback: function (request, success, response) {
+                    if (win.isDestroyed) return;
+                    var data;
+                    try { data = Ext.decode(response.responseText); } catch (ignore) { data = null; }
+                    if (!success || !data || !data.success) return Ext.Msg.alert('แก้ไขวงเงิน', data && data.msg ? data.msg : 'โหลดข้อมูลไม่สำเร็จ');
+                    var prAmount = new Ext.form.NumberField({fieldLabel: 'วงเงิน PR', value: data.pr.f_total_amt,
+                        allowBlank: false, allowNegative: false, decimalPrecision: 2, width: 230});
+                    var fields = [{xtype: 'box', autoEl: {tag: 'p', html: encode(data.pr.c_code)}, style: 'margin-bottom:12px'}, prAmount];
+                    var contractFields = [];
+                    Ext.each(data.contracts, function (contract) {
+                        var field = new Ext.form.NumberField({fieldLabel: 'วงเงินสัญญา', value: contract.f_total_amt,
+                            allowBlank: false, allowNegative: false, decimalPrecision: 2, width: 230});
+                        fields.push({xtype: 'box', autoEl: {tag: 'p', html: encode(contract.c_code)}, style: 'margin:12px 0'});
+                        fields.push(field);
+                        contractFields.push({id: contract.sp_tor_contract_id, field: field});
+                    });
+                    fields.push({xtype: 'box', autoEl: {tag: 'p', html: 'ปรับยอดจอง PR/สัญญาที่มีอยู่ให้ตรงกับวงเงิน หากมีหลายยอดจองให้แบ่งยอดรวมให้ตรงกัน ยอดจองตรวจรับและยอดงวดคงเดิม'}, style: 'margin:12px 0;color:#555'});
+                    var bookingFields = [], bookingGroups = {};
+                    Ext.each(data.bookings || [], function (booking) {
+                        var poId = Number(booking.po_id || 0);
+                        if (!bookingGroups[poId]) bookingGroups[poId] = [];
+                        bookingGroups[poId].push(booking);
+                    });
+                    Ext.each(data.bookings || [], function (booking) {
+                        var poId = Number(booking.po_id || 0), source = prAmount;
+                        Ext.each(contractFields, function (item) { if (Number(item.id) === poId) source = item.field; });
+                        var single = bookingGroups[poId].length === 1;
+                        var field = new Ext.form.NumberField({fieldLabel: poId ? 'ยอดจองสัญญา' : 'ยอดจอง PR',
+                            value: single ? source.getValue() : booking.f_amt, readOnly: single,
+                            allowBlank: false, allowNegative: false, decimalPrecision: 2, width: 230});
+                        fields.push({xtype: 'box', autoEl: {tag: 'p', html: encode('รหัสจอง ' + booking.bg_reserve_money_id + ' / ปี ' + booking.i_year + ' / ประเภทงบ ' + booking.dc_budget_type_id + ' / ยอดเดิม ' + booking.f_amt)}, style: 'margin:10px 0'});
+                        fields.push(field);
+                        bookingFields.push({id: booking.bg_reserve_money_id, field: field, source: source, single: single});
+                        if (single) source.on('change', function () { field.setValue(source.getValue()); });
+                    });
+                    var reason = new Ext.form.TextArea({fieldLabel: 'เหตุผล', allowBlank: false, maxLength: 1000, width: 350, height: 65});
+                    fields.push(reason);
+                    var form = new Ext.form.FormPanel({border: false, bodyStyle: 'padding:12px', labelWidth: 110, autoScroll: true, items: fields});
+                    var saveButton = new Ext.Button({text: 'บันทึก', handler: function () {
+                        if (!form.getForm().isValid() || !String(reason.getValue()).replace(/\s/g, '')) return;
+                        var contracts = {};
+                        Ext.each(contractFields, function (item) { contracts[item.id] = item.field.getValue(); });
+                        var bookings = {};
+                        Ext.each(bookingFields, function (item) { bookings[item.id] = item.single ? item.source.getValue() : item.field.getValue(); });
+                        saveButton.setDisabled(true);
+                        editor.getEl().mask('กำลังบันทึก...');
+                        Ext.Ajax.request({url: 'tor/api/prContractAmountAdmin.php', method: 'POST', params: {
+                            mode: 'save', sp_tor_id: data.pr.tor_id, sp_tor_contract_id: id,
+                            csrf_token: data.csrf_token, snapshot: data.snapshot,
+                            pr_amount: prAmount.getValue(), contracts: Ext.encode(contracts), bookings: Ext.encode(bookings), reason: reason.getValue()
+                        }, callback: function (request, success, response) {
+                            if (editor.isDestroyed) return;
+                            editor.getEl().unmask(); saveButton.setDisabled(false);
+                            var result;
+                            try { result = Ext.decode(response.responseText); } catch (ignore) { result = null; }
+                            if (!success || !result || !result.success) return Ext.Msg.alert('แก้ไขวงเงิน', result && result.msg ? result.msg : 'บันทึกไม่สำเร็จ');
+                            editor.close(); reloadOverview();
+                            Ext.Msg.alert('แก้ไขวงเงิน', result.msg);
+                        }});
+                    }});
+                    var editor = new Ext.Window({title: 'แก้ไขเงิน PR และ สัญญา', width: 560,
+                        height: Math.min(600, Ext.getBody().getViewSize().height - 40), layout: 'fit', modal: true,
+                        items: form, buttons: [saveButton, {text: 'ปิด', handler: function () { editor.close(); }}]});
+                    editor.show();
+                }});
+        }
+        var amountButton = new Ext.Button({text: 'แก้ไขเงิน PR และ สัญญา', hidden: true, disabled: true, handler: editAmounts});
         var win = new Ext.Window({title: 'ดูรายละเอียดทั้งหมด — ' + encode(record.get('c_code')), width: Math.min(1150, Ext.getBody().getViewSize().width - 30),
             height: Math.min(740, Ext.getBody().getViewSize().height - 30), layout: 'fit', modal: true, maximizable: true,
-            items: tabs, buttons: [copyButton, {text: 'ปิด', handler: function () { win.close(); }}]});
+            items: tabs, buttons: [amountButton, {text: 'ปิด', handler: function () { win.close(); }}]});
         win.show();
         if (options.maximized) win.maximize();
         function reloadOverview() {
@@ -378,8 +497,10 @@
                     tabs.setActiveTab(0);
                     return;
                 }
-                prCode = data.pr.length ? data.pr[0].c_code : '';
-                copyButton.setDisabled(!prCode);
+                amountTorId = data.pr.length ? Number(data.pr[0].tor_id) : 0;
+                amountButton.setVisible(!!data.can_admin_edit);
+                amountButton.setDisabled(!data.can_admin_edit || !amountTorId);
+                renderAdminTabs(data);
                 var overviewFunding = fundingOverview(data);
                 var parentHtml = '';
                 if (data.parentPr && data.parentPr.length) {

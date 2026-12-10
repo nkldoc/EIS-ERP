@@ -1195,7 +1195,7 @@ Ext.colBar = [
         dataIndex: "d_reg_billing_date",
     },
     {
-        header: "วันที่วางบิล",
+        header: "วันที่ใบแจ้งหนี้",
         sortable: false,
         align: "center",
         dataIndex: "d_post_billing_date",

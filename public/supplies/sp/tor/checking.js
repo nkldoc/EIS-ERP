@@ -11,6 +11,94 @@ Ext.checkingBudgetYearError = function (selectedYear, activeYear, bookingId) {
     if (selected < active && bookingId && String(bookingId).trim() !== '0') return '';
     return selected < active ? 'ใช้เงินปีก่อน กรุณาเลือกใบกันเงินเหลื่อมปี' : 'ใช้เงินปีงบประมาณ ไม่ตรงกับปีงบที่เปิด';
 };
+Ext.showCheckingCategory = function (productType) {
+        var asset = Ext.getCmp('am_mode_idID');
+        var material = Ext.getCmp('inv_mode_idID');
+        var workMode = Ext.getCmp('workin_processID');
+        if (asset) { asset.setVisible(Number(productType) === 2); }
+        if (material) { material.setVisible(Number(productType) === 1); }
+        if (Number(productType) !== 2 && workMode && workMode.items && workMode.items.each) {
+                workMode.items.each(function (radio) { if (radio.setDisabled) { radio.setDisabled(false); } });
+        }
+};
+
+Ext.setCheckingAssetMode = function (record) {
+        var field = Ext.getCmp('am_mode_idID');
+        if (!field || !record) { return; }
+        var store = field.getStore();
+        var rule = String(record.get('asset_accounting_rule') || 'asset');
+        var persistedValue = record.get('am_mode_id') || '';
+        var holdingId = Number(record.get('holding_am_mode_id') || 35);
+        var applyMode = function () {
+                if (field.destroyed || field.isDestroyed) { return; }
+                store.clearFilter();
+                if (rule === 'holding') {
+                        field.show();
+                        field.setReadOnly(true);
+                        field.hideTrigger = true;
+                        if (field.trigger) { field.trigger.hide(); }
+                        var holdingIndex = store.findExact(field.valueField, String(holdingId));
+                        if (holdingIndex < 0) { holdingIndex = store.findExact('c_code', '9999'); }
+                        if (holdingIndex < 0) { holdingIndex = store.find('c_code', '9999', 0); }
+                        if (holdingIndex >= 0) { field.setValue(store.getAt(holdingIndex).get(field.valueField)); }
+                        else { field.clearValue(); }
+                } else if (rule === 'asset') {
+                        field.show();
+                        field.setReadOnly(false);
+                        field.hideTrigger = false;
+                        if (field.trigger) { field.trigger.show(); }
+                        store.filterBy(function (item) {
+                                return String(item.get('c_code') || '') !== '9999';
+                        });
+                        var selectedIndex = store.findExact(field.valueField, String(persistedValue));
+                        if (!selectedIndex && selectedIndex !== 0) { selectedIndex = -1; }
+                        if (selectedIndex >= 0) { field.setValue(store.getAt(selectedIndex).get(field.valueField)); }
+                        else { field.clearValue(); }
+                } else {
+                        field.hide();
+                        field.clearValue();
+                }
+        };
+        if (store.getCount()) { applyMode(); }
+        else {
+                store.load({ params: { include_checking_default: 1 }, callback: function (records, options, success) {
+                        if (success) { applyMode(); }
+                } });
+        }
+};
+
+Ext.applyCheckingAssetAccounting = function (record) {
+        if (!record || Number(record.get('i_product_type')) !== 2) {
+                Ext.showCheckingCategory(record ? record.get('i_product_type') : 0);
+                return;
+        }
+        var rule = String(record.get('asset_accounting_rule') || 'asset');
+        var workMode = Ext.getCmp('workin_processID');
+        if (workMode) {
+                workMode.show();
+                workMode.setValue({ i_workin_process: rule === 'wip' ? 1 : 0 });
+                if (workMode.items && workMode.items.each) {
+                        workMode.items.each(function (radio) { if (radio.setDisabled) { radio.setDisabled(true); } });
+                }
+        }
+        var total = Ext.getCmp('f_totalID') ? Ext.getCmp('f_totalID').getValue() : record.get('f_net_total_price');
+        var netField = Ext.getCmp('f_net_total_priceID');
+        var wipField = Ext.getCmp('f_wip_total_priceID');
+        var underField = Ext.getCmp('f_under_total_priceID');
+        var qtyField = Ext.getCmp('i_qty3ID');
+        if (rule === 'wip') {
+                if (wipField) { wipField.show(); wipField.setValue(total); }
+                if (netField) { netField.hide(); netField.setValue(0); }
+                if (underField) { underField.hide(); underField.setValue(0); }
+                if (qtyField) { qtyField.hide(); }
+        } else {
+                if (netField) { netField.show(); netField.setValue(total); }
+                if (wipField) { wipField.hide(); wipField.setValue(0); }
+                if (underField) { underField.hide(); underField.setValue(0); }
+                if (qtyField) { qtyField.show(); }
+        }
+        Ext.setCheckingAssetMode(record);
+};
 // End checking budget year validation
 // ปัดเศษ 4 ทิ้ง 5 ขึ้น (ทศนิยม 2 ตำแหน่ง) กัน floating point เช่น 1091.215 -> 1091.22
 function roundHalfUp2(v) {
@@ -65,6 +153,57 @@ Ext.overlapNotEnoughMsg = function (context) {
     }
 };
 /* global Ext v-pro*/
+Ext.checkingUsesSecondOverlap = function (record) {
+        var saved = record.get('use_contract_overlap2');
+        if (saved !== null && saved !== undefined && saved !== '') return Number(saved) === 1;
+        var code = String(record.get('c_overlap') || '').trim();
+        var second = String(record.get('c_overlap2') || '').trim();
+        return second !== '' && code === second && code !== String(record.get('first_contract_overlap') || '').trim();
+};
+Ext.restoreCheckingOverlapSelection = function (record) {
+        var checkbox = Ext.getCmp('use_contract_overlap2ID');
+        var flag = Ext.getCmp('use_contract_overlap2ValueID');
+        if (!checkbox || !flag) return;
+        var selected = Ext.checkingUsesSecondOverlap(record);
+        flag.setValue(selected ? 1 : 0);
+        Ext.useContractOverlap2 = selected;
+        checkbox.setValue(selected);
+};
+Ext.syncCheckingOverlapSelection = function () {
+        var checkbox = Ext.getCmp('use_contract_overlap2ID');
+        var flag = Ext.getCmp('use_contract_overlap2ValueID');
+        if (!checkbox || !flag) return;
+        var value = checkbox.getValue();
+        var checked = value === true || value === 1 || value === '1' || value === 'true';
+        flag.setValue(checked ? 1 : 0);
+        if (Ext.selectRow) Ext.selectRow.set('use_contract_overlap2', checked ? 1 : 0);
+        Ext.useContractOverlap2 = checked;
+};
+Ext.loadCheckingContractOverlap = function (checkbox, slot) {
+        var record = Ext.selectRow;
+        var code = String(record.get(slot === 2 ? 'c_overlap2' : 'first_contract_overlap') || '').trim();
+        var win = Ext.getCmp('winPeriodHdrID');
+        var run = checkbox.overlapLoadRun = (checkbox.overlapLoadRun || 0) + 1;
+        Ext.overlap2SelectionReady = false;
+        if (!code) { Ext.Msg.alert('แจ้งเตือน', 'สัญญาไม่มีข้อมูลใบกันใบที่ ' + slot); return; }
+        win.getEl().mask('กำลังโหลดใบกันใบที่ ' + slot + '...');
+        Ext.Ajax.request({url: 'api/All_PoWorkingImpHdr.php', method: 'GET', params: {type: 'contract_overlap2', overlap_slot: slot, po_id: record.get('sp_tor_contract_id')},
+                callback: function (options, success, response) {
+                        if (win.isDestroyed || run !== checkbox.overlapLoadRun) return;
+                        win.getEl().unmask();
+                        var data;
+                        try { data = Ext.decode(response.responseText); } catch (ignore) { data = null; }
+                        if (success && data && data.data) Ext.booking_store.loadData(data);
+                        else success = false;
+                        var index = success ? Ext.booking_store.findExact('c_booking',code) : -1;
+                        if (index < 0) { Ext.Msg.alert('แจ้งเตือน', 'โหลดข้อมูลใบกันใบที่ ' + slot + ' ไม่สำเร็จ กรุณาเปิดรายการใหม่'); return; }
+                        var booking = Ext.booking_store.getAt(index), combo = Ext.getCmp('c_bookingID');
+                        combo.setValue(booking.get('id')); combo.lastSelectionText = code;
+                        Ext.getCmp('i_yyyy_overlapID').setValue(booking.get('i_year'));
+                        record.set('c_overlap',code); record.set('c_booking',code); record.set('i_yyyy_overlap',booking.get('i_year'));
+                        Ext.overlap2SelectionReady = true;
+                }});
+};
 Ext.isBook = null;
 Ext.isOverlap = null;
 Ext.formSubmitHistory = [];
@@ -9910,6 +10049,9 @@ function showCustomEditForm(rec) {
                 var win = new Ext.Window({
                         title: '111 แก้ไขข้อมูล (Custom) ' + rec.get('gl_dr'),
                         id: 'win-edit-custom-form',
+                        header: !Ext.adminDetailEditor,
+                        closable: !Ext.adminDetailEditor,
+                        maximized: !!Ext.adminDetailEditor,
                         layout: 'fit',
                         modal: true,
                         maximizable: true,
@@ -10392,7 +10534,7 @@ function showCustomEditForm(rec) {
                                                                                                                                                                 rec.set('i_pr_type1', codeValue);
                                                                                                                                                         }
 
-                                                                                                                                                        updateModifyDate('วันที่วางบิล');
+                                                                                                                                                        updateModifyDate('วันที่ใบแจ้งหนี้');
                                                                                                                                                         if (Ext.storeDtl) {
                                                                                                                                                                 Ext.storeDtl.reload();
                                                                                                                                                         }
@@ -10477,7 +10619,7 @@ function showCustomEditForm(rec) {
                                                                                                                                                                 rec.set('i_pr_type1', codeValue);
                                                                                                                                                         }
 
-                                                                                                                                                        updateModifyDate('วันที่วางบิล');
+                                                                                                                                                        updateModifyDate('วันที่ใบแจ้งหนี้');
                                                                                                                                                         if (Ext.storeDtl) {
                                                                                                                                                                 Ext.storeDtl.reload();
                                                                                                                                                         }
@@ -11316,6 +11458,12 @@ function showCustomEditForm(rec) {
                 };
                 win.show();
                 loadRecordToTabs(rec);
+                if (Ext.adminDetailEditor) {
+                        Ext.getCmp('tabpanel-edit-custom').setActiveTab(Ext.adminDetailEditor.tab);
+                        win.getFooterToolbar().hide();
+                        win.doLayout();
+                        return;
+                }
                 if (Ext.addCheckingParentSelector) Ext.addCheckingParentSelector(Ext.getCmp('tab-receive-custom'), rec);
                 // remember this period id so we can reopen after F5
                 if (rec && rec.data && rec.data.sp_tor_hdr_period_id) {
@@ -11668,6 +11816,9 @@ Ext.AppUx = function (app, menu) {
                         {
                                 name: "c_overlap2",
                         },
+                        { name: "use_contract_overlap2" },
+                        { name: "first_contract_overlap" },
+                        { name: "first_contract_overlap_year" },
                         {
                                 name: "c_overlap",
                         },
@@ -12107,6 +12258,9 @@ Ext.AppUx = function (app, menu) {
                         { name: "i_yyyy_overlap" },
                         { name: "i_yyyy_overlap2" },
                         { name: "c_overlap2" },
+                        { name: "use_contract_overlap2" },
+                        { name: "first_contract_overlap" },
+                        { name: "first_contract_overlap_year" },
                         { name: "dc_creditor_id" },
                         { name: "dc_creditor_name" },
                         { name: "dc_creditor_transfer_name" },
@@ -12241,10 +12395,18 @@ Ext.AppUx = function (app, menu) {
                         { name: "po_expense_id" },
                         { name: "i_hire_type" },
                         { name: "i_product_type" },
+                        { name: "asset_accounting_rule" },
+                        { name: "holding_am_mode_id", type: "int" },
+                        { name: "contract_period_count", type: "int" },
+                        { name: "am_mode_id" },
+                        { name: "inv_mode_id" },
                         { name: "i_is_inv" },
                         { name: "i_yyyy_overlap" },
                         { name: "i_yyyy_overlap2" },
                         { name: "c_overlap2" },
+                        { name: "use_contract_overlap2" },
+                        { name: "first_contract_overlap" },
+                        { name: "first_contract_overlap_year" },
                         { name: "sp_tor_contract_id" },
                         { name: "f_net_unit_price" },
                         { name: "f_net_tranf_price" },
@@ -12283,6 +12445,7 @@ Ext.AppUx = function (app, menu) {
                 url: "api/All_AmModeAcc.php",
                 baseParams: {
                         type: "am_mode_acc",
+                        include_checking_default: 1,
                 },
                 root: "data",
                 idProperty: "id",
@@ -12423,7 +12586,7 @@ Ext.AppUx = function (app, menu) {
                                                         ? '<div style="color:#080;font-weight:bold;white-space:nowrap;">✔ ' + Ext.util.Format.htmlEncode(code) + '</div>'
                                                         : "";
                                                 var secondCode = record.get("c_overlap2");
-                                                if (secondCode) used += '<div style="color:#080;font-weight:bold;white-space:nowrap;">ใบที่ 2: ' + Ext.util.Format.htmlEncode(secondCode) + '</div>';
+                                                if (secondCode) used += '<div style="color:#080;font-weight:bold;white-space:nowrap;">' + (Ext.checkingUsesSecondOverlap(record) ? 'ใช้ใบที่ 2: ' : 'ใบที่ 2 ของสัญญา: ') + Ext.util.Format.htmlEncode(secondCode) + '</div>';
                                                 return used + '<button type="button" class="check-overlap-user" style="cursor:pointer;color:#0b5394;border:1px solid #6fa8dc;border-radius:3px;background:#fff;padding:2px 8px;">ตรวจใบกัน</button>';
                                         },
                                 },
@@ -14051,8 +14214,9 @@ Ext.AppUx = function (app, menu) {
                                                                                 id: "am_mode_idID",
                                                                                 hidden: true,
                                                                                 submitValue: true,
-                                                                                value: "35",
-                                                                                readOnly: true,
+                                                                                value: "",
+                                                                                editable: false,
+                                                                                readOnly: false,
                                                                                 name: "c_am_mode_id",
                                                                                 hiddenName: "am_mode_id",
                                                                                 valueField: "id",
@@ -14195,8 +14359,17 @@ Ext.AppUx = function (app, menu) {
                                                                                         if (storePeriodDtlTransf.data.i_product_type == 1 && Ext.getCmp("inv_mode_idID").getValue() == "") {
                                                                                                 msg += "กรุณาระบุ หมวดวัสดุ";
                                                                                         }
-                                                                                        if (storePeriodDtlTransf.data.i_product_type == 2 && Ext.getCmp("am_mode_idID").getValue() == "") {
+                                                                                        if (storePeriodDtlTransf.data.i_product_type == 2
+                                                                                                && storePeriodDtlTransf.data.asset_accounting_rule !== "wip"
+                                                                                                && Ext.getCmp("am_mode_idID").getValue() == "") {
                                                                                                 msg += "กรุณาระบุ หมวดสินทรัพย์";
+                                                                                        }
+                                                                                        if (storePeriodDtlTransf.data.i_product_type == 2
+                                                                                                && storePeriodDtlTransf.data.asset_accounting_rule === "asset") {
+                                                                                                var selectedAssetMode = Ext.am_mode_acc.getById(Ext.getCmp("am_mode_idID").getValue());
+                                                                                                if (selectedAssetMode && String(selectedAssetMode.get("c_code")) === "9999") {
+                                                                                                        msg += "กรุณาระบุ ประเภทครุภัณฑ์จริง ไม่ใช่บัญชีพัก";
+                                                                                                }
                                                                                         }
                                                                                         if (Ext.getCmp("am_mode_idID").getValue() == "") {
                                                                                                 $am_mode_id = 0;
@@ -14452,13 +14625,11 @@ Ext.AppUx = function (app, menu) {
                                                                                 },
                                                                         }, {
                                                                                 xtype: 'displayfield',
-                                                                                value: '<span style=\'color:blue;font-weight:bold;\'> ** ครุภัณฑ์'
-                                                                                        + '<br>1. กรณีงวดเดียวและแหล่งเงินเดียว ให้ระบุ ประเภทครุภัณฑ์ '
-                                                                                        + '<br>2. งวดเดียวหลายแหล่งเงินหลายใบกัน ให้เป็น บัญชีพักครุภัณฑ์'
-                                                                                        + '<br>3. หลายงวด ให้เป็น งานระหว่างดำเนินการ'
-                                                                                        + '<br>4. กรณีงวดเดียว 2 ปี แหล่งเงินเดียว'
-                                                                                        + '<br>&nbsp;&nbsp;4.1 เงินกันเหลื่อม ให้เป็น บัญชีพักครุภัณฑ์'
-                                                                                        + '<br>&nbsp;&nbsp;4.2 เงินปีปัจจุบัน ให้เป็น งานระหว่างดำเนินงาน </span>'
+                                                                                value: '<span style=\'display:inline-block;background:#fff8e1;color:#3e3420;border:1px solid #e4cf8a;border-left:4px solid #d59b20;border-radius:4px;padding:10px 14px;line-height:1.8;font-weight:normal;\'>ตรวจรับครุภัณฑ์'
+                                                                                        + '<br>- งวดเดียว/แหล่งเงินเดียว: ให้เลือกประเภทครุภัณฑ์จริง'
+                                                                                        + '<br>- งวดเดียว/หลายแหล่งเงิน: บังคับบัญชีพัก <code>9999</code>'
+                                                                                        + '<br>- หลายงวด: บังคับงานระหว่างดำเนินการ'
+                                                                                        + '<br>- แบ่งเงินปีปัจจุบันและกันเหลื่อม: บังคับบัญชีพัก</span>'
                                                                         },
                                                                         {
                                                                                 fieldLabel: "ราคารวมของที่ต่ำกว่าเกณฑ์",
@@ -15377,7 +15548,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                                                                         Ext.selectRow.commit();
                                                                                                                                                                                 }
 
-                                                                                                                                                                                updateModifyDate('วันที่วางบิล');
+                                                                                                                                                                                updateModifyDate('วันที่ใบแจ้งหนี้');
                                                                                                                                                                                 if (Ext.storeDtl) {
                                                                                                                                                                                         Ext.storeDtl.reload();
                                                                                                                                                                                 }
@@ -15426,6 +15597,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 maxValue: new Date(),
                                                                                                 readOnly: Ext.selectRow.data.c_checking_code != null ? true : false,
                                                                                                 validator: function (val) {
+                                                                                                        if (this.closedPeriodPending) return this.closedPeriodError;
                                                                                                         if (Ext.isEmpty(val)) {
                                                                                                                 return "กรุณากรอก วันที่ออกเอกสาร ";
                                                                                                         } else {
@@ -15433,6 +15605,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                         }
                                                                                                 },
                                                                                                 listeners: {
+                                                                                                        afterrender: Ext.loadCheckingClosedPeriod,
                                                                                                         blur: function () {
                                                                                                                 if (Ext.getCmp("i_is_warrantyID").getValue().inputValue == 1) {
                                                                                                                         getWarraty();
@@ -15647,6 +15820,11 @@ Ext.AppUx = function (app, menu) {
                                                                                                 },
                                                                                         }),
                                                                                         {
+                                                                                                xtype: "hidden",
+                                                                                                name: "use_contract_overlap2",
+                                                                                                id: "use_contract_overlap2ValueID",
+                                                                                                value: 0
+                                                                                        }, {
                                                                                                 xtype: "checkbox",
                                                                                                 id: "use_contract_overlap2ID",
                                                                                                 fieldLabel: "ตัวเลือกใบกัน",
@@ -15657,79 +15835,15 @@ Ext.AppUx = function (app, menu) {
                                                                                                 listeners: {
                                                                                                         afterrender: function () {
                                                                                                                 Ext.useContractOverlap2 = false;
+                                                                                                                        Ext.overlap2SelectionReady = true;
                                                                                                         },
                                                                                                         check: function (checkbox, checked) {
-                                                                                                                if (!checked) {
-                                                                                                                        Ext.useContractOverlap2 = false;
-                                                                                                                        if (checkbox.originalOverlapValues) {
-                                                                                                                                var original = checkbox.originalOverlapValues;
-                                                                                                                                Ext.getCmp("i_yyyy_overlapID").setValue(original.year);
-                                                                                                                                Ext.getCmp("c_bookingID").setValue(original.bookingId);
-                                                                                                                                Ext.getCmp("c_bookingID").lastSelectionText = original.bookingText;
-                                                                                                                                Ext.selectRow.set("i_yyyy_overlap", original.rowYear);
-                                                                                                                                Ext.selectRow.set("c_overlap", original.rowOverlap);
-                                                                                                                                Ext.selectRow.set("c_booking", original.rowBooking);
-                                                                                                                        }
-                                                                                                                        return;
-                                                                                                                }
-
-                                                                                                                if (!checkbox.originalOverlapValues) {
-                                                                                                                        checkbox.originalOverlapValues = {
-                                                                                                                                year: Ext.getCmp("i_yyyy_overlapID").getValue(),
-                                                                                                                                bookingId: Ext.getCmp("c_bookingID").getValue(),
-                                                                                                                                bookingText: Ext.getCmp("c_bookingID").lastSelectionText,
-                                                                                                                                rowYear: Ext.selectRow.get("i_yyyy_overlap"),
-                                                                                                                                rowOverlap: Ext.selectRow.get("c_overlap"),
-                                                                                                                                rowBooking: Ext.selectRow.get("c_booking")
-                                                                                                                        };
-                                                                                                                }
-
-                                                                                                                var overlapYear = parseInt(Ext.selectRow.get("i_yyyy_overlap2"), 10);
-                                                                                                                var overlapCode = String(Ext.selectRow.get("c_overlap2") || "").replace(/^\s+|\s+$/g, "");
-                                                                                                                if (!overlapCode) {
-                                                                                                                        checkbox.setValue(false);
-                                                                                                                        Ext.Msg.alert("แจ้งเตือน", "สัญญาไม่มีข้อมูลใบกันใบที่ 2");
-                                                                                                                        return;
-                                                                                                                }
-
-                                                                                                                Ext.useContractOverlap2 = true;
-                                                                                                                Ext.getCmp("i_yyyy_overlapID").setValue(overlapYear);
+                                                                                                                Ext.getCmp('use_contract_overlap2ValueID').setValue(checked ? 1 : 0);
+                                                                                                                Ext.selectRow.set('use_contract_overlap2', checked ? 1 : 0);
+                                                                                                                Ext.useContractOverlap2 = checked;
                                                                                                                 Ext.getCmp("c_booking_radiogroup").show();
                                                                                                                 Ext.getCmp("c_bookingID").setReadOnly(false);
-                                                                                                                Ext.getCmp("winPeriodHdrID").getEl().mask("Please wait...", "x-mask-loading");
-                                                                                                                Ext.booking_store.load({
-                                                                                                                        params: {
-                                                                                                                                type: "contract_overlap2",
-                                                                                                                                po_id: Ext.selectRow.get("sp_tor_contract_id")
-                                                                                                                        },
-                                                                                                                        callback: function (records, options, success) {
-                                                                                                                                Ext.getCmp("winPeriodHdrID").getEl().unmask();
-                                                                                                                                if (!success) {
-                                                                                                                                        checkbox.setValue(false);
-                                                                                                                                        Ext.Msg.alert("แจ้งเตือน", "ไม่สามารถโหลดข้อมูลใบกันใบที่ 2 ได้");
-                                                                                                                                        return;
-                                                                                                                                }
-
-                                                                                                                                var index = Ext.booking_store.findExact("c_booking", overlapCode);
-                                                                                                                                if (index < 0) {
-                                                                                                                                        checkbox.setValue(false);
-                                                                                                                                        Ext.Msg.alert("แจ้งเตือน", "ไม่พบเลขที่ใบกัน " + overlapCode + " ในปีงบประมาณ " + overlapYear);
-                                                                                                                                        return;
-                                                                                                                                }
-
-                                                                                                                                var bookingRecord = Ext.booking_store.getAt(index);
-                                                                                                                                var bookingCombo = Ext.getCmp("c_bookingID");
-                                                                                                                                bookingCombo.setValue(bookingRecord.get("id"));
-                                                                                                                                bookingCombo.lastSelectionText = overlapCode;
-                                                                                                                                overlapYear = Number(bookingRecord.get("i_year"));
-                                                                                                                                Ext.selectRow.set("i_yyyy_overlap2", overlapYear);
-                                                                                                                                Ext.selectRow.set("c_overlap2", overlapCode);
-                                                                                                                                Ext.getCmp("i_yyyy_overlapID").setValue(overlapYear);
-                                                                                                                                Ext.selectRow.set("i_yyyy_overlap", overlapYear);
-                                                                                                                                Ext.selectRow.set("c_overlap", overlapCode);
-                                                                                                                                Ext.selectRow.set("c_booking", overlapCode);
-                                                                                                                        }
-                                                                                                                });
+                                                                                                                Ext.loadCheckingContractOverlap(checkbox, checked ? 2 : 1);
                                                                                                         }
                                                                                                 }
                                                                                         },
@@ -18113,6 +18227,7 @@ Ext.AppUx = function (app, menu) {
                                                                         if (Ext.selectRow.data.c_checking_code != null && Ext.getCmp("submodeID").getValue() !== "modeEditAp") {
                                                                                 msg += "ออกเลขตรวจรับแล้ว ไม่สามารถทำรายการซ้ำได้";
                                                                         }
+                                                                        if (Ext.overlap2SelectionReady === false) msg += 'ยังโหลดข้อมูลใบกันที่เลือกไม่สำเร็จ กรุณาเปิดรายการใหม่';
                                                                         var yearRecord = Ext.bg_budget_year.getAt(0);
                                                                         var yearField = Ext.getCmp("i_yyyy_overlapID");
                                                                         var bookingField = Ext.getCmp("c_bookingID");
@@ -18159,7 +18274,7 @@ Ext.AppUx = function (app, menu) {
                                                                 } else {
                                                                         var form = Ext.getCmp("tabpanelMain3ID").getForm();
                                                                         if (Ext.selectRow.data.check_pdf != 1) form.url = urlUpload;
-
+                                                                        Ext.syncCheckingOverlapSelection();
 
                                                                         form.submit({
                                                                                 waitMsg: "Saving Data...",
@@ -18280,6 +18395,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                                                 }
                                                                                                                                                                 return true;
                                                                                                                                                         };
+                                                                                                                                                        Ext.syncCheckingOverlapSelection();
                                                                                                                                                         form.submit({
                                                                                                                                                                 waitMsg: "Saving Data...",
                                                                                                                                                                 clientValidation: false,
@@ -18904,6 +19020,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 rec.set("i_warraty_end", rec.get("d_warranty_date"));
                                                                                                 rec.set("i_notif_day", rec.get("i_before"));
                                                                                                 Ext.getCmp("tabpanelMain3ID").getForm().loadRecord(rec);
+                                                                                                Ext.restoreCheckingOverlapSelection(rec);
                                                                                                 if (Ext.getCmp("d_checking_dateID").getValue() != "") {
                                                                                                         if (Ext.getCmp("i_is_warrantyID").getValue().inputValue == 1) {
                                                                                                                 getWarraty();
@@ -18972,6 +19089,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                         }
                                                                                                                                 });
                                                                                                                                 Ext.getCmp("f_totalID").setValue(Ext.floatRenderer(Ext.f_net_tranf_price));
+                                                                                                                                Ext.applyCheckingAssetAccounting(Ext.recDtl);
                                                                                                                                 // Ext.getCmp("i_qty_tranfID").setValue(Ext.floatRenderer(Ext.i_qty_tranf));
                                                                                                                                 // Ext.getCmp("f_total_add_vat_amtID").setValue(Ext.floatRenderer(Ext.f_total_add_vat_amt));
                                                                                                                         }
@@ -19179,7 +19297,7 @@ Ext.onReady(function () {
         Ext.AppUx("SP", Ext.codeMenu); //app & show menu
 
         // if a booking period was open before reload, reopen it now
-        var recJson = localStorage.getItem('lastBookingRec');
+        var recJson = Ext.adminDetailEditor ? null : localStorage.getItem('lastBookingRec');
         if (recJson) {
                 try {
                         var recObj = Ext.decode(recJson);
@@ -19216,6 +19334,19 @@ Ext.onReady(function () {
                                                         store.load({
                                                                 callback: function (records, operation, success) {
                                                                         if (success) {
+                                                                                if (Ext.adminDetailEditor && store === Ext.storeDtl && !Ext.adminDetailEditor.opened) {
+                                                                                        var selected = null;
+                                                                                        Ext.each(records, function (record) {
+                                                                                                if (Number(record.get('sp_check_period_hdr_id')) === Ext.adminDetailEditor.checkId) selected = record;
+                                                                                        });
+                                                                                        if (!selected) {
+                                                                                                reject('ไม่พบใบตรวจรับที่เลือก หรือรายการถูกยกเลิกแล้ว');
+                                                                                                return;
+                                                                                        }
+                                                                                        Ext.adminDetailEditor.opened = true;
+                                                                                        Ext.selectRow = selected;
+                                                                                        showCustomEditForm(selected);
+                                                                                }
                                                                                 resolve(store); // โหลดสำเร็จ ส่งสัญญานไปต่อ
                                                                         } else {
                                                                                 reject('ไม่สามารถโหลดข้อมูล Store ได้'); // โหลดพัง ส่งสัญญาณหยุด
@@ -19253,11 +19384,13 @@ Ext.onReady(function () {
                                         } //  loadAllStores();
 
                                         function loadAllStoresWithChain() {
+                                                if (Ext.adminDetailEditor) Ext.storeDtl.setBaseParam('admin_detail_check_id', Ext.adminDetailEditor.checkId);
                                                 Promise.all([
                                                         loadStorePromise(Ext.storeDtl),
                                                         loadStorePromise(Ext.bg_budget_year)
                                                 ]).catch(function (error) {
                                                         console.error('Initial checking data load failed:', error);
+                                                        if (Ext.adminDetailEditor) Ext.Msg.alert('เปิดแท็บแก้ไข', String(error));
                                                 });
                                         }
                                         loadAllStoresWithChain();
