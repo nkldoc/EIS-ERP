@@ -2,7 +2,14 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const XLSX = require('../public/procure/bi/lib/xlsx.full.min.js');
+const accountRoot = path.join(__dirname, '../public/api-eis/procure/account');
+const html = fs.readFileSync(path.join(accountRoot, 'index.html'), 'utf8');
+const readerScript = html.match(/<script src="([^"]*xlsx\.full\.min\.js[^\"]*)"/)[1];
+assert(!readerScript.startsWith('../'), 'Excel reader must ship inside the API account folder');
+for (const base of ['https://dev-eis.nmu.ac.th/api-eis/procure/account/', 'https://api-eis.nmu.ac.th/procure/account/']) {
+  assert(new URL(readerScript, base).pathname.startsWith(new URL(base).pathname));
+}
+const XLSX = require(path.join(accountRoot, readerScript.split('?')[0]));
 const core = require('../public/api-eis/procure/account/simulator-core.js');
 const fields = require('../public/api-eis/procure/account/simulator-schema.js');
 const root = path.join(__dirname, '../public/api-eis/procure/dataSample');
