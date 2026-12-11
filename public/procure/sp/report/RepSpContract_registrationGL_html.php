@@ -174,6 +174,7 @@
   .bg-prog { background: #e3f2fd; color: #1565c0; }
   .bg-sub  { background: #ede7f6; color: #4527a0; }
   .bg-cls  { background: #fce4ec; color: #880e4f; }
+  .bg-paid { background: #e8f5e9; color: #2e7d32; }
 
   /* ── Badge: ข้อมูลซื้อจาก ── */
   .badge-sys {
@@ -1089,6 +1090,7 @@ function downloadExcel(includeCancel = true) {
       'รอทำการตรวจรับ':  'background:#e3f2fd;color:#1565c0;',
       'รอส่งเบิก':       'background:#e3f2fd;color:#1565c0;',
       'ส่งเบิกฝ่ายคลัง': 'background:#ede7f6;color:#4527a0;',
+      'จ่ายเงินแล้ว':    'background:#e8f5e9;color:#2e7d32;',
       'ปิดสัญญาแล้ว':    'background:#fce4ec;color:#880e4f;',
     };
     return m[s] || '';
@@ -1290,6 +1292,7 @@ function statsPeriodBadge(s) {
             : s === 'รอทำการตรวจรับ'   ? 'bg-prog'
             : s === 'รอส่งเบิก'        ? 'bg-prog'
             : s === 'ส่งเบิกฝ่ายคลัง' ? 'bg-sub'
+            : s === 'จ่ายเงินแล้ว'     ? 'bg-paid'
             : s === 'ปิดสัญญาแล้ว'     ? 'bg-cls'
             : '';
   return cls ? `<span class="badge ${cls}">${esc(s)}</span>` : esc(s);
