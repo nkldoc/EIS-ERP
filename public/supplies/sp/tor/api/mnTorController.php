@@ -5720,6 +5720,22 @@ switch ($mode) {
         $data["dc_user_update_cost_id"] = $_SESSION["dc_cost_id"];
         $data["d_update"] = date("Y-m-d H:i:s");
 
+        // กันสัญญาซ้ำ: กด "เพิ่มใหม่" ซ้ำ ทั้งที่ PR นี้มีสัญญาของผู้ขายรายเดิมที่ยังไม่มีเลขและยังไม่มีงวดค้างอยู่
+        // ให้บันทึกทับแถวเดิมแทนการสร้างแถวใหม่ (ไม่ใช้กับกรณีเลือกสัญญาเดิม sp_tor_id2)
+        if (($_REQUEST['i_edit_type'] ?? null) == null && empty($_REQUEST['sp_tor_id2'])) {
+            $pendingContractId = intval($db->GetDataBySQL(
+                "SELECT TOP 1 c.sp_tor_contract_id FROM sp_tor_contract c
+                  WHERE c.sp_tor_id = ? AND c.dc_creditor_id = ? AND c.i_enabled = 1
+                    AND ISNULL(LTRIM(RTRIM(c.c_code)), '') = ''
+                    AND NOT EXISTS (SELECT 1 FROM sp_tor_hdr_period p WHERE p.sp_tor_contract_id = c.sp_tor_contract_id AND p.i_enabled = 1)
+                  ORDER BY c.sp_tor_contract_id DESC",
+                array(intval($_REQUEST['sp_tor_id'] ?? 0), intval($_REQUEST['dc_creditor_id'] ?? 0))));
+            if ($pendingContractId > 0) {
+                $_REQUEST['i_edit_type'] = '0'; // ต้องเป็นข้อความ เพราะเลข 0 == null ใน PHP
+                $_REQUEST['sp_tor_contract_id'] = $pendingContractId;
+            }
+        }
+
         if ($_REQUEST['i_edit_type'] == null) {  // ****** ADD ******
             // ---- ล็อควันที่สัญญา (ชั่วคราว) : 5-15 ต.ค. 2569 สัญญาใหม่บังคับวันที่ 1 ต.ค. 2569 ----
             // i_contract_date_unlock ส่งมาจาก tor/signContract.js : 0 = ล็อค, 1 = ผู้ใช้ปลดล็อค
