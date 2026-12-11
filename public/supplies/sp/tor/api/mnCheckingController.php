@@ -2829,7 +2829,9 @@ switch ($mode) {
         break;
     case "INSERT_CHECKING_DTL":
         requirePaidCheckingAdmin($db, $_REQUEST['sp_check_period_hdr_id'] ?? 0);
-        $assetAccounting = checkingAssetAccountingContext($db, $_REQUEST['sp_check_period_hdr_id'] ?? 0);
+        // Material/service rows must not be validated as fixed assets.
+        $assetAccounting = intval($_REQUEST['i_product_type'] ?? 0) === 2
+            ? checkingAssetAccountingContext($db, $_REQUEST['sp_check_period_hdr_id'] ?? 0) : null;
         if (intval($_REQUEST['i_product_type'] ?? 0) === 2 && !$assetAccounting) {
             header("Content-Type: application/json; charset=utf-8");
             http_response_code(422);
