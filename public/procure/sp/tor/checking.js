@@ -122,7 +122,11 @@ Ext.applyCheckingAssetAccounting = function (record) {
         var workMode = Ext.getCmp('workin_processID');
         if (workMode) {
                 workMode.show();
-                workMode.setValue({ i_workin_process: rule === 'wip' ? 1 : 0 });
+                // Legacy Ext RadioGroup object values use component IDs, not field names.
+                var selectedMode = rule === 'wip' ? 1 : 0;
+                workMode.items.each(function (radio) {
+                        radio.setValue(Number(radio.inputValue) === selectedMode);
+                });
                 if (workMode.items && workMode.items.each) {
                         workMode.items.each(function (radio) { if (radio.setDisabled) { radio.setDisabled(true); } });
                 }
@@ -13427,13 +13431,13 @@ Ext.AppUx = function (app, menu) {
                                                                                         storePeriodDtlTransf = Ext.storePeriodDtl.data.items[0];
                                                                                         // return ;
                                                                                         storeItems.forEach(function (item) {
-                                                                                                let netTotal = parseFloat(item.data.f_net_total.replace(/,/g, "")); // แปลง f_net_total เป็นตัวเลข (ลบคอมมาออกก่อน)
+                                                                                                let netTotal = Number(String(item.data.f_net_total || 0).replace(/,/g, "")); // แปลง f_net_total เป็นตัวเลข (ลบคอมมาออกก่อน)
                                                                                                 totalSum += netTotal; // บวกค่า f_net_total เข้ากับ totalSum
                                                                                         });
-                                                                                        f_net_total_price = parseFloat(Ext.getCmp("f_net_total_priceID").getValue().replace(/,/g, ""));
-                                                                                        f_wip_total_price = parseFloat(Ext.getCmp("f_wip_total_priceID").getValue().replace(/,/g, ""));
-                                                                                        f_under_total_price = parseFloat(Ext.getCmp("f_under_total_priceID").getValue().replace(/,/g, ""));
-                                                                                        f_total = parseFloat(Ext.getCmp("f_totalID").getValue().replace(/,/g, ""));
+                                                                                        f_net_total_price = Number(String(Ext.getCmp("f_net_total_priceID").getValue() || 0).replace(/,/g, ""));
+                                                                                        f_wip_total_price = Number(String(Ext.getCmp("f_wip_total_priceID").getValue() || 0).replace(/,/g, ""));
+                                                                                        f_under_total_price = Number(String(Ext.getCmp("f_under_total_priceID").getValue() || 0).replace(/,/g, ""));
+                                                                                        f_total = Number(String(Ext.getCmp("f_totalID").getValue() || 0).replace(/,/g, ""));
                                                                                         f_sum = f_net_total_price + f_wip_total_price + f_under_total_price + totalSum;
                                                                                         if (Ext.storeTransf.data.items.length > 0 && storePeriodDtlTransf.data.i_product_type == 0) {
                                                                                                 msg += "เนื่องจากไม่ใช่ครุภัณฑ์หรือวัสดุ จึงเพิ่มซ้ำไม่ได้";
@@ -13501,7 +13505,13 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 // ii: ii,
                                                                                                         },
                                                                                                         method: "POST", //POST
-                                                                                                        callback: function (record, operation, success) {
+                                                                                                        callback: function (options, success, response) {
+                                                                                                                var result = null;
+                                                                                                                try { result = Ext.util.JSON.decode(response.responseText); } catch (e) {}
+                                                                                                                if (!success || !result || result.success === false) {
+                                                                                                                        Ext.Msg.alert("Error", result && result.msg ? Ext.util.Format.htmlEncode(result.msg) : "Unable to add checking item. Please try again.");
+                                                                                                                        return;
+                                                                                                                }
                                                                                                                 if (success) {
                                                                                                                         // Ext.check_pdf = 1;
                                                                                                                         Ext.storeDtl.reload();
