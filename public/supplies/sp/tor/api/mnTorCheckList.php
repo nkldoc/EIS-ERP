@@ -324,6 +324,26 @@ switch ($mode) {
             INNER JOIN NMU.dbo.dc_creditor cr ON cr.dc_creditor_id = ct.dc_creditor_id
             WHERE ct.sp_tor_id = s.tor_id AND ct.i_enabled = 1 ORDER BY ct.sp_tor_contract_id DESC
         ) vendor " : '';
+        // ไฟล์ Excel: วันที่ตรวจรับล่าสุดของ PR (ถ้ากรองตามวันที่ตรวจรับ ให้เอาเฉพาะที่อยู่ในช่วงที่กรอง)
+        // วันที่ผ่านการตรวจรูปแบบ Y-m-d ข้างบนแล้ว จึงใส่ในคำสั่งได้อย่างปลอดภัย
+        $checkingSelect = '';
+        if ($isExportExcel && !$isVendorOperations) {
+            $checkingRange = '';
+            if (!$isContractDate) {
+                $df = trim($_REQUEST['date_from'] ?? '');
+                $dt = trim($_REQUEST['date_to'] ?? '');
+                if ($df !== '') { $checkingRange .= " AND k.d_checking_date >= '" . $df . "'"; }
+                if ($dt !== '') { $checkingRange .= " AND k.d_checking_date < DATEADD(day, 1, CAST('" . $dt . "' AS date))"; }
+            }
+            $checkingSelect = ", (SELECT CONVERT(varchar(10), MAX(k.d_checking_date), 23)
+                FROM dbo.sp_check_period_hdr k
+                INNER JOIN dbo.sp_tor_contract kc ON kc.sp_tor_contract_id = k.sp_tor_contract_id
+                WHERE kc.sp_tor_id = s.tor_id AND k.i_enabled = 1 AND k.d_checking_date IS NOT NULL" . $checkingRange . ") AS d_checking_date_export
+                , (SELECT CONVERT(varchar(10), MAX(k.d_checking_date), 23)
+                FROM dbo.sp_check_period_hdr k
+                INNER JOIN dbo.sp_tor_contract kc ON kc.sp_tor_contract_id = k.sp_tor_contract_id
+                WHERE kc.sp_tor_id = s.tor_id AND k.i_enabled <> 1 AND k.d_checking_date IS NOT NULL" . $checkingRange . ") AS d_checking_cancel_export";
+        }
         $sqlTempTable = "SELECT a.tor_id
                                 , a.po_expense_id
                                 , a.po_creditor_id
@@ -355,6 +375,12 @@ switch ($mode) {
                                 , ROW_NUMBER() OVER (ORDER BY a.d_update DESC , a.i_edit DESC, a.tor_id DESC) AS row
                             FROM dbo.sp_tor a
                             LEFT JOIN dbo.sp_tor_contract b ON a.tor_id = b.sp_tor_id
+                                -- ข้ามสัญญาเปล่า (ไม่มีเลขสัญญา) เมื่อ PR นั้นมีสัญญาที่มีเลขและใช้งานอยู่แล้ว กันรายการ PR ขึ้นซ้ำ
+                                AND NOT (ISNULL(LTRIM(RTRIM(b.c_code)), '') = '' AND EXISTS (
+                                    SELECT 1 FROM dbo.sp_tor_contract b2
+                                    WHERE b2.sp_tor_id = b.sp_tor_id AND b2.i_enabled = 1
+                                        AND b2.sp_tor_contract_id <> b.sp_tor_contract_id
+                                        AND ISNULL(LTRIM(RTRIM(b2.c_code)), '') <> ''))
                             -- LEFT JOIN  vw_sp_tor_period_po_working b on  ss.sp_tor_contract_id  = b.sp_tor_contract_id and isnull(b.i_is_last,0) = 1 and b.i_sys = 3
                             WHERE isnull(a.i_type_bg,0) <> 3 and a.i_is_notor<>1  " . $wh;
         $arrParam[] = $start;
@@ -427,8 +453,8 @@ switch ($mode) {
                             , (select top 1 CONVERT(VARCHAR, d_doc_date, 120) as d_doc_content from sp_tor_contract where sp_tor_id = a.tor_id )  as d_doc_content
                             , (select top 1 CONVERT(VARCHAR, d_due_date, 120)  as d_due_content from sp_tor_contract where sp_tor_id = a.tor_id )  as d_due_content
                             , (select top 1 CONVERT(VARCHAR, d_start_date, 120) as d_start_content from sp_tor_contract where sp_tor_id = a.tor_id )  as d_start_content
-                            , (select top 1 isnull(c_code,0) as code from sp_tor_contract where sp_tor_id = a.tor_id )  as code
-                            , (select top 1 isnull(f_total_amt,0) as code from sp_tor_contract where sp_tor_id = a.tor_id )  as f_total_contract
+                            , (select top 1 isnull(c_code,0) as code from sp_tor_contract where sp_tor_id = a.tor_id ORDER BY CASE WHEN ISNULL(LTRIM(RTRIM(c_code)), '') = '' THEN 1 ELSE 0 END, CASE WHEN i_enabled = 1 THEN 0 ELSE 1 END, sp_tor_contract_id )  as code
+                            , (select top 1 isnull(f_total_amt,0) as code from sp_tor_contract where sp_tor_id = a.tor_id ORDER BY CASE WHEN ISNULL(LTRIM(RTRIM(c_code)), '') = '' THEN 1 ELSE 0 END, CASE WHEN i_enabled = 1 THEN 0 ELSE 1 END, sp_tor_contract_id )  as f_total_contract
                                                         -- , ss.f_total_amt as f_total_contract   stats_con
 
                             , s.dc_sub_cost_id
@@ -459,6 +485,7 @@ switch ($mode) {
                             , (SELECT TOP 1 event_detail from  " . DB_NMU_ERP . "sp_tor_event where sp_tor_id = s.tor_id AND i_enabled = 1 ORDER BY d_create desc, sp_tor_event_id desc ) as sp_event_detail
                             "
                 . $vendorSelect
+                . $checkingSelect
                 . " FROM ({$sqlTempTable}) a "
                 . " INNER JOIN dbo.sp_tor s ON s.tor_id=a.tor_id"
                 . $vendorJoin
@@ -682,6 +709,8 @@ switch ($mode) {
                 'c_name_status' => 'สถานะ',
                 'd_tor_date' => 'วันที่ TOR',
                 'd_doc_date' => 'วันที่เอกสาร',
+                'd_checking_date_export' => 'วันที่ตรวจรับ',
+                'c_emp_name' => 'ผู้รับผิดชอบ',
                 'd_create' => 'วันที่สร้าง'
             );
             if ($isVendorOperations) {
@@ -704,11 +733,25 @@ switch ($mode) {
             echo '</tr></thead><tbody>';
             foreach ($exportRows as $index => $exportRow) {
                 echo '<tr>';
-                if (!$isVendorOperations) { echo '<td>' . ($index + 1) . '</td>'; }
+                // PR ที่ไม่มีใบตรวจรับที่ใช้งาน แต่เคยมีและถูกยกเลิก: ทั้งแถวเป็นสีแดงตัวหนา (ใส่ที่ทุกช่อง เพราะ Excel ไม่อ่านสีจาก tr)
+                $rowStyle = '';
+                if (empty($exportRow['d_checking_date_export']) && !empty($exportRow['d_checking_cancel_export'])) {
+                    $rowStyle = ' style="color:#c00000;font-weight:bold"';
+                }
+                if (!$isVendorOperations) { echo '<td' . $rowStyle . '>' . ($index + 1) . '</td>'; }
                 foreach ($excelColumns as $field => $title) {
                     $cellValue = isset($exportRow[$field]) ? $exportRow[$field] : '';
+                    if ($field === 'd_checking_date_export' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$cellValue, $dm)) {
+                        $cellValue = $dm[3] . '/' . $dm[2] . '/' . ((int)$dm[1] + 543); // วว/ดด/พ.ศ.
+                    }
                     $cellClass = in_array($field, array('f_total_amt', 'f_total_contract')) ? 'number' : 'text';
-                    echo '<td class="' . $cellClass . '">' . htmlspecialchars((string)$cellValue, ENT_QUOTES, 'UTF-8') . '</td>';
+                    $cellStyle = $rowStyle;
+                    if ($field === 'd_checking_date_export' && $cellValue === ''
+                        && !empty($exportRow['d_checking_cancel_export'])
+                        && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$exportRow['d_checking_cancel_export'], $cm)) {
+                        $cellValue = 'ยกเลิก (' . $cm[3] . '/' . $cm[2] . '/' . ((int)$cm[1] + 543) . ')';
+                    }
+                    echo '<td class="' . $cellClass . '"' . $cellStyle . '>' . htmlspecialchars((string)$cellValue, ENT_QUOTES, 'UTF-8') . '</td>';
                 }
                 echo '</tr>';
             }
@@ -1258,6 +1301,12 @@ switch ($mode) {
                                 , ROW_NUMBER() OVER (ORDER BY a.d_update DESC , a.i_edit DESC, a.tor_id DESC) AS row
                             FROM dbo.sp_tor a
                             LEFT JOIN dbo.sp_tor_contract b ON a.tor_id = b.sp_tor_id
+                                -- ข้ามสัญญาเปล่า (ไม่มีเลขสัญญา) เมื่อ PR นั้นมีสัญญาที่มีเลขและใช้งานอยู่แล้ว กันรายการ PR ขึ้นซ้ำ
+                                AND NOT (ISNULL(LTRIM(RTRIM(b.c_code)), '') = '' AND EXISTS (
+                                    SELECT 1 FROM dbo.sp_tor_contract b2
+                                    WHERE b2.sp_tor_id = b.sp_tor_id AND b2.i_enabled = 1
+                                        AND b2.sp_tor_contract_id <> b.sp_tor_contract_id
+                                        AND ISNULL(LTRIM(RTRIM(b2.c_code)), '') <> ''))
                             -- LEFT JOIN  vw_sp_tor_period_po_working b on  ss.sp_tor_contract_id  = b.sp_tor_contract_id and isnull(b.i_is_last,0) = 1 and b.i_sys = 3
                             WHERE isnull(a.i_type_bg,0) <> 3 and a.i_is_notor<>1  " . $wh;
         $arrParam[] = $start;
@@ -1331,8 +1380,8 @@ switch ($mode) {
                             , (select top 1 CONVERT(VARCHAR, d_doc_date, 120) as d_doc_content from sp_tor_contract where sp_tor_id = a.tor_id )  as d_doc_content
                             , (select top 1 CONVERT(VARCHAR, d_due_date, 120)  as d_due_content from sp_tor_contract where sp_tor_id = a.tor_id )  as d_due_content
                             , (select top 1 CONVERT(VARCHAR, d_start_date, 120) as d_start_content from sp_tor_contract where sp_tor_id = a.tor_id )  as d_start_content
-                            , (select top 1 isnull(c_code,0) as code from sp_tor_contract where sp_tor_id = a.tor_id )  as code
-                            , (select top 1 isnull(f_total_amt,0) as code from sp_tor_contract where sp_tor_id = a.tor_id )  as f_total_contract
+                            , (select top 1 isnull(c_code,0) as code from sp_tor_contract where sp_tor_id = a.tor_id ORDER BY CASE WHEN ISNULL(LTRIM(RTRIM(c_code)), '') = '' THEN 1 ELSE 0 END, CASE WHEN i_enabled = 1 THEN 0 ELSE 1 END, sp_tor_contract_id )  as code
+                            , (select top 1 isnull(f_total_amt,0) as code from sp_tor_contract where sp_tor_id = a.tor_id ORDER BY CASE WHEN ISNULL(LTRIM(RTRIM(c_code)), '') = '' THEN 1 ELSE 0 END, CASE WHEN i_enabled = 1 THEN 0 ELSE 1 END, sp_tor_contract_id )  as f_total_contract
                                                         -- , ss.f_total_amt as f_total_contract   stats_con
                             , s.dc_sub_cost_id
                             , (select c_name_th  from " . DB_CENTER . "dc_sub_cost where dc_sub_cost_id =   s.dc_sub_cost_id ) as dc_sub_cost
