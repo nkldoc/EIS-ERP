@@ -3193,7 +3193,8 @@ switch ($mode) {
         require_once __DIR__.'/checkingPeriodGuard.php';
         // Use persisted issuance state; client edit flags cannot bypass the period check.
         $existingChecking = $db->GetDataBySQL(
-            "SELECT TOP 1 c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
+            // GetDataBySQL returns a scalar for one column; select the ID as well to retain an associative row.
+            "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
             array($data['id'] ?? 0)
         );
         try {
