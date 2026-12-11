@@ -1,4 +1,11 @@
 Ext.loadCheckingClosedPeriod = function (field) {
+    // An issued inspection keeps its historical date even after that month closes.
+    if (String(field.existingCheckingCode || '').replace(/^\s+|\s+$/g, '') !== '') {
+        field.closedPeriodPending = false;
+        field.closedPeriodError = '';
+        field.validate();
+        return;
+    }
     field.closedPeriodPending = true;
     field.closedPeriodError = 'กำลังตรวจสอบรอบปิดเดือน กรุณารอสักครู่';
     Ext.Ajax.request({

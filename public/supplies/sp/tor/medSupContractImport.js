@@ -123,6 +123,67 @@ Ext.fnImportCell = function (v, col) {
 // ตำแหน่งเลื่อนเอา บน Chrome พอเลื่อนขวาข้อมูลเหลื่อมไม่ตรงหัวคอลัมน์ (ผู้ใช้แจ้ง ลองแก้
 // ความกว้างแล้วไม่หาย) ตาราง HTML หัว+ข้อมูลอยู่ตารางเดียวกันจึงตรงกันเสมอ หัวตาราง sticky
 // cols: [{header, key, align, render(v, row)}], rowCls(row) = class ของแถว ("err"/"warn")
+
+// ERP keys map to the same validated import rows used by Excel.
+Ext.MEDSUP_API_IMPORT_KEYS = {
+    "dept": "type_eis",
+    "expense_code": "expenses_category_code",
+    "project": "expenses_category_name",
+    "contract_code": "po_id_name",
+    "contract_type": "contract_type",
+    "fund1": "dc_expense_budget_type_name",
+    "amt1": "f_po_amt",
+    "fund2": "dc_expense_budget_type_name_2",
+    "amt2": "f_po2_amt",
+    "fund3": "dc_expense_budget_type_name_3",
+    "amt3": "f_po3_amt",
+    "year": "i_budget_year",
+    "start": "d_start_date",
+    "end": "d_end_date",
+    "tax": "vat",
+    "vendor": "partner_name",
+    "period": "i_period",
+    "doc_ref": "i_period_sub",
+    "due": "date_planned",
+    "detail": "plan_name",
+    "period_fund": "dc_expense_budget_type_name_sub",
+    "period_amt": "f_period_amt",
+    "rc_code": "c_doc_ref",
+    "rc_erp": "c_arrive_code",
+    "rc_date": "date_done",
+    "rc_detail": "c_arrive_detail",
+    "rc_amt": "c_arrive_amt",
+    "vat_amt": "c_arrive_vat_amt",
+    "vat_pct": "c_arrive_vat",
+    "wht_amt": "c_arrive_wht_amt",
+    "wht_pct": "c_arrive_wht",
+    "penalty": "c_arrive_fine",
+    "guar_pct": "guarantee_percentage",
+    "other": "discount",
+    "pr_id": "pr_id",
+    "po_id": "po_id",
+    "chk_id": "chk_id",
+    "c_overlap": "c_overlap",
+    "egp_no": "c_egp_code",
+    "chk_date": "d_checking",
+    "debt_acc": "debt_acc",
+    "transfer": "dc_creditor_transfer_id"
+};
+Ext.medSupApiImportRows = function (items) {
+    if (!Array.isArray(items) || !items.length || items.length > 1000) throw new Error('Invalid API rows');
+    return items.map(function (item, index) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Invalid API item');
+        var row = {_row: index + 2};
+        Ext.MEDSUP_IMPORT_COLUMNS.forEach(function (col) {
+            var key = Ext.MEDSUP_API_IMPORT_KEYS[col.key];
+            var value = key ? item[key] : '';
+            if (value !== undefined && value !== null && typeof value !== 'string' && typeof value !== 'number') throw new Error('Invalid API field: ' + key);
+            row[col.key] = Ext.fnImportCell(value, col);
+        });
+        row.responsible_email = String(item.responsible_email || '');
+        return row;
+    });
+};
 Ext.fnImportCss = function () {
     if (document.getElementById("medsupImportCss")) {
         return;
@@ -860,6 +921,14 @@ function winMedSupImportNew() {
                 // สัญญาเดียวกัน (343/69) ที่รับของหลายครั้ง - ตัดส่วนท้ายออกให้อัตโนมัติ (ผู้ใช้ไม่ต้องแก้ไฟล์) แล้วให้ขั้นตอน
                 // รวมสัญญาด้านล่างรวมเป็นสัญญาเดียว ระบบไม่มีช่อง "ครั้งที่" แยก จึงใส่ "ครั้งที่ N" นำหน้า "รายละเอียดรับของ"
                 // ของแถวนั้นให้ (เฉพาะแถวที่มีรายการรับของ และยังไม่มีคำว่า ครั้งที่ N อยู่แล้ว)
+                prepareRows(out, colIdx.seq < 0);
+                preview(out);
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    function prepareRows(out, autoSequence) {
                 var roundSuffix = /\s*[(\[（]\s*ค\.?\s*(\d+)\s*[)\]）]\s*$/;
                 var roundGroups = {};
                 var numOf = function (v) { return parseFloat(String(v == null ? "" : v).replace(/,/g, "")); };
@@ -907,7 +976,7 @@ function winMedSupImportNew() {
                 // ถ้าข้อมูลหัวสัญญา/งวดของแถวไม่ตรงกับแถวแรก เซิร์ฟเวอร์จะแจ้งผิดตามเดิม
                 // ไฟล์ไม่มีคอลัมน์ "ลำดับสัญญา": รันลำดับให้ตามเลขที่สัญญา (เลขที่สัญญาเดียวกัน = ลำดับเดียวกัน
                 // ตามลำดับที่เจอก่อนหลัง) แถวที่ไม่มีเลขที่สัญญาได้ลำดับของตัวเอง
-                if (colIdx.seq < 0) {
+                if (autoSequence) {
                     var autoSeq = {}, autoN = 0;
                     out.forEach(function (o) {
                         var code = o.contract_code == null ? "" : String(o.contract_code);
@@ -933,10 +1002,76 @@ function winMedSupImportNew() {
                         o.seq = codeSeq[code];
                     }
                 });
-                preview(out);
-            };
-            reader.readAsArrayBuffer(file);
+    }
+
+    function chooseApiRequest() {
+        var page = 1, total = 0, loading = false;
+        var store = new Ext.data.JsonStore({fields: ['request_id', 'received_at', 'username', 'row_count']});
+        var pager = new Ext.Toolbar.TextItem('');
+        var select = new Ext.Button({text: 'เลือกรายการ API', disabled: true, handler: function () {
+            var record = grid.getSelectionModel().getSelected();
+            if (!record || loading) return;
+            loading = true; select.disable();
+            Ext.Ajax.request({url: Ext.MEDSUP_IMPORT_URL, method: 'GET',
+                params: {mode: 'API_ROWS', request_id: record.get('request_id')},
+                callback: function (options, success, response) {
+                    if (picker.destroyed || picker.isDestroyed || win.destroyed || win.isDestroyed) return;
+                    loading = false; select.enable();
+                    var result;
+                    try {
+                        result = Ext.decode(response.responseText);
+                        if (!success || !result.success) throw new Error(result.msg || 'อ่านรายการ API ไม่สำเร็จ');
+                        var rows = Ext.medSupApiImportRows(result.data);
+                        prepareRows(rows, true);
+                        resetPreview();
+                        fileName = 'irV1-' + result.request_id + '.json';
+                        nameFld.setValue('API irV1 ' + result.request_id);
+                        picker.destroy();
+                        preview(rows);
+                    } catch (e) {
+                        Ext.Msg.alert('แจ้งเตือน', Ext.util.Format.htmlEncode(e.message));
+                    }
+                }
+            });
+        }});
+        var grid = new Ext.grid.GridPanel({store: store, border: false,
+            viewConfig: {emptyText: 'ไม่มีรายการ API irV1 ที่รอรับ', deferEmptyText: false},
+            sm: new Ext.grid.RowSelectionModel({singleSelect: true,
+                listeners: {selectionchange: function (sm) {select.setDisabled(!sm.getSelected() || loading);}}}),
+            columns: [
+                {header: 'Request ID', dataIndex: 'request_id', width: 260, renderer: Ext.util.Format.htmlEncode},
+                {header: 'เวลารับ (UTC)', dataIndex: 'received_at', width: 155, renderer: Ext.util.Format.htmlEncode},
+                {header: 'ผู้ส่ง API', dataIndex: 'username', width: 180, renderer: Ext.util.Format.htmlEncode},
+                {header: 'จำนวนแถว', dataIndex: 'row_count', width: 90}
+            ],
+            listeners: {rowdblclick: function () {select.handler();}},
+            bbar: [{text: 'ก่อนหน้า', handler: function () {if (page > 1 && !loading) {page--; load();}}},
+                {text: 'ถัดไป', handler: function () {if (page * 25 < total && !loading) {page++; load();}}},
+                '-', pager, '->', {text: 'รีเฟรช', handler: function () {if (!loading) load();}}]
         });
+        var picker = new Ext.Window({title: 'รายการ API irV1 ที่รอนำเข้า', width: 760, height: 430,
+            modal: true, layout: 'fit', items: [grid],
+            buttons: [select, {text: 'ปิด', handler: function () {picker.destroy();}}]});
+        function load() {
+            loading = true; select.disable();
+            Ext.Ajax.request({url: Ext.MEDSUP_IMPORT_URL, method: 'GET', params: {mode: 'API_LIST', page: page},
+                callback: function (options, success, response) {
+                    if (picker.destroyed || picker.isDestroyed) return;
+                    loading = false;
+                    try {
+                        var result = Ext.decode(response.responseText);
+                        if (!success || !result.success) throw new Error(result.msg || 'โหลดคิว API ไม่สำเร็จ');
+                        total = Number(result.total);
+                        store.loadData(result.data);
+                        pager.setText('หน้า ' + page + ' / ' + Math.max(1, Math.ceil(total / 25)) + ' — ' + total + ' Request');
+                    } catch (e) {
+                        store.removeAll();
+                        Ext.Msg.alert('แจ้งเตือน', Ext.util.Format.htmlEncode(e.message));
+                    }
+                }
+            });
+        }
+        picker.show(); load();
     }
 
     function preview(rows) {
@@ -1090,7 +1225,7 @@ function winMedSupImportNew() {
     saveBtn.setHandler(save);
 
     var win = new Ext.Window({
-        title: "นำเข้าสัญญา (เวชภัณฑ์) จากไฟล์ Excel",
+        title: "นำเข้าสัญญา (เวชภัณฑ์) จาก Excel / API",
         width: 1250, height: 620, modal: true, maximizable: true, layout: "border", closeAction: "destroy",
         items: [
             {
@@ -1102,6 +1237,7 @@ function winMedSupImportNew() {
                         items: [
                             fileFld,
                             {xtype: "button", text: "ตรวจสอบข้อมูล", icon: "../images/icons/book_magnify.png", handler: readFile},
+                            {xtype: "button", text: "รับรายการ API (irV1)", iconCls: "icon-add", handler: chooseApiRequest},
                             {
                                 xtype: "button", text: "ดาวน์โหลดแม่แบบ Excel", icon: "../images/icons/page_excel.png",
                                 handler: function () { window.open(Ext.MEDSUP_IMPORT_TEMPLATE, "_blank"); }

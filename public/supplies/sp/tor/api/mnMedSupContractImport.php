@@ -847,6 +847,11 @@ if (intval($_SESSION["user_id"] ?? 0) <= 0) {
 }
 
 switch ($mode) {
+    case "API_LIST":
+    case "API_ROWS":
+        require_once __DIR__ . '/medsupApiInbox.php';
+        medsupApiInbox($db, $mode);
+        break;
     case "PREVIEW":
         $rows = imp_input_rows();
         if (empty($rows)) {

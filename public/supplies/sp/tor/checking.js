@@ -15594,6 +15594,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 xtype: "datefield",
                                                                                                 name: "d_checking_date",
                                                                                                 id: "d_checking_dateID",
+                                                                                                existingCheckingCode: Ext.selectRow.data.c_checking_code,
                                                                                                 maxValue: new Date(),
                                                                                                 readOnly: Ext.selectRow.data.c_checking_code != null ? true : false,
                                                                                                 validator: function (val) {

@@ -129,7 +129,8 @@ class clsPageStatus
 
 $pg = new clsPageStatus($db, $_GET["st"] ?? $_SESSION["st"] ?? null);
 $_SESSION["st"] = $_GET["st"] ?? $_SESSION["st"] ?? null;
-$js = $pg->get_js() . ".js?__dc=" . __VPRODUCT_;
+$importScript = __DIR__ . '/tor/medSupContractImport.js';
+$js = $pg->get_js() . ".js?__dc=" . ($pg->get_js() === 'medSupContractImport' && is_file($importScript) ? filemtime($importScript) : __VPRODUCT_);
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
