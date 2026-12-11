@@ -2794,7 +2794,9 @@ switch ($mode) {
         exit();
         break;
     case "INSERT_CHECKING_DTL":
-        $assetAccounting = checkingAssetAccountingContext($db, $_REQUEST['sp_check_period_hdr_id'] ?? 0);
+        // Material/service rows must not be validated as fixed assets.
+        $assetAccounting = intval($_REQUEST['i_product_type'] ?? 0) === 2
+            ? checkingAssetAccountingContext($db, $_REQUEST['sp_check_period_hdr_id'] ?? 0) : null;
         if (intval($_REQUEST['i_product_type'] ?? 0) === 2 && !$assetAccounting) {
             header("Content-Type: application/json; charset=utf-8");
             http_response_code(422);
@@ -2879,7 +2881,7 @@ switch ($mode) {
                 $arrParam2["f_wip_total_price"] = NULL;   //($i_product_type == 1) ? 0 : $f_under_total_price; //floatVal($data["f_net_unit_price"]); //0
                 $arrParam2["f_under_total_price"] = NULL;
                 $arrParam2["f_net_total_price"] = $f_net_total_price; //0
-            } else if ($_REQUEST['i_workin_process'] == 0 && $_REQUEST['i_product_type'] == 2 && $_REQUEST['i_workin_process2'] == 0 || $_REQUEST['i_working_type'] <> 8) { // ครุภัณฑ์  เข้าเกณฑ์
+            } else if ($_REQUEST['i_workin_process'] == 0 && $_REQUEST['i_product_type'] == 2 && $_REQUEST['i_workin_process2'] == 0 && $_REQUEST['i_working_type'] <> 8) { // ครุภัณฑ์  เข้าเกณฑ์
                 //TODO
                 if ($_SESSION['user_id'] == 0) {
                     echo 'i_workin_process &&  i_product_type  && i_workin_process2  || i_working_type == 8) {  ครุภัณฑ์  เข้าเกณฑ์';

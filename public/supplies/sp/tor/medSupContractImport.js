@@ -1006,7 +1006,7 @@ function winMedSupImportNew() {
 
     function chooseApiRequest() {
         var page = 1, total = 0, loading = false;
-        var store = new Ext.data.JsonStore({fields: ['request_id', 'received_at', 'username', 'row_count']});
+        var store = new Ext.data.JsonStore({fields: ['request_id', 'received_at', 'username', 'responsible_name', 'responsible_email', 'row_count']});
         var pager = new Ext.Toolbar.TextItem('');
         var select = new Ext.Button({text: 'เลือกรายการ API', disabled: true, handler: function () {
             var record = grid.getSelectionModel().getSelected();
@@ -1042,6 +1042,8 @@ function winMedSupImportNew() {
                 {header: 'Request ID', dataIndex: 'request_id', width: 260, renderer: Ext.util.Format.htmlEncode},
                 {header: 'เวลารับ (UTC)', dataIndex: 'received_at', width: 155, renderer: Ext.util.Format.htmlEncode},
                 {header: 'ผู้ส่ง API', dataIndex: 'username', width: 180, renderer: Ext.util.Format.htmlEncode},
+                {header: 'ผู้รับผิดชอบ', dataIndex: 'responsible_name', width: 180, renderer: Ext.util.Format.htmlEncode},
+                {header: 'อีเมลผู้รับผิดชอบ', dataIndex: 'responsible_email', width: 210, renderer: Ext.util.Format.htmlEncode},
                 {header: 'จำนวนแถว', dataIndex: 'row_count', width: 90}
             ],
             listeners: {rowdblclick: function () {select.handler();}},
@@ -1049,7 +1051,7 @@ function winMedSupImportNew() {
                 {text: 'ถัดไป', handler: function () {if (page * 25 < total && !loading) {page++; load();}}},
                 '-', pager, '->', {text: 'รีเฟรช', handler: function () {if (!loading) load();}}]
         });
-        var picker = new Ext.Window({title: 'รายการ API irV1 ที่รอนำเข้า', width: 760, height: 430,
+        var picker = new Ext.Window({title: 'รายการ API irV1 ของฉันที่รอนำเข้า', width: 1000, height: 430,
             modal: true, layout: 'fit', items: [grid],
             buttons: [select, {text: 'ปิด', handler: function () {picker.destroy();}}]});
         function load() {
