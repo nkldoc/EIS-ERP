@@ -39,11 +39,27 @@ class InboxStatementFake {
         return array(array('request_id'=>str_repeat('a',32),'row_count'=>1));
     }
 }
-class InboxDbFake {function prepare($sql) {return new InboxStatementFake($sql);}}
+class InboxDbFake {
+    public $statements = array();
+    function prepare($sql) {$stmt = new InboxStatementFake($sql); $this->statements[]=$stmt; return $stmt;}
+}
 $mysql = new InboxDbFake();
 $list = medsupApiInboxFetch($mysql, $owner, 'API_LIST', array('responsible_email'=>'attacker@example.org'));
 check($list['total'] === 1 && $list['data'][0]['responsible_name'] === 'ผู้รับผิดชอบ', 'List shows resolved name');
 check($list['data'][0]['responsible_email'] === $owner['email'], 'List shows owner email');
+check($mysql->statements[0]->params === array($owner['email'], 1), 'Default is active');
+foreach (array('0','1','all') as $filter) {
+    $filteredDb = new InboxDbFake();
+    medsupApiInboxFetch($filteredDb, $owner, 'API_LIST', array('status_filter'=>$filter));
+    $params = $filter === 'all' ? array($owner['email']) : array($owner['email'], intval($filter));
+    foreach ($filteredDb->statements as $stmt) {
+        check($stmt->params === $params, 'Count and list use identical bound filters');
+        check(strpos($stmt->sql, 'LEFT JOIN sp_erp_api_import_status') !== false, 'Count and list both join status');
+        check((strpos($stmt->sql, 'COALESCE(s.is_active,1)=?') !== false) === ($filter !== 'all'), 'Filter active/inactive/all');
+    }
+}
+try {medsupApiInboxFetch($mysql, $owner, 'API_LIST', array('status_filter'=>'invalid')); throw new LogicException('Expected invalid filter rejection');}
+catch (InvalidArgumentException $e) {}
 $own = medsupApiInboxFetch($mysql, $owner, 'API_ROWS', array('request_id'=>str_repeat('a',32)));
 check($own['success'] && count($own['data']) === 1, 'Fetch own rows');
 $other = medsupApiInboxFetch($mysql, $owner, 'API_ROWS', array('request_id'=>str_repeat('b',32)));

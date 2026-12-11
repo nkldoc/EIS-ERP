@@ -184,6 +184,17 @@ Ext.medSupApiImportRows = function (items) {
         return row;
     });
 };
+// API timestamps are stored as UTC; render Bangkok independently of the browser timezone.
+Ext.medSupApiBangkokTime = function (value) {
+    if (!value) return '';
+    var parts = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z?$/.exec(String(value));
+    if (!parts) return Ext.util.Format.htmlEncode(String(value));
+    var time = new Date(Date.UTC(Number(parts[1]), Number(parts[2])-1, Number(parts[3]),
+        Number(parts[4])+7, Number(parts[5]), Number(parts[6])));
+    function pad(number) {return String(number).padStart(2, '0');}
+    return pad(time.getUTCDate()) + '-' + pad(time.getUTCMonth()+1) + '-' + time.getUTCFullYear()
+        + ' ' + pad(time.getUTCHours()) + ':' + pad(time.getUTCMinutes()) + ':' + pad(time.getUTCSeconds());
+};
 Ext.fnImportCss = function () {
     if (document.getElementById("medsupImportCss")) {
         return;
@@ -1009,6 +1020,16 @@ function winMedSupImportNew() {
         var store = new Ext.data.JsonStore({fields: ['request_id', 'received_at', 'username', 'responsible_name', 'responsible_email', 'row_count',
             'is_active', 'status_reason', 'status_changed_name', 'status_changed_at']});
         var pager = new Ext.Toolbar.TextItem('');
+        var filterEnabled = new Ext.form.Checkbox({boxLabel: 'กรองสถานะ', checked: true,
+            listeners: {check: function (field, checked) {
+                statusFilter.setDisabled(!checked); page = 1;
+                if (picker && picker.rendered) load();
+            }}});
+        var statusFilter = new Ext.form.ComboBox({width: 115, mode: 'local', triggerAction: 'all',
+            editable: false, forceSelection: true, value: '1',
+            store: new Ext.data.ArrayStore({fields: ['value', 'label'], data: [['1','ใช้งาน'],['0','ไม่ใช้งาน']]}),
+            valueField: 'value', displayField: 'label',
+            listeners: {select: function () {page = 1; load();}}});
         function active(record) {return record && Number(record.get('is_active')) === 1;}
         function syncSelection() {
             var record = grid.getSelectionModel().getSelected();
@@ -1069,16 +1090,17 @@ function winMedSupImportNew() {
             });
         }});
         var grid = new Ext.grid.GridPanel({store: store, border: false,
+            tbar: [filterEnabled, ' ', statusFilter],
             viewConfig: {emptyText: 'ไม่มีรายการ API irV1 ที่รอรับ', deferEmptyText: false},
             sm: new Ext.grid.RowSelectionModel({singleSelect: true,
                 listeners: {selectionchange: syncSelection}}),
             columns: [
                 {header: 'Request ID', dataIndex: 'request_id', width: 260, renderer: Ext.util.Format.htmlEncode},
-                {header: 'เวลารับ (UTC)', dataIndex: 'received_at', width: 155, renderer: Ext.util.Format.htmlEncode},
+                {header: 'เวลารับ (Bangkok)', dataIndex: 'received_at', width: 165, renderer: Ext.medSupApiBangkokTime},
                 {header: 'สถานะ', dataIndex: 'is_active', width: 85, renderer: function (value) {return Number(value) === 1 ? 'ใช้งาน' : 'ไม่ใช้งาน';}},
                 {header: 'เหตุผล', dataIndex: 'status_reason', width: 220, renderer: Ext.util.Format.htmlEncode},
                 {header: 'ผู้ปรับสถานะ', dataIndex: 'status_changed_name', width: 160, renderer: Ext.util.Format.htmlEncode},
-                {header: 'วันที่ปรับ (UTC)', dataIndex: 'status_changed_at', width: 155, renderer: Ext.util.Format.htmlEncode},
+                {header: 'วันที่ปรับ (Bangkok)', dataIndex: 'status_changed_at', width: 165, renderer: Ext.medSupApiBangkokTime},
                 {header: 'ผู้ส่ง API', dataIndex: 'username', width: 180, renderer: Ext.util.Format.htmlEncode},
                 {header: 'ผู้รับผิดชอบ', dataIndex: 'responsible_name', width: 180, renderer: Ext.util.Format.htmlEncode},
                 {header: 'อีเมลผู้รับผิดชอบ', dataIndex: 'responsible_email', width: 210, renderer: Ext.util.Format.htmlEncode},
@@ -1093,10 +1115,12 @@ function winMedSupImportNew() {
             modal: true, layout: 'fit', items: [grid],
             buttons: [statusBtn, select, {text: 'ปิด', handler: function () {picker.destroy();}}]});
         function load() {
+            var filter = filterEnabled.getValue() ? statusFilter.getValue() : 'all';
+            var version = ++loadVersion;
             loading = true; syncSelection();
-            Ext.Ajax.request({url: Ext.MEDSUP_IMPORT_URL, method: 'GET', params: {mode: 'API_LIST', page: page},
+            Ext.Ajax.request({url: Ext.MEDSUP_IMPORT_URL, method: 'GET', params: {mode: 'API_LIST', page: page, status_filter: filter},
                 callback: function (options, success, response) {
-                    if (picker.destroyed || picker.isDestroyed) return;
+                    if (picker.destroyed || picker.isDestroyed || version !== loadVersion) return;
                     loading = false;
                     try {
                         var result = Ext.decode(response.responseText);
@@ -1113,6 +1137,7 @@ function winMedSupImportNew() {
                 }
             });
         }
+        var loadVersion = 0;
         picker.show(); load();
     }
 

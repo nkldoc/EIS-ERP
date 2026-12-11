@@ -68,12 +68,21 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
                 CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END,
                 '$.responsible_email'))))=?";
         if ($mode === 'API_LIST') {
+            $status = (string)($request['status_filter'] ?? '1');
+            if (!in_array($status, array('0','1','all'), true)) {
+                throw new InvalidArgumentException('ตัวกรองสถานะไม่ถูกต้อง');
+            }
+            $params = array($owner['email']);
+            if ($status !== 'all') {
+                $filter .= ' AND COALESCE(s.is_active,1)=?';
+                $params[] = intval($status);
+            }
             $page = max(1, min(100000, intval($request['page'] ?? 1)));
             $offset = ($page - 1) * 25;
             $count = $mysql->prepare("SELECT COUNT(DISTINCT q.request_id)
-                FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id
+                FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
                 WHERE $filter");
-            $count->execute(array($owner['email']));
+            $count->execute($params);
             $total = intval($count->fetchColumn());
             $list = $mysql->prepare("SELECT q.request_id, l.received_at, l.username, COUNT(*) AS row_count,
                     COALESCE(s.is_active,1) AS is_active, s.reason AS status_reason,
@@ -81,7 +90,7 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
                 FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
                 WHERE $filter GROUP BY q.request_id,l.received_at,l.username,s.is_active,s.reason,s.changed_name,s.changed_at
                 ORDER BY l.received_at DESC,q.request_id DESC LIMIT 25 OFFSET $offset");
-            $list->execute(array($owner['email']));
+            $list->execute($params);
             $rows = $list->fetchAll(PDO::FETCH_ASSOC);
             foreach ($rows as &$row) {
                 $row['responsible_name'] = $owner['name'];
