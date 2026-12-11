@@ -134,9 +134,10 @@ SELECT
   ,dcc.c_name AS dc_cost_name
   ,CASE
     WHEN d.d_arrive_date IS NULL THEN N'รอรับของ'
+    WHEN d.c_code IS NOT NULL AND (h.d_pay IS NOT NULL OR ggggg.d_doc_date IS NOT NULL) THEN N'จ่ายเงินแล้ว'
     WHEN d.c_code IS NULL AND d.d_arrive_date IS NOT NULL THEN N'รอทำการตรวจรับ'
-    WHEN d.c_code IS NOT NULL AND d.d_arrive_date IS NOT NULL AND g.c_code_ref IS NULL THEN N'รอส่งเบิก'
-    WHEN d.c_code IS NOT NULL AND g.c_code_ref IS NOT NULL THEN N'ส่งเบิกฝ่ายคลัง'
+    WHEN d.c_code IS NOT NULL AND d.d_arrive_date IS NOT NULL AND ISNULL(g.c_code_ref, ggg.c_code_ref) IS NULL THEN N'รอส่งเบิก'
+    WHEN d.c_code IS NOT NULL AND ISNULL(g.c_code_ref, ggg.c_code_ref) IS NOT NULL THEN N'ส่งเบิกฝ่ายคลัง'
     WHEN ISNULL(g.c_code_ref, '') != '' THEN N'ส่งเบิกฝ่ายคลัง'
     ELSE ''
   END AS stats_period
