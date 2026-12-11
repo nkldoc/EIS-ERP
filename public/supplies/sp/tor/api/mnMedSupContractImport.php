@@ -668,11 +668,20 @@ function imp_validate($db, $inputRows)
         $c["d_start_date"] = $start ?: null;
         $c["d_end_date"] = $end ?: null;
 
-        // ผู้ขาย: หาจากเลขผู้เสียภาษีก่อน ไม่มีค่อยหาจากชื่อ (ตรงตัว)
+        // ผู้ขาย: เลขผู้เสียภาษีเดียวมีได้หลายหน่วยงาน (เช่น สภากาชาดไทย) จึงดูชื่อตรงตัวก่อน
+        // (รายที่ชื่อตรงต้องมีเลขภาษีตรงกัน หรือยังไม่กรอกเลขภาษี) ไม่เจอค่อยหาจากเลขผู้เสียภาษี แล้วจึงชื่ออย่างเดียว
         $credKey = $h["tax"] . "|" . $h["vendor"];
         if (!isset($creditorCache[$credKey])) {
             $cred = null;
-            if ($h["tax"] !== "") {
+            if ($h["tax"] !== "" && $h["vendor"] !== "") {
+                $cred = $db->Fetch($db->QueryParam(
+                    "select top 1 dc_creditor_id, c_name, c_tax_number_imp from NMU.dbo.dc_creditor
+                     where isnull(i_enable,1) = 1 and c_name = ? and (c_tax_number_imp = ? or isnull(c_tax_number_imp,'') = '')
+                     order by case when c_tax_number_imp = ? then 0 else 1 end, dc_creditor_id",
+                    array($h["vendor"], $h["tax"], $h["tax"])
+                ));
+            }
+            if (!$cred && $h["tax"] !== "") {
                 $cred = $db->Fetch($db->QueryParam(
                     "select top 1 dc_creditor_id, c_name, c_tax_number_imp from NMU.dbo.dc_creditor
                      where isnull(i_enable,1) = 1 and c_tax_number_imp = ?",
