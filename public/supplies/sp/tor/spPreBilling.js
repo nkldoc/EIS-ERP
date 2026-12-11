@@ -707,7 +707,7 @@ Ext.AppUx = function (app, menu) {
                                                 Ext.Msg.alert("Failure", "พลข้อผิดพลาดในการเชื่อต่อเครือข่าย");
                                                 break;
                                             case Ext.form.Action.SERVER_INVALID:
-                                                Ext.Msg.alert("Failure", action.result.msg);
+                                                Ext.Msg.alert("Failure", action.result && action.result.msg || "บันทึกวางบิลไม่สำเร็จ หากมีรายการเดิม ให้กดปุ่มยกเลิกวางบิล แล้วเลือกรอบและบันทึกใหม่");
                                         }
                                     },
                                 });
@@ -741,6 +741,8 @@ Ext.AppUx = function (app, menu) {
                     },
                     {
                         text: "ยกเลิกวางบิล (กลับรอวางบิล)",
+                        id: "buCancelPreBillingID",
+                        tooltip: "ยกเลิกรายการวางบิลเดิมก่อนเลือกรอบและบันทึกวางบิลใหม่ โดยเก็บเอกสารแนบไว้",
                         iconCls: "icon-cancel",
                         handler: function () {
                             Ext.Msg.confirm("ยืนยันยกเลิกวางบิล", "ต้องการยกเลิกเลขและรอบวางบิล เพื่อกลับสถานะรอวางบิล?", function (btn) {

@@ -357,8 +357,15 @@ switch ($mode) {
                             inner join dbo.sp_check_period_hdr c on c.sp_tor_hdr_period_id=a.sp_tor_hdr_period_id
                         where sp_check_period_hdr_id = ?", array($data['id']));
 
-        if ($f2['sp_bg_billing_dtl_id'] > 0) {
+        // Cancellation retains the item (and supporting documents). Check the item itself,
+        // because its header round is deliberately cleared when cancellation completes.
+        $billingItemExists = $db->GetDataBySQL(
+            "SELECT COUNT(*) FROM dbo.sp_check_billing_items WITH (UPDLOCK, HOLDLOCK) WHERE sp_check_period_hdr_id = ?",
+            array($data['id'])
+        );
+        if ($billingItemExists > 0) {
 //            echo "Update"; 
+            $arrParam[] = $data["sp_bg_billing_dtl_id"];
             $arrParam[] = $data["sp_bg_billing_dtl_idTxt"];
             $arrParam[] = $data["c_doc_ref"];
             $arrParam[] = $data["c_comment"];
@@ -368,7 +375,7 @@ switch ($mode) {
             $arrParam[] = $data["d_update"];
             $arrParam[] = $data["id"];
             $sql = "UPDATE dbo.sp_check_billing_items "
-                    . " SET c_name = ? "
+                    . " SET sp_bg_billing_dtl_id = ?, c_name = ? "
                     . ", c_doc_ref = ? "
                     . ", c_comment = ? "
                     . ", url_link_doc= ? "
