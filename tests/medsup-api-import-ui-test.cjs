@@ -43,7 +43,8 @@ assert.throws(() => Ext.medSupApiImportRows([]));
 assert.throws(() => Ext.medSupApiImportRows([{...payload.data[0], c_arrive_amt: {invalid: true}}]));
 assert(source.includes('params: {mode: "PREVIEW", rows: Ext.encode(rows)}'));
 // Exercise the actual popup callbacks: load persisted requests, choose one, then preview without saving.
-const requests = [], controls = [], rendered = [];
+const requests = [], controls = [], rendered = [], prompts = [];
+let selectedActive = 1;
 function Control(config = {}) {
     Object.assign(this, config);
     controls.push(this);
@@ -51,23 +52,25 @@ function Control(config = {}) {
     this.enable = () => {this.disabled = false;};
     this.setDisabled = value => {this.disabled = value;};
     this.setText = value => {this.text = value;};
-    this.show = () => {};
+    this.getValue = () => this.checked === undefined ? this.value : this.checked;
+    this.show = () => {this.rendered = true;};
     this.destroy = () => {this.destroyed = true;};
-    this.getSelectionModel = () => ({getSelected: () => ({get: () => 'a'.repeat(32)})});
+    this.getSelectionModel = () => ({getSelected: () => ({get: key => key === 'is_active' ? selectedActive : 'a'.repeat(32)})});
     this.loadData = rows => {this.rows = rows;};
     this.removeAll = () => {this.rows = [];};
 }
 Object.assign(Ext, {MEDSUP_IMPORT_URL: 'tor/api/mnMedSupContractImport.php',
-    data: {JsonStore: Control}, Toolbar: {TextItem: Control}, Button: Control,
+    data: {JsonStore: Control, ArrayStore: Control}, form: {Checkbox: Control, ComboBox: Control}, Toolbar: {TextItem: Control}, Button: Control,
     grid: {GridPanel: Control, RowSelectionModel: Control}, Window: Control,
     Ajax: {request: config => requests.push(config)}, decode: JSON.parse,
-    util: {Format: {htmlEncode: String}}, Msg: {alert: (...args) => {throw new Error(args.join(' '));}}});
+    util: {Format: {htmlEncode: String}}, Msg: {alert: (...args) => {throw new Error(args.join(' '));}, prompt: (...args) => prompts.push(args)}});
 Object.assign(context, {win: {}, nameFld: {setValue: name => rendered.push(name)},
     resetPreview: () => rendered.push('reset'), preview: rows => rendered.push(rows)});
 const pickerStart = source.indexOf('    function chooseApiRequest()');
 vm.runInContext(source.slice(pickerStart, source.indexOf('    function preview(rows)', pickerStart)), context);
 vm.runInContext('chooseApiRequest()', context);
 assert.equal(requests[0].params.mode, 'API_LIST');
+assert.equal(requests[0].params.status_filter, '1', 'Active filter is the default');
 requests[0].callback({}, true, {responseText: JSON.stringify({success: true, total: 1, data: [{request_id: 'a'.repeat(32)}]})});
 controls.find(c => c.text === 'เลือกรายการ API').handler();
 assert.equal(requests[1].params.mode, 'API_ROWS');
@@ -77,4 +80,39 @@ assert.equal(rendered[1], 'API irV1 ' + 'a'.repeat(32));
 assert.equal(rendered[2][0].contract_code, payload.data[0].po_id_name);
 assert.equal(context.fileName, 'irV1-' + 'a'.repeat(32) + '.json');
 assert.equal(requests.length, 2, 'Selecting must not save or confirm the queue');
+selectedActive = 0;
+vm.runInContext('chooseApiRequest()', context);
+requests[2].callback({}, true, {responseText: JSON.stringify({success: true, total: 1, csrf_token: 'csrf', data: []})});
+const chooseInactive = controls.filter(c => c.text === 'เลือกรายการ API').pop();
+assert.equal(chooseInactive.disabled, true);
+chooseInactive.handler();
+assert.equal(requests.length, 3, 'Inactive row cannot be selected for preview');
+controls.filter(c => c.text === 'ปรับสถานะ').pop().handler();
+assert(prompts[0][0].includes('ใช้งาน'));
+prompts[0][2]('ok', 'Corrected receipt');
+assert.equal(requests[3].method, 'POST');
+assert.equal(requests[3].params.mode, 'API_STATUS');
+assert.equal(requests[3].params.is_active, 1);
+assert.equal(requests[3].params.expected_is_active, 0);
+assert.equal(requests[3].params.csrf_token, 'csrf');
+assert.equal(requests[3].params.reason, 'Corrected receipt');
+requests[3].callback({}, true, {responseText: JSON.stringify({success: true})});
+assert.equal(requests[4].params.mode, 'API_LIST', 'Status update refreshes the list');
+const filterCheck = controls.filter(c => c.boxLabel === 'กรองสถานะ').pop();
+const filterCombo = controls.filter(c => c.valueField === 'value').pop();
+filterCheck.checked = false;
+filterCheck.listeners.check(filterCheck, false);
+assert.equal(requests[5].params.status_filter, 'all');
+assert.equal(requests[5].params.page, 1);
+assert.equal(filterCombo.disabled, true);
+filterCheck.checked = true;
+filterCombo.value = '0';
+filterCheck.listeners.check(filterCheck, true);
+assert.equal(requests[6].params.status_filter, '0');
+assert.equal(filterCombo.disabled, false);
+assert.equal(Ext.medSupApiBangkokTime('2026-12-11 06:59:04'), '11-12-2026 13:59:04');
+assert.equal(Ext.medSupApiBangkokTime('2026-12-31 20:30:00'), '01-01-2027 03:30:00');
+assert.equal(Ext.medSupApiBangkokTime('2024-02-29 22:00:00'), '01-03-2024 05:00:00');
+assert.equal(Ext.medSupApiBangkokTime('2026-12-11T06:59:04Z'), '11-12-2026 13:59:04');
+assert.equal(Ext.medSupApiBangkokTime(null), '');
 console.log('PASS: API/Excel mapping parity, shared contract grouping, receipt rounds, invalid API values.');
