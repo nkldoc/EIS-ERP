@@ -17,7 +17,7 @@ function medsupApiInboxOwner($suppliesDb, $userId)
     return null;
 }
 
-// Read-only bridge to the persisted irV1 inbox. Uses the supplies session and MySQL connector.
+// Bridge to the persisted irV1 inbox. Uses the supplies session and MySQL connector.
 function medsupApiInbox($suppliesDb, $mode)
 {
     $allowed = $suppliesDb->GetDataBySQL(
@@ -35,12 +35,22 @@ function medsupApiInbox($suppliesDb, $mode)
         imp_json(array('success'=>false, 'msg'=>'ไม่พบอีเมลผู้ใช้ กรุณาตรวจสอบอีเมลในทะเบียนผู้ใช้ก่อนรับรายการ API'));
     }
     require_once __DIR__ . '/../../_conf/mysql_connect.php';
+    if (empty($_SESSION['medsup_api_inbox_csrf'])) $_SESSION['medsup_api_inbox_csrf'] = bin2hex(random_bytes(32));
+    if ($mode === 'API_STATUS' && (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+        || !hash_equals($_SESSION['medsup_api_inbox_csrf'], (string)($_POST['csrf_token'] ?? '')))) {
+        imp_json(array('success'=>false, 'msg'=>'กรุณาเปิดรายการ API ใหม่ก่อนเปลี่ยนสถานะ'));
+    }
     try {
         $mysql = spMysqlConnect();
-        $result = medsupApiInboxFetch($mysql, $owner, $mode, $_REQUEST);
+        $result = $mode === 'API_STATUS'
+            ? medsupApiInboxChangeStatus($mysql, $owner, $_POST, intval($_SESSION['user_id']))
+            : medsupApiInboxFetch($mysql, $owner, $mode, $_REQUEST);
+        $result['csrf_token'] = $_SESSION['medsup_api_inbox_csrf'];
+    } catch (InvalidArgumentException $e) {
+        imp_json(array('success'=>false, 'msg'=>$e->getMessage()));
     } catch (Throwable $e) {
         error_log('medsup API inbox: ' . get_class($e));
-        imp_json(array('success'=>false, 'msg'=>'อ่านคิว irV1 ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อฐานข้อมูล API และตารางคิว'));
+        imp_json(array('success'=>false, 'msg'=>'อ่านหรือบันทึกคิว irV1 ไม่สำเร็จ กรุณาตรวจฐานข้อมูล API และติดตั้ง migration สถานะรายการ API'));
     }
     imp_json($result);
 }
@@ -48,6 +58,8 @@ function medsupApiInbox($suppliesDb, $mode)
 
 function medsupApiInboxFetch($mysql, $owner, $mode, $request)
 {
+        $emailExpression = "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END, '$.responsible_email'))))";
+        $statusJoin = " LEFT JOIN sp_erp_api_import_status s ON s.request_id=q.request_id AND s.owner_email=$emailExpression ";
         // Use the saved route, not a URL provided by the browser. Both deployed prefixes are supported.
         $filter = "l.status_code=200 AND l.method='POST'
             AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')
@@ -63,9 +75,11 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
                 WHERE $filter");
             $count->execute(array($owner['email']));
             $total = intval($count->fetchColumn());
-            $list = $mysql->prepare("SELECT q.request_id, l.received_at, l.username, COUNT(*) AS row_count
-                FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id
-                WHERE $filter GROUP BY q.request_id,l.received_at,l.username
+            $list = $mysql->prepare("SELECT q.request_id, l.received_at, l.username, COUNT(*) AS row_count,
+                    COALESCE(s.is_active,1) AS is_active, s.reason AS status_reason,
+                    s.changed_name AS status_changed_name,s.changed_at AS status_changed_at
+                FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
+                WHERE $filter GROUP BY q.request_id,l.received_at,l.username,s.is_active,s.reason,s.changed_name,s.changed_at
                 ORDER BY l.received_at DESC,q.request_id DESC LIMIT 25 OFFSET $offset");
             $list->execute(array($owner['email']));
             $rows = $list->fetchAll(PDO::FETCH_ASSOC);
@@ -81,8 +95,8 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
             return array('success'=>false, 'msg'=>'เลข Request ไม่ถูกต้อง');
         }
         $stmt = $mysql->prepare("SELECT q.payload FROM sp_erp_confirmation q
-            JOIN sp_api_incoming_log l ON l.request_id=q.request_id
-            WHERE $filter AND q.request_id=? ORDER BY q.item_index LIMIT 1001");
+            JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
+            WHERE $filter AND q.request_id=? AND COALESCE(s.is_active,1)=1 ORDER BY q.item_index LIMIT 1001");
         $stmt->execute(array($owner['email'], $requestId));
         $items = array();
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -96,4 +110,52 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
             return array('success'=>false, 'msg'=>'ไม่พบรายการรอรับ หรือจำนวนรายการเกินกำหนด กรุณาโหลดใหม่');
         }
         return array('success'=>true, 'data'=>$items, 'request_id'=>$requestId);
+}
+
+function medsupApiInboxChangeStatus($mysql, $owner, $input, $userId)
+{
+    $requestId = (string)($input['request_id'] ?? '');
+    $active = (string)($input['is_active'] ?? '');
+    $expected = (string)($input['expected_is_active'] ?? '');
+    $reason = trim((string)($input['reason'] ?? ''));
+    if (!preg_match('/^[a-f0-9]{32}$/D', $requestId)
+        || !in_array($active, array('0','1'), true) || !in_array($expected, array('0','1'), true)) {
+        throw new InvalidArgumentException('รายการหรือสถานะไม่ถูกต้อง กรุณาโหลดรายการใหม่');
+    }
+    if ($reason === '' || preg_match_all('/./us', $reason) > 1000) {
+        throw new InvalidArgumentException('กรุณาระบุเหตุผล 1–1,000 ตัวอักษร');
+    }
+    $mysql->beginTransaction();
+    try {
+        // Lock owned queue rows first, serializing updates even before a status row exists.
+        $stmt = $mysql->prepare("SELECT q.id FROM sp_erp_confirmation q
+            JOIN sp_api_incoming_log l ON l.request_id=q.request_id
+            WHERE q.request_id=? AND q.confirmed_at IS NULL AND l.status_code=200 AND l.method='POST'
+            AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')
+            AND LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END,
+                '$.responsible_email'))))=? ORDER BY q.id FOR UPDATE");
+        $stmt->execute(array($requestId, $owner['email']));
+        if (!$stmt->fetchAll(PDO::FETCH_ASSOC)) throw new InvalidArgumentException('ไม่พบรายการรอรับของคุณ');
+        $stmt = $mysql->prepare('SELECT is_active FROM sp_erp_api_import_status WHERE request_id=? AND owner_email=? FOR UPDATE');
+        $stmt->execute(array($requestId, $owner['email']));
+        $previous = $stmt->fetchColumn();
+        $previous = $previous === false ? 1 : intval($previous);
+        if ($previous !== intval($expected)) throw new InvalidArgumentException('สถานะถูกเปลี่ยนแล้ว กรุณาโหลดรายการใหม่');
+        if ($previous === intval($active)) throw new InvalidArgumentException('กรุณาเลือกสถานะที่ต่างจากเดิม');
+        $stmt = $mysql->prepare('INSERT INTO sp_erp_api_import_status
+            (request_id,owner_email,is_active,reason,changed_by,changed_name,changed_at)
+            VALUES (?,?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE
+            is_active=VALUES(is_active),reason=VALUES(reason),changed_by=VALUES(changed_by),
+            changed_name=VALUES(changed_name),changed_at=VALUES(changed_at)');
+        $stmt->execute(array($requestId, $owner['email'], intval($active), $reason, $userId, $owner['name']));
+        $stmt = $mysql->prepare('INSERT INTO sp_erp_api_import_status_audit
+            (request_id,owner_email,old_is_active,new_is_active,reason,changed_by,changed_name,changed_at)
+            VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');
+        $stmt->execute(array($requestId, $owner['email'], $previous, intval($active), $reason, $userId, $owner['name']));
+        $mysql->commit();
+        return array('success'=>true, 'msg'=>'บันทึกสถานะรายการ API แล้ว');
+    } catch (Throwable $e) {
+        if ($mysql->inTransaction()) $mysql->rollBack();
+        throw $e;
+    }
 }

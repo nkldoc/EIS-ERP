@@ -31,6 +31,7 @@ class InboxStatementFake {
     function fetchColumn() {return 1;}
     function fetchAll($style) {
         if (strpos($this->sql, 'SELECT q.payload') !== false) {
+            check(strpos($this->sql, 'COALESCE(s.is_active,1)=1') !== false, 'Inactive requests cannot be selected via direct API');
             // Simulates a request owned entirely by another user: inaccessible even by ID.
             if ($this->params[1] === str_repeat('b',32)) return array();
             return array(array('payload'=>json_encode(array('responsible_email'=>'owner@nmu.ac.th', 'pr_id'=>1))));
