@@ -15,3 +15,11 @@ expect(checkingClosedPeriodBoundary(array('c_yyyy'=>2567,'c_mm'=>2))['min_date']
 try { checkingClosedPeriodBoundary(array('c_yyyy'=>2569,'c_mm'=>13)); throw new LogicException('Expected invalid period'); }
 catch (RuntimeException $error) { expect(!($error instanceof LogicException), 'Reject invalid period'); }
 echo "PASS: closed accounting period boundaries and reasons\n";
+if (function_exists('checkingNeedsClosedPeriodValidation')) {
+    expect(!checkingNeedsClosedPeriodValidation(array('c_checking_code'=>'IR2026100086')), 'Issued inspection skips closed period validation');
+    expect(checkingNeedsClosedPeriodValidation(array('c_checking_code'=>null)), 'Null inspection code still requires validation');
+    expect(checkingNeedsClosedPeriodValidation(array('c_checking_code'=>'  ')), 'Blank inspection code still requires validation');
+    expect(checkingNeedsClosedPeriodValidation(false), 'Missing persisted record cannot bypass validation');
+    expect(checkingNeedsClosedPeriodValidation(array('submode'=>'modeEditAp')), 'Client edit mode cannot bypass validation');
+    echo "PASS: persisted issuance state controls closed-period exemption\n";
+}

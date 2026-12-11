@@ -3191,9 +3191,17 @@ switch ($mode) {
         break;
     case "GENCHECKINGCODE":
         require_once __DIR__.'/checkingPeriodGuard.php';
+        // Use persisted issuance state; client edit flags cannot bypass the period check.
+        $existingChecking = $db->GetDataBySQL(
+            // GetDataBySQL returns a scalar for one column; select the ID as well to retain an associative row.
+            "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
+            array($data['id'] ?? 0)
+        );
         try {
-            $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), checkingClosedPeriod($db));
-            if ($periodError !== '') throw new DomainException($periodError);
+            if (checkingNeedsClosedPeriodValidation($existingChecking)) {
+                $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), checkingClosedPeriod($db));
+                if ($periodError !== '') throw new DomainException($periodError);
+            }
         } catch (Throwable $error) {
             $db->RollBackTran();
             echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE);
@@ -3213,10 +3221,6 @@ switch ($mode) {
 
         // The database is authoritative for edit/create mode. An existing IR/CHK
         // must not fall back to the create-number flow if the UI omitted submode.
-        $existingChecking = $db->GetDataBySQL(
-            "SELECT TOP 1 c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
-            array($ret_id)
-        );
         if (!empty($existingChecking['c_checking_code'])) {
             $data['submode'] = 'modeEditAp';
         }

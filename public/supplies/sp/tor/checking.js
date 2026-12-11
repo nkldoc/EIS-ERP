@@ -1418,7 +1418,7 @@ Ext.getApiBgAmount = function (value) {
 Ext.confirmSessionRenewal = function (action) {
         var result = action && action.result ? action.result : {};
         var message = String(result.msg || "");
-        var isExpired = result.session_expired === true || result.reval == 1 || /Session\s*หมดอายุ/i.test(message);
+        var isExpired = result.session_expired === true || /Session\s*หมดอายุ/i.test(message);
         if (!isExpired) {
                 return false;
         }
@@ -15594,6 +15594,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 xtype: "datefield",
                                                                                                 name: "d_checking_date",
                                                                                                 id: "d_checking_dateID",
+                                                                                                existingCheckingCode: Ext.selectRow.data.c_checking_code,
                                                                                                 maxValue: new Date(),
                                                                                                 readOnly: Ext.selectRow.data.c_checking_code != null ? true : false,
                                                                                                 validator: function (val) {

@@ -1,0 +1,80 @@
+// Offline: exercises API field mapping and the shared Excel/API row preparation.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const XLSX = require('../public/procure/bi/lib/xlsx.full.min.js');
+const source = fs.readFileSync('public/supplies/sp/tor/medSupContractImport.js', 'utf8');
+const Ext = {};
+const context = vm.createContext({Ext, XLSX});
+vm.runInContext(source.slice(0, source.indexOf('Ext.fnImportCss =')), context);
+const start = source.indexOf('    function prepareRows(');
+const end = source.indexOf('    function chooseApiRequest()', start);
+vm.runInContext(source.slice(start, end), context);
+const core = require('../public/api-eis/procure/account/simulator-core.js');
+const book = XLSX.read(fs.readFileSync('public/api-eis/procure/dataSample/eis_EIS70000941.xlsx'), {type: 'buffer'});
+const payload = core.fromWorkbook(book, XLSX);
+const raw = XLSX.utils.sheet_to_json(book.Sheets.EIS, {header: 1, defval: '', raw: true});
+const rows = Ext.medSupApiImportRows(payload.data);
+for (const col of Ext.MEDSUP_IMPORT_COLUMNS) {
+    if (col.key === 'seq') continue;
+    assert(Ext.MEDSUP_API_IMPORT_KEYS[col.key], 'Must map ' + col.key);
+    const column = raw[0].findIndex(label => Ext.fnImportNormLabel(label) === Ext.fnImportNormLabel(col.label));
+    assert(column >= 0, 'Fixture contains ' + col.key);
+    let expected = Ext.fnImportCell(raw[1][column], col);
+    if (col.date && /^\d{2}-\d{2}-\d{4}$/.test(expected)) expected = expected.split('-').reverse().join('-');
+    assert.equal(rows[0][col.key], expected, col.key);
+}
+assert.equal(rows[0].responsible_email, payload.data[0].responsible_email);
+const samples = [
+    {...rows[0], contract_code: 'ABC/70(ค.1)', rc_detail: '', period_amt: '100'},
+    {...rows[0], contract_code: 'ABC/70(ค.2)', rc_detail: '', period_amt: '200'},
+    {...rows[0], contract_code: 'OTHER/70', period_amt: '50'}
+];
+context.samples = samples;
+vm.runInContext('prepareRows(samples, true)', context);
+assert.equal(samples[0].contract_code, 'ABC/70');
+assert.equal(samples[1].contract_code, 'ABC/70');
+assert.equal(samples[0].seq, samples[1].seq);
+assert.notEqual(samples[0].seq, samples[2].seq);
+assert.equal(samples[0].period_amt, 300);
+assert.equal(samples[1].period_amt, '');
+assert(samples[1].rc_detail.includes('ครั้งที่ 2'));
+assert.throws(() => Ext.medSupApiImportRows([]));
+assert.throws(() => Ext.medSupApiImportRows([{...payload.data[0], c_arrive_amt: {invalid: true}}]));
+assert(source.includes('params: {mode: "PREVIEW", rows: Ext.encode(rows)}'));
+// Exercise the actual popup callbacks: load persisted requests, choose one, then preview without saving.
+const requests = [], controls = [], rendered = [];
+function Control(config = {}) {
+    Object.assign(this, config);
+    controls.push(this);
+    this.disable = () => {this.disabled = true;};
+    this.enable = () => {this.disabled = false;};
+    this.setDisabled = value => {this.disabled = value;};
+    this.setText = value => {this.text = value;};
+    this.show = () => {};
+    this.destroy = () => {this.destroyed = true;};
+    this.getSelectionModel = () => ({getSelected: () => ({get: () => 'a'.repeat(32)})});
+    this.loadData = rows => {this.rows = rows;};
+    this.removeAll = () => {this.rows = [];};
+}
+Object.assign(Ext, {MEDSUP_IMPORT_URL: 'tor/api/mnMedSupContractImport.php',
+    data: {JsonStore: Control}, Toolbar: {TextItem: Control}, Button: Control,
+    grid: {GridPanel: Control, RowSelectionModel: Control}, Window: Control,
+    Ajax: {request: config => requests.push(config)}, decode: JSON.parse,
+    util: {Format: {htmlEncode: String}}, Msg: {alert: (...args) => {throw new Error(args.join(' '));}}});
+Object.assign(context, {win: {}, nameFld: {setValue: name => rendered.push(name)},
+    resetPreview: () => rendered.push('reset'), preview: rows => rendered.push(rows)});
+const pickerStart = source.indexOf('    function chooseApiRequest()');
+vm.runInContext(source.slice(pickerStart, source.indexOf('    function preview(rows)', pickerStart)), context);
+vm.runInContext('chooseApiRequest()', context);
+assert.equal(requests[0].params.mode, 'API_LIST');
+requests[0].callback({}, true, {responseText: JSON.stringify({success: true, total: 1, data: [{request_id: 'a'.repeat(32)}]})});
+controls.find(c => c.text === 'เลือกรายการ API').handler();
+assert.equal(requests[1].params.mode, 'API_ROWS');
+requests[1].callback({}, true, {responseText: JSON.stringify({success: true, request_id: 'a'.repeat(32), data: payload.data})});
+assert.equal(rendered[0], 'reset');
+assert.equal(rendered[1], 'API irV1 ' + 'a'.repeat(32));
+assert.equal(rendered[2][0].contract_code, payload.data[0].po_id_name);
+assert.equal(context.fileName, 'irV1-' + 'a'.repeat(32) + '.json');
+assert.equal(requests.length, 2, 'Selecting must not save or confirm the queue');
+console.log('PASS: API/Excel mapping parity, shared contract grouping, receipt rounds, invalid API values.');
