@@ -11,11 +11,12 @@ list($sql,$params)=prOverlapQuery(array('user_id'=>20,'dc_cost_id'=>38),15);
 verifyPrOverlap($params===array(38,15));
 verifyPrOverlap(strpos($sql,'a.dc_cost_id = ?')!==false);
 verifyPrOverlap(strpos($sql,'r.i_reserve=2')!==false && strpos($sql,'po_return')!==false);
-foreach(array(array('user_id'=>'1'),array('user_id'=>20,'i_level'=>'1')) as $admin) {
+foreach(array(array('user_id'=>'1'),array('user_id'=>20,'dc_center_user'=>'1')) as $admin) {
     list($sql,$params)=prOverlapQuery($admin,15);
     verifyPrOverlap($params===array(15));
     verifyPrOverlap(strpos($sql,'a.dc_cost_id = ?')===false);
 }
+list($sql,$params)=prOverlapQuery(array('user_id'=>20,'i_level'=>1,'dc_cost_id'=>38));verifyPrOverlap($params===array(38));
 list($sql,$params)=prOverlapQuery(array());verifyPrOverlap($params===array(0));
 $row=array('dc_cost_id'=>38,'f_remain'=>100.25);
 verifyPrOverlap(prOverlapValidate($row,38)===$row);

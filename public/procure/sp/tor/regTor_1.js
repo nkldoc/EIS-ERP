@@ -2,7 +2,7 @@
 // แสดงชื่อหน่วยงานเจ้าของเรื่องแทนรหัส เมื่อรายการของผู้ใช้คนนี้ไม่มีหน่วยงานที่บันทึกไว้
 Ext.isPrFormAdmin = function () {
   var session = Ext.session || {};
-  return Number(session.user_id) === 1 || Number(session.i_level) === 1;
+  return Number(session.user_id) === 1 || Number(session.dc_center_user) === 1;
 };
 Ext.applyOwnerName = function () {
   var cb = Ext.getCmp("dc_cost2_idID");
@@ -2582,13 +2582,13 @@ Ext.AppUx = function (app, menu) {
                               q.cancel = true;
                               var c = q.combo, store = c.getStore();
                               var query = q.forceAll ? "" : String(q.query || "").toLowerCase();
-                              var owner = Ext.getCmp("dc_cost2_idID").getValue();
                               store.clearFilter(true);
                               store.filterBy(function(r) {
-                                var allowed = store.reader.jsonData.is_admin || String(r.get("dc_cost_id")) === String(owner);
-                                return allowed && String(r.get("c_code_ref")).toLowerCase().indexOf(query) !== -1;
+                                return String(r.get("c_code_ref")).toLowerCase().indexOf(query) !== -1;
                               });
-                              c.expand();
+                              c.lastQuery = query;
+                              c.selectedIndex = -1;
+                              c.onLoad();
                             },
                             afterrender: function(c) {
                               c.reloadDocuments = function() {
@@ -2598,12 +2598,10 @@ Ext.AppUx = function (app, menu) {
                                 c.clearValue();
                                 c.getStore().load({callback: function(rows, options, ok) {
                                   if (!ok) return;
-                                  var owner = Ext.getCmp("dc_cost2_idID").getValue();
                                   var saved = Ext.selectRow ? Ext.selectRow.get("pr_overlap_code") : null;
                                   rows.forEach(function(r) {
                                     r.set("label", r.get("c_code_ref") + " (" + (Number(r.get("i_year")) + 543) + ") - คงเหลือ " + Ext.util.Format.number(r.get("f_remain"), "0,000.00") + " บาท");
                                   });
-                                  c.getStore().filterBy(function(r) {return c.getStore().reader.jsonData.is_admin || String(r.get("dc_cost_id")) === String(owner);});
                                   c.getStore().each(function(r) {if (saved && r.get("c_code_ref") === saved) c.setValue(r.id);});
                                 }});
                               };

@@ -15,14 +15,14 @@ function run(session) {
   vm.runInNewContext(helper+source.slice(start,end)+source.slice(modeStart,modeEnd),{Ext,statusx:'edit'});
   return {Ext,get};
 }
-for(const session of [{user_id:'1'},{user_id:20,i_level:'1'}]) {
+for(const session of [{user_id:'1'},{user_id:20,dc_center_user:'1'}]) {
   const {get}=run(session);
   assert(!get('buSaveSubID').hidden);assert(!get('updateBuID').hidden);
   assert(get('modesubdelID').hidden);
   for(const id of ['i_type_bgID','dc_cost2_idID','i_yearID','po_expense_id_ID','f_bg_amt[0]ID','f_totalID']) assert(!get(id).readOnly);
   assert(!get('i_pr_type[0]ID').disabled);
 }
-for(const session of [{user_id:20,i_level:0},{}, {user_id:20,dc_center_user:1}]) {
+for(const session of [{user_id:20,i_level:0},{}, {user_id:20,i_level:1}]) {
   const {get}=run(session);
   assert(get('buSaveSubID').hidden);assert(get('updateBuID').hidden);
   assert(get('i_type_bgID').readOnly);assert(get('f_totalID').readOnly);

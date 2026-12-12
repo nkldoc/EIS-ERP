@@ -1,7 +1,7 @@
 <?php
 // Shared by the PR selector and save validation. Never trust client balances or scope.
 function prOverlapIsAdmin($session) {
-    return (int)($session['user_id'] ?? 0) === 1 || (int)($session['i_level'] ?? 0) === 1;
+    return (int)($session['user_id'] ?? 0) === 1 || (int)($session['dc_center_user'] ?? 0) === 1;
 }
 function prOverlapQuery($session, $id = 0) {
     $where = "a.d_end_date >= CONVERT(date, GETDATE())";
