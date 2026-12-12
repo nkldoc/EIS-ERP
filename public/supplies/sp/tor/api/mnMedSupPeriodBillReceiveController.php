@@ -5,6 +5,13 @@ include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
 include(__DIR__ . "/medsupVatDraft.php");
 
+// เซสชันหมดอายุ/ไม่ได้เข้าสู่ระบบ: ไม่รับคำสั่ง (หน้าจอจะขึ้นกล่องให้เข้าสู่ระบบใหม่)
+if (empty($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(array('success' => false, 'message' => 'Session expired'));
+    exit;
+}
+
 $db = new DatabaseServer();
 $date = new i_date();
 $util = new apiUtil();

@@ -11,6 +11,127 @@ include("../database/DatabaseServer.php");
 //}
 ?>
 
+/* เซสชันหมดอายุ: แสดงการ์ดให้กด "ทำงานต่อ" แล้วเข้าสู่ระบบใหม่อยู่เบื้องหลัง
+   หน้าเดิมไม่โหลดใหม่ ข้อมูลที่กรอกค้างไว้ยังอยู่ ถ้าต้องยืนยันตัวตนจึงค่อยแสดงหน้าล็อกอินในการ์ด */
+(function () {
+    if (!window.Ext || !Ext.Ajax || Ext.eisSessionGuard) return;
+    Ext.eisSessionGuard = true;
+    var LOGIN_URL = '/NMU_permission/launch.php?system=supplies';
+    var PING_URL = '/supplies/sp/tor/api/mnTorController.php?mode=SESSION_PING';
+    var showing = false;
+
+    function el(tag, css, text, parent) {
+        var node = document.createElement(tag);
+        node.style.cssText = css;
+        if (text) node.textContent = text;
+        if (parent) parent.appendChild(node);
+        return node;
+    }
+
+    function notify() {
+        // หน้าที่ซ้อนอยู่ใน iframe ส่งไปแจ้งที่หน้านอกสุดที่เดียว กันการ์ดขึ้นซ้อนกัน
+        try {
+            var topExt = window.top !== window && window.top.Ext;
+            if (topExt && topExt.eisSessionNotify) {
+                topExt.eisSessionNotify();
+                return;
+            }
+        } catch (e) {} // หน้านอกต่างโดเมน: แจ้งในหน้าตัวเอง
+        if (showing) return;
+        showing = true;
+        showCard();
+    }
+
+    function showCard() {
+        var overlay = el('div', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:rgba(15,40,60,.35);'
+            + 'display:flex;align-items:center;justify-content:center;font-family:Sarabun,Tahoma,sans-serif', '', document.body);
+        var card = el('div', 'background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:28px 32px;'
+            + 'width:380px;max-width:92vw;max-height:94vh;overflow:auto;text-align:center;box-sizing:border-box', '', overlay);
+        var icon = el('div', 'width:56px;height:56px;line-height:56px;border-radius:50%;margin:0 auto 14px;background:#e6f4f3;'
+            + 'color:#0b6b73;font-size:28px', '⏱', card);
+        var title = el('div', 'font-size:19px;font-weight:bold;color:#17324d;margin-bottom:8px', 'เซสชันหมดอายุ', card);
+        var text = el('div', 'font-size:14px;line-height:1.7;color:#55687a;margin-bottom:20px', 'ข้อมูลที่กรอกไว้ยังอยู่ครบ กดปุ่มด้านล่างเพื่อทำงานต่อ', card);
+        var button = el('button', 'display:block;width:100%;padding:12px;border:0;border-radius:10px;background:#0b6b73;color:#fff;'
+            + 'font:bold 15px Sarabun,Tahoma,sans-serif;cursor:pointer', 'ทำงานต่อ', card);
+        button.type = 'button';
+        var later = el('div', 'margin-top:12px;font-size:13px;color:#8a99a8;cursor:pointer;text-decoration:underline', 'ไว้ภายหลัง', card);
+        var frame = null, timer = null, revealTimer = null;
+
+        function close() {
+            clearInterval(timer);
+            clearTimeout(revealTimer);
+            timer = null;
+            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            showing = false;
+        }
+
+        // ต้องพิมพ์รหัส/ชื่อผู้ใช้: ขยายการ์ดแล้วแสดงหน้าล็อกอินข้างใน
+        function reveal() {
+            if (!timer) return;
+            clearTimeout(revealTimer);
+            card.style.width = '560px';
+            icon.style.display = button.style.display = 'none';
+            title.textContent = 'ยืนยันตัวตนเพื่อทำงานต่อ';
+            text.textContent = 'ข้อมูลที่กรอกไว้ยังอยู่ครบ';
+            text.style.marginBottom = '12px';
+            frame.style.cssText = 'display:block;width:100%;height:62vh;border:1px solid #dde5ec;border-radius:10px';
+        }
+
+        function succeed() {
+            clearInterval(timer);
+            clearTimeout(revealTimer);
+            timer = null;
+            if (frame && frame.parentNode) frame.parentNode.removeChild(frame);
+            card.style.width = '380px';
+            icon.style.display = '';
+            icon.style.background = '#e7f6e7';
+            icon.style.color = '#1e7d32';
+            icon.textContent = '✓';
+            title.textContent = 'พร้อมทำงานต่อแล้ว';
+            text.textContent = 'ถ้าเมื่อสักครู่กดบันทึกไว้ กรุณากดบันทึกอีกครั้ง';
+            button.style.display = '';
+            button.textContent = 'ตกลง';
+            button.disabled = false;
+            button.style.opacity = '1';
+            button.onclick = close;
+            later.style.display = 'none';
+        }
+
+        later.onclick = close;
+        button.onclick = function () {
+            button.disabled = true;
+            button.style.opacity = '.7';
+            button.textContent = 'กำลังเชื่อมต่อ...';
+            later.textContent = 'ยกเลิก';
+            frame = el('iframe', 'position:absolute;width:1px;height:1px;opacity:0;border:0', '', card);
+            frame.onload = function () {
+                var path = '';
+                try { path = frame.contentWindow.location.pathname; } catch (e) {}
+                // หน้าที่รอให้ผู้ใช้กรอกข้อมูล
+                if (/confirm-login/.test(path) || /^\/NMU_permission\/(index(\.php)?)?$/.test(path) || /signin/.test(path)) reveal();
+            };
+            frame.src = LOGIN_URL;
+            timer = setInterval(function () {
+                // ใช้ fetch ตรง ๆ เพื่อไม่ให้การเช็คไปเรียกการ์ดซ้ำ
+                fetch(PING_URL, {credentials: 'same-origin', cache: 'no-store'})
+                    .then(function (response) {
+                        if (response.ok && timer) succeed();
+                    })['catch'](function () {});
+            }, 1000);
+            revealTimer = setTimeout(reveal, 8000);
+        };
+    }
+
+    Ext.eisSessionNotify = notify;
+    Ext.Ajax.on('requestexception', function (conn, response) {
+        if (response && response.status === 401) notify();
+    });
+    // บาง API ตอบ 200 พร้อมข้อความล้วน
+    Ext.Ajax.on('requestcomplete', function (conn, response) {
+        if (response && String(response.responseText || '').trim() === 'Session หมดอายุ') notify();
+    });
+})();
+
 Ext.override(Ext.data.Store,{
 addField: function(field){
 field = new Ext.data.Field(field);

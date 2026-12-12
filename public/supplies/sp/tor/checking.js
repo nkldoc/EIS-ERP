@@ -1423,6 +1423,12 @@ Ext.confirmSessionRenewal = function (action) {
                 return false;
         }
 
+        // ใช้การ์ด "ทำงานต่อ" (lib/right/GrantPermission.php) ไม่โหลดหน้าใหม่ ข้อมูลที่กรอกไว้ยังอยู่
+        if (Ext.eisSessionNotify) {
+                Ext.eisSessionNotify();
+                return true;
+        }
+
         if (Ext.sessionRenewalConfirmVisible) {
                 return true;
         }
