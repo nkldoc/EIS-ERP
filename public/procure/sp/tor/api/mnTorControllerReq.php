@@ -49,6 +49,16 @@ $addValue = null;
 $arrValue = array();
 
 //End fn updateStaus
+require_once __DIR__ . '/prOverlapSelection.php';
+if ($mode === 'PR_OVERLAP_LIST') {
+    list($overlapSql, $overlapParams) = prOverlapQuery($_SESSION);
+    $overlapStmt = $db->QueryParam($overlapSql, $overlapParams);
+    $rows = array();
+    while ($overlapStmt && ($row = $db->Fetch($overlapStmt))) $rows[] = $row;
+    echo json_encode(array('success' => (bool)$overlapStmt, 'is_admin' => prOverlapIsAdmin($_SESSION), 'rows' => $rows));
+    exit;
+}
+$prOverlap = null;
 $db->BeginTran();
 $d_tor_date = $data['d_tor_date'] ?? null;
 $data['d_tor_date'] = !empty($d_tor_date) ? $date->bc_to_ad($data['d_tor_date']) : null;
@@ -87,6 +97,19 @@ function senMsgRealtime($msgType = 4, $msg = "ข้อความภาษา�
     }
 
     curl_close($ch);
+}
+
+if (in_array($mode, array('ADD', 'UPDATE'), true) && (int)($data['i_type_bg'] ?? 0) === 4) {
+    try {
+        $overlapId = (int)($_REQUEST['pr_overlap_id'] ?? 0);
+        if ($overlapId <= 0) throw new DomainException('กรุณาเลือกใบกันก่อนบันทึก');
+        list($overlapSql, $overlapParams) = prOverlapQuery($_SESSION, $overlapId);
+        $prOverlap = prOverlapValidate($db->GetDataBySQL($overlapSql, $overlapParams), $data['dc_cost2_id'] ?? 0, prOverlapIsAdmin($_SESSION));
+    } catch (DomainException $e) {
+        $db->RollBackTran();
+        echo json_encode(array('success' => false, 'msg' => $e->getMessage()));
+        exit;
+    }
 }
 
 switch ($mode) {
@@ -2059,6 +2082,7 @@ switch ($mode) {
                             , s.c_remake
                             , s.i_yyyy
                             , s.i_type_bg
+                            , s.c_overlap AS pr_overlap_code
                             , s.i_type_bgProject
                             , s.i_type_bg
                             , s.i_pr_type1
@@ -2214,6 +2238,7 @@ switch ($mode) {
                 "bg_reserve_money1_id" => intval($row["bg_reserve_money1_id"]),
                 "bg_reserve_money2_id" => intval($row["bg_reserve_money2_id"]),
                 "bg_reserve_money3_id" => intval($row["bg_reserve_money3_id"]),
+                "pr_overlap_code" => $row["pr_overlap_code"] ?? null,
                 "i_type_bgProject" => intval($row["i_type_bgProject"]),
                 "i_type_bgTxt" => $i_type_bgTxt,
                 "i_step" => intval($row["i_step"]),
@@ -2928,6 +2953,11 @@ switch ($mode) {
         exit();
 
         break;
+}
+
+if ($prOverlap && $stmt && $stmt2 && $stmt3) {
+    $stmt3 = $db->QueryParam("UPDATE dbo.sp_tor SET c_overlap=?, i_yyyy_overlap=?, i_overlap=1 WHERE tor_id=?",
+        array($prOverlap['c_code_ref'], $prOverlap['i_year'], $mode === 'ADD' ? $re_id : $data['id']));
 }
 
 if ($stmt && $stmt2 && $stmt3) {

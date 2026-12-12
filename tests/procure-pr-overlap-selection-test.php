@@ -1,0 +1,26 @@
+<?php
+// Standalone, no SQL Server connection: php -n tests/procure-pr-overlap-selection-test.php
+const DB_NMU_EIS = 'NMU_EIS.dbo.';
+require __DIR__.'/../public/procure/sp/tor/api/prOverlapSelection.php';
+function verifyPrOverlap($ok) { if (!$ok) throw new RuntimeException('Assertion failed'); }
+function rejectPrOverlap($row, $owner, $admin=false) {
+    try { prOverlapValidate($row,$owner,$admin); } catch (DomainException $e) { return; }
+    throw new RuntimeException('Invalid selection accepted');
+}
+list($sql,$params)=prOverlapQuery(array('user_id'=>20,'dc_cost_id'=>38),15);
+verifyPrOverlap($params===array(38,15));
+verifyPrOverlap(strpos($sql,'a.dc_cost_id = ?')!==false);
+verifyPrOverlap(strpos($sql,'r.i_reserve=2')!==false && strpos($sql,'po_return')!==false);
+foreach(array(array('user_id'=>'1'),array('user_id'=>20,'i_level'=>'1')) as $admin) {
+    list($sql,$params)=prOverlapQuery($admin,15);
+    verifyPrOverlap($params===array(15));
+    verifyPrOverlap(strpos($sql,'a.dc_cost_id = ?')===false);
+}
+list($sql,$params)=prOverlapQuery(array());verifyPrOverlap($params===array(0));
+$row=array('dc_cost_id'=>38,'f_remain'=>100.25);
+verifyPrOverlap(prOverlapValidate($row,38)===$row);
+rejectPrOverlap($row,40);rejectPrOverlap(null,38);
+verifyPrOverlap(prOverlapValidate($row,40,true)===$row);
+foreach(array(0,-1) as $balance) { $row['f_remain']=$balance;rejectPrOverlap($row,38);rejectPrOverlap($row,40,true); }
+unset($row['f_remain']);rejectPrOverlap($row,38);
+echo "PASS: unit scope, admin visibility, document ownership, positive/zero/negative balances and missing selection\n";

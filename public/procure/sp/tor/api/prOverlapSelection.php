@@ -1,0 +1,36 @@
+<?php
+// Shared by the PR selector and save validation. Never trust client balances or scope.
+function prOverlapIsAdmin($session) {
+    return (int)($session['user_id'] ?? 0) === 1 || (int)($session['i_level'] ?? 0) === 1;
+}
+function prOverlapQuery($session, $id = 0) {
+    $where = "a.d_end_date >= CONVERT(date, GETDATE())";
+    $params = array();
+    if (!prOverlapIsAdmin($session)) {
+        $where .= " AND a.dc_cost_id = ?";
+        $params[] = (int)($session['dc_cost_id'] ?? 0);
+    }
+    if ($id > 0) { $where .= " AND a.bg_budget_dtl_overlap_id = ?"; $params[] = $id; }
+    $sql = "SELECT a.bg_budget_dtl_overlap_id AS id, a.c_code_ref, a.i_year, a.dc_cost_id,
+        ISNULL(a.f_total,0)
+        - ISNULL((SELECT SUM(ISNULL(r.f_amt,0)) FROM " . DB_NMU_EIS . "vw_bg_reserve_overlap r
+            WHERE r.c_code_overlap=a.c_code_ref AND (r.i_reserve=2 OR (r.i_reserve=3 AND ISNULL(r.i_finish,0)=0))),0)
+        - ISNULL((SELECT SUM(ISNULL(d.f_total,0)-ISNULL(ret.f_return,0))
+            FROM " . DB_NMU_EIS . "po_working_hdr h
+            INNER JOIN " . DB_NMU_EIS . "po_working_dtl d ON d.po_working_hdr_id=h.po_working_hdr_id
+            LEFT JOIN (SELECT po_working_hdr_id,SUM(ISNULL(f_return,0)) AS f_return
+                FROM " . DB_NMU_EIS . "po_return WHERE i_enable=1 GROUP BY po_working_hdr_id) ret
+                ON ret.po_working_hdr_id=h.po_working_hdr_id
+            WHERE h.i_enable=1 AND d.c_booking=a.c_code_ref),0) AS f_remain
+        FROM " . DB_NMU_EIS . "vw_bg_budget_overlap a WHERE " . $where . " ORDER BY a.i_year DESC,a.c_code_ref";
+    return array($sql,$params);
+}
+function prOverlapValidate($row, $owner, $admin = false) {
+    if (!$row || (!$admin && (int)$row['dc_cost_id'] !== (int)$owner)) {
+        throw new DomainException('กรุณาเลือกใบกันภายใต้หน่วยงานเจ้าของเรื่อง');
+    }
+    if (!isset($row['f_remain']) || (float)$row['f_remain'] <= 0) {
+        throw new DomainException('ใบกันมียอดเงินคงเหลือเป็นศูนย์ ไม่สามารถบันทึกได้');
+    }
+    return $row;
+}

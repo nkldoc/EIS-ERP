@@ -1,5 +1,9 @@
 /* global Ext, user_right_add, user_right_edit, user_right_delete */ ///
 // แสดงชื่อหน่วยงานเจ้าของเรื่องแทนรหัส เมื่อรายการของผู้ใช้คนนี้ไม่มีหน่วยงานที่บันทึกไว้
+Ext.isPrFormAdmin = function () {
+  var session = Ext.session || {};
+  return Number(session.user_id) === 1 || Number(session.i_level) === 1;
+};
 Ext.applyOwnerName = function () {
   var cb = Ext.getCmp("dc_cost2_idID");
   var p = Ext.pendingOwner;
@@ -1396,6 +1400,9 @@ Ext.AppUx = function (app, menu) {
         name: "i_type_bg",
       },
       {
+        name: "pr_overlap_code",
+      },
+      {
         name: "i_type_bgProject",
       },
       {
@@ -1781,7 +1788,7 @@ Ext.AppUx = function (app, menu) {
       winApp.show();
       // ส่งรายการแล้วจะอัพเดทไม่ได้
       if (Ext.selectRow.get("tor_status_id") > 0) {
-        Ext.getCmp("updateBuID").hide();
+        Ext.getCmp("updateBuID").setVisible(Ext.isPrFormAdmin());
         //                Ext.getCmp("saveDtlID").hide();
         Ext.getCmp("modesubdelID").hide();
       } else {
@@ -2192,7 +2199,7 @@ Ext.AppUx = function (app, menu) {
             Ext.cost_main = Ext.owner_cost;
           }
           // console.log(Ext.selectRow.data.c_code);
-          if (statusx == "edit") {
+          if (statusx == "edit" && !Ext.isPrFormAdmin()) {
             if(Ext.cost_main.baseParams.type == 'dc_cost' && Ext.session.dc_center_user != 1 && Ext.selectRow.data.c_code != null   ){
               Ext.getCmp("dc_cost2_idID").setReadOnly(true); 
             } 
@@ -2558,6 +2565,58 @@ Ext.AppUx = function (app, menu) {
                               this.getStore().clearFilter();
                             },
                           },
+                        }),
+                        new Ext.form.ComboBox({
+                          id: "prOverlapID", hiddenName: "pr_overlap_id",
+                          fieldLabel: "เลขที่ใบกัน", anchor: "65%", hidden: true,
+                          mode: "local", triggerAction: "all", editable: true,
+                          minChars: 0, queryDelay: 100, typeAhead: false,
+                          forceSelection: true, valueField: "id", displayField: "label",
+                          store: new Ext.data.JsonStore({
+                            url: "tor/api/mnTorControllerReq.php", root: "rows",
+                            baseParams: {mode: "PR_OVERLAP_LIST"},
+                            fields: ["id", "c_code_ref", "i_year", "dc_cost_id", "f_remain", "label"]
+                          }),
+                          listeners: {
+                            beforequery: function(q) {
+                              q.cancel = true;
+                              var c = q.combo, store = c.getStore();
+                              var query = q.forceAll ? "" : String(q.query || "").toLowerCase();
+                              var owner = Ext.getCmp("dc_cost2_idID").getValue();
+                              store.clearFilter(true);
+                              store.filterBy(function(r) {
+                                var allowed = store.reader.jsonData.is_admin || String(r.get("dc_cost_id")) === String(owner);
+                                return allowed && String(r.get("c_code_ref")).toLowerCase().indexOf(query) !== -1;
+                              });
+                              c.expand();
+                            },
+                            afterrender: function(c) {
+                              c.reloadDocuments = function() {
+                                var active = String(Ext.getCmp("i_type_bgID").getValue()) === "4";
+                                c.setVisible(active); c.setDisabled(!active); c.allowBlank = !active;
+                                if (!active) return;
+                                c.clearValue();
+                                c.getStore().load({callback: function(rows, options, ok) {
+                                  if (!ok) return;
+                                  var owner = Ext.getCmp("dc_cost2_idID").getValue();
+                                  var saved = Ext.selectRow ? Ext.selectRow.get("pr_overlap_code") : null;
+                                  rows.forEach(function(r) {
+                                    r.set("label", r.get("c_code_ref") + " (" + (Number(r.get("i_year")) + 543) + ") - คงเหลือ " + Ext.util.Format.number(r.get("f_remain"), "0,000.00") + " บาท");
+                                  });
+                                  c.getStore().filterBy(function(r) {return c.getStore().reader.jsonData.is_admin || String(r.get("dc_cost_id")) === String(owner);});
+                                  c.getStore().each(function(r) {if (saved && r.get("c_code_ref") === saved) c.setValue(r.id);});
+                                }});
+                              };
+                              Ext.getCmp("i_type_bgID").on("select", c.reloadDocuments);
+                              Ext.getCmp("dc_cost2_idID").on("select", c.reloadDocuments);
+                              c.reloadDocuments();
+                            }
+                          },
+                          validator: function() {
+                            if (this.disabled) return true;
+                            var r = this.getStore().getById(this.getValue());
+                            return r && Number(r.get("f_remain")) > 0 ? true : "กรุณาเลือกใบกันที่มีเงินคงเหลือมากกว่า 0";
+                          }
                         }),
                         {
                           layout: "column",
