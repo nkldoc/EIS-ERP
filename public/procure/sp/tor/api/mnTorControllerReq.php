@@ -50,14 +50,6 @@ $arrValue = array();
 
 //End fn updateStaus
 require_once __DIR__ . '/prOverlapSelection.php';
-if ($mode === 'PR_OVERLAP_LIST') {
-    list($overlapSql, $overlapParams) = prOverlapQuery($_SESSION);
-    $overlapStmt = $db->QueryParam($overlapSql, $overlapParams);
-    $rows = array();
-    while ($overlapStmt && ($row = $db->Fetch($overlapStmt))) $rows[] = $row;
-    echo json_encode(array('success' => (bool)$overlapStmt, 'is_admin' => prOverlapIsAdmin($_SESSION), 'rows' => $rows));
-    exit;
-}
 $prOverlap = null;
 $db->BeginTran();
 $d_tor_date = $data['d_tor_date'] ?? null;
@@ -99,7 +91,32 @@ function senMsgRealtime($msgType = 4, $msg = "ข้อความภาษา�
     curl_close($ch);
 }
 
-if (in_array($mode, array('ADD', 'UPDATE'), true) && (int)($data['i_type_bg'] ?? 0) === 4) {
+$overlapBooked = false;
+if ($mode === 'UPDATE') {
+    $bookedPr = $db->GetDataBySQL("SELECT i_type_bg,c_overlap,f_total_amt,dc_cost2_id,
+        dc_expense_budget_type_id,po_expense_id,
+        (SELECT TOP 1 r.bg_reserve_overlap_id FROM ".DB_NMU_EIS."bg_reserve_overlap r
+         WHERE r.pr_id=p.tor_id AND r.i_sys=".(int)I_SYS." AND r.i_enable=1 AND r.i_reserve=1) AS bg_reserve_overlap_id
+        FROM dbo.sp_tor p WITH (UPDLOCK,HOLDLOCK) WHERE tor_id=?",
+        array((int)($data['id'] ?? 0)));
+    $overlapBooked = !empty($bookedPr['bg_reserve_overlap_id']) && (int)$bookedPr['i_type_bg']===4;
+    if ($overlapBooked) {
+        list($docSql,$docParams)=prOverlapQuery($_SESSION,(int)($_REQUEST['pr_overlap_id'] ?? 0));
+        $doc = (int)($_REQUEST['pr_overlap_id'] ?? 0)>0 ? $db->GetDataBySQL($docSql,$docParams) : null;
+        $same = $doc && $doc['c_code_ref']===$bookedPr['c_overlap']
+            && (int)($data['i_type_bg'] ?? 0)===4
+            && (float)$f_total_amt===(float)$bookedPr['f_total_amt']
+            && (int)($data['dc_cost2_id'] ?? 0)===(int)$bookedPr['dc_cost2_id']
+            && (int)($data['dc_expense_budget_type_idTxt'][0] ?? 0)===(int)$bookedPr['dc_expense_budget_type_id']
+            && (int)($data['po_expense_id'] ?? 0)===(int)$bookedPr['po_expense_id'];
+        if (!$same) {
+            $db->RollBackTran();
+            echo json_encode(array('success'=>false,'msg'=>'This PR is already reserved; the document, department, fund and amount cannot be changed here'));
+            exit;
+        }
+    }
+}
+if (in_array($mode, array('ADD', 'UPDATE'), true) && !$overlapBooked && (int)($data['i_type_bg'] ?? 0) === 4) {
     try {
         $overlapId = (int)($_REQUEST['pr_overlap_id'] ?? 0);
         if ($overlapId <= 0) throw new DomainException('กรุณาเลือกใบกันก่อนบันทึก');

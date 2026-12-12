@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('public/procure/sp/tor/regTor_1.js','utf8');
 const start=src.lastIndexOf('new Ext.form.ComboBox({',src.indexOf('id: "prOverlapID"'));
-const end=src.indexOf('                          id: "frmPopPrStructorID"',start);
+const end=src.indexOf('                          xtype: "button", id: "prOverlapSaveID"',start);
 const block=src.slice(start,end);
 const component=block.slice(0,block.lastIndexOf('                        }),')+26)+';';
 let config; let type='4',owner=99,admin=false;

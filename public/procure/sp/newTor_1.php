@@ -20,6 +20,7 @@ if (!isset($_SESSION['user_id'])) {
         <!-- System ERP :: -->
         <script type="text/javascript">
             Ext.C_CODE_SYS = "SP";
+            Ext.prOverlapReserveToken = <?= json_encode(hash_hmac('sha256', 'pr-overlap-reserve|' . $_SESSION['user_id'], session_id())); ?>;
             if (!Ext.isEmpty(Ext.session)) {
                 //console.log(Ext.session);
             } else {

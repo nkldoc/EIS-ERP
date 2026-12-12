@@ -2573,8 +2573,8 @@ Ext.AppUx = function (app, menu) {
                           minChars: 0, queryDelay: 100, typeAhead: false,
                           forceSelection: true, valueField: "id", displayField: "label",
                           store: new Ext.data.JsonStore({
-                            url: "tor/api/mnTorControllerReq.php", root: "rows",
-                            baseParams: {mode: "PR_OVERLAP_LIST"},
+                            url: "tor/api/prOverlapController.php", root: "rows",
+                            baseParams: {mode: "LIST"},
                             fields: ["id", "c_code_ref", "i_year", "dc_cost_id", "f_remain", "label"]
                           }),
                           listeners: {
@@ -2616,6 +2616,68 @@ Ext.AppUx = function (app, menu) {
                             return r && Number(r.get("f_remain")) > 0 ? true : "กรุณาเลือกใบกันที่มีเงินคงเหลือมากกว่า 0";
                           }
                         }),
+                        {
+                          xtype: "button", id: "prOverlapSaveID", text: "บันทึกใบกัน",
+                          hidden: true,
+                          listeners: {afterrender: function(b) {
+                            var refresh = function() {
+                              b.setVisible(String(Ext.getCmp("i_type_bgID").getValue()) === "4" && Number(Ext.getCmp("torHdrID").getValue()) > 0);
+                            };
+                            Ext.getCmp("i_type_bgID").on("select", refresh);
+                            refresh();
+                          }},
+                          handler: function(b) {
+                            b.disable();
+                            Ext.Ajax.request({
+                              url: "tor/api/prOverlapController.php", method: "POST",
+                              params: {mode: "SAVE_SELECTION", pr_overlap_id: Ext.getCmp("prOverlapID").getValue(), id: Ext.getCmp("torHdrID").getValue(), csrf_token: Ext.prOverlapReserveToken},
+                              callback: function(options, ok, response) {
+                                b.enable();
+                                var result;
+                                try { result = Ext.decode(response.responseText); } catch(e) { result = {}; }
+                                if (!ok || !result.success) {
+                                  Ext.Msg.alert("Error", result.msg || "Unable to reserve overlap budget");
+                                  return;
+                                }
+                                Ext.Msg.alert("Success", result.c_overlap);
+                                if (Ext.selectRow) Ext.selectRow.set("pr_overlap_code", result.c_overlap);
+                                Ext.getCmp("prOverlapID").reloadDocuments();
+                                Ext.storeDtl.reload();
+                              }
+                            });
+                          }
+                        },
+                        {
+                          xtype: "button", id: "prOverlapReserveID", text: "จองใบกัน (ตามข้อมูล PR ที่บันทึกแล้ว)",
+                          hidden: true,
+                          listeners: {afterrender: function(b) {
+                            var refresh = function() {
+                              b.setVisible(String(Ext.getCmp("i_type_bgID").getValue()) === "4" && Number(Ext.getCmp("torHdrID").getValue()) > 0);
+                            };
+                            Ext.getCmp("i_type_bgID").on("select", refresh);
+                            refresh();
+                          }},
+                          handler: function(b) {
+                            b.disable();
+                            Ext.Ajax.request({
+                              url: "tor/api/prOverlapController.php", method: "POST",
+                              params: {mode: "RESERVE", pr_overlap_id: Ext.getCmp("prOverlapID").getValue(), id: Ext.getCmp("torHdrID").getValue(), csrf_token: Ext.prOverlapReserveToken},
+                              callback: function(options, ok, response) {
+                                b.enable();
+                                var result;
+                                try { result = Ext.decode(response.responseText); } catch(e) { result = {}; }
+                                if (!ok || !result.success) {
+                                  Ext.Msg.alert("Error", result.msg || "Unable to reserve overlap budget");
+                                  return;
+                                }
+                                Ext.Msg.alert("Success", "จองใบกัน #" + result.bg_reserve_overlap_id);
+                                b.disable();
+                                Ext.getCmp("prOverlapID").reloadDocuments();
+                                Ext.storeDtl.reload();
+                              }
+                            });
+                          }
+                        },
                         {
                           layout: "column",
                           id: "frmPopPrStructorID",

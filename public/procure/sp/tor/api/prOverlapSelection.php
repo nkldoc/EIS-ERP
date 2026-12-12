@@ -13,6 +13,11 @@ function prOverlapQuery($session, $id = 0) {
     if ($id > 0) { $where .= " AND a.bg_budget_dtl_overlap_id = ?"; $params[] = $id; }
     $sql = "SELECT a.bg_budget_dtl_overlap_id AS id, a.c_code_ref, a.i_year, a.dc_cost_id,
         ISNULL(a.f_total,0)
+        - ISNULL((SELECT SUM(ISNULL(p.f_amt,0)) FROM " . DB_NMU_EIS . "bg_reserve_overlap p
+            WHERE p.c_code_overlap=a.c_code_ref AND p.i_year=a.i_year AND p.i_reserve=1 AND p.i_enable=1
+            AND NOT EXISTS (SELECT 1 FROM " . DB_NMU_EIS . "bg_reserve_overlap nextStep
+                WHERE nextStep.pr_id=p.pr_id AND nextStep.i_sys=p.i_sys AND nextStep.i_enable=1
+                AND nextStep.c_code_overlap=p.c_code_overlap AND nextStep.i_reserve IN (2,3))),0)
         - ISNULL((SELECT SUM(ISNULL(r.f_amt,0)) FROM " . DB_NMU_EIS . "vw_bg_reserve_overlap r
             WHERE r.c_code_overlap=a.c_code_ref AND (r.i_reserve=2 OR (r.i_reserve=3 AND ISNULL(r.i_finish,0)=0))),0)
         - ISNULL((SELECT SUM(ISNULL(d.f_total,0)-ISNULL(ret.f_return,0))
