@@ -18,8 +18,17 @@
     if (previous) previous.close();
   }
   function end() { stopped = true; retire(); notify('unauthorized'); }
+  // การ์ด "เซสชันหมดอายุ" (lib/right/GrantPermission.php) กำลังล็อกอินใหม่ให้ ห้ามพาหน้าไปหน้าอื่น ไม่งั้นข้อมูลที่กรอกค้างไว้หาย
+  // เฉพาะหน้านี้เอง: หน้าบนสุดที่การ์ดเปิดอยู่จะนิ่ง ส่วน iframe ล็อกอินของการ์ดยังไปหน้าระบุชื่อผู้ดูแลในการ์ดได้
+  function recovering() { return window.__eisSessionRecovering === true; }
+  // เซสชันหมดอายุ: เปิดการ์ด "ทำงานต่อ" เอง (ไม่ต้องรอผู้ใช้กดบันทึก) ตัวเช็คยังลองต่อเป็นระยะ จึงกลับมาเชื่อมเองหลังล็อกอินใหม่
+  function sessionExpired() {
+    if (recovering()) return;
+    if (window.Ext && Ext.eisSessionNotify) { try { Ext.eisSessionNotify(); return; } catch (_) { /* ใช้ทางเดิมด้านล่าง */ } }
+    end();
+  }
   function replaced() {
-    if (replacementShown) return;
+    if (replacementShown || recovering()) return;
     replacementShown = true; end();
     var banner = document.createElement('div'); banner.setAttribute('role', 'alert');
     banner.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#ffffffee;display:grid;place-content:center;text-align:center;padding:24px;font:18px Tahoma,sans-serif;color:#17324d';
@@ -39,13 +48,13 @@
         if (response.status === 401) {
           var denial = await response.json().catch(function () { return {}; });
           if (controller.signal.aborted) throw new Error('Request cancelled');
-          if (denial.code === 'SESSION_REPLACED') replaced(); else end();
+          if (denial.code === 'SESSION_REPLACED') replaced(); else sessionExpired();
           throw new Error('Session ended');
         }
         if (response.status === 409) {
           var prompt = await response.json();
           if (controller.signal.aborted) throw new Error('Request cancelled');
-          if (prompt.code === 'ADMIN_NAME_REQUIRED') {
+          if (prompt.code === 'ADMIN_NAME_REQUIRED' && !recovering()) {
             var target = new URL(prompt.url || '/NMU_EIS/access/admin-identity.php', location.href);
             if (target.origin === location.origin && /^\/(?:procure|NMU_EIS)\/access\/admin-identity(?:\.php)?$/.test(target.pathname)) { end(); window.location.assign(target.href); }
           }
@@ -133,6 +142,13 @@
     var link = event.target.closest && event.target.closest('a');
     if (link && /\/(?:access\/)?logout(?:\.php)?(?:[?#]|$)/.test(link.href)) window.EISPresence.logout();
   });
+  // แท็บที่ถูกพักไว้ตัวจับเวลาจะช้า: กลับมาที่หน้านี้แล้วเช็คเซสชันทันที จะได้เห็นการ์ดหมดอายุเลย ไม่ต้องรอหรือกดเอง
+  function recheck() {
+    if (stopped || suspended || document.hidden || recovering()) return;
+    token().catch(function () { /* 401 เปิดการ์ดเองใน token() แล้ว */ });
+  }
+  document.addEventListener('visibilitychange', recheck);
+  window.addEventListener('focus', recheck);
   window.addEventListener('pagehide', function () { suspended = true; retire(); });
   window.addEventListener('pageshow', function (event) { if (event.persisted && !stopped) { suspended = false; connect(); } });
   window.addEventListener('offline', function () { retire(); notify('disconnected'); });

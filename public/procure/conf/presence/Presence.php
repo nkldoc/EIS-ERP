@@ -61,6 +61,6 @@ final class ProcurePresence
     public static function script(): string
     {
         if (!self::enabled() || empty($_SESSION['user_id'])) return '';
-        return '<link rel="stylesheet" href="/procure/assets/css/presence-chat.css?v=20261018-chat-admin-v3"><script>window.EISPresenceConfig={tokenUrl:"/procure/access/presence-token.php",loginUrl:"/NMU_permission/"};</script><script src="/procure/assets/js/presence-client.js?v=20261018-procure-widget"></script><script src="/procure/assets/js/presence-image-viewer.js?v=20261018-procure-widget"></script><script src="/procure/assets/js/presence-chat.js?v=20261018-chat-admin-v3"></script>';
+        return '<link rel="stylesheet" href="/procure/assets/css/presence-chat.css?v=20261018-chat-admin-v3"><script>window.EISPresenceConfig={tokenUrl:"/procure/access/presence-token.php",loginUrl:"/NMU_permission/"};</script><script src="/procure/assets/js/presence-client.js?v=20261212-session-card3"></script><script src="/procure/assets/js/presence-image-viewer.js?v=20261018-procure-widget"></script><script src="/procure/assets/js/presence-chat.js?v=20261018-chat-admin-v3"></script>';
     }
 }

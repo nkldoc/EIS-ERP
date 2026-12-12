@@ -740,7 +740,7 @@ function winDeliverWorkMedSup(rec) {
             var beforeVat = round2(total - currentVatAmt());
             var whtPercent = parseFloat(f_wht_percentFld.getValue()) || 0;
             var whtAmt = b_whtChk.getValue() ? round2(beforeVat * whtPercent / 100) : 0;
-            f_wht_amtFld.setValue(moneyStr(whtAmt));
+            f_wht_amtFld.setValue(whtAmt); // ช่องตัวเลข ห้ามใส่ข้อความมีจุลภาค (9,100.00 จะเหลือ 9)
             applyFinal();
         }
         // ตั้งยอดรวม VAT = ยอดรวมรายการ แล้วถอด VAT ใหม่จาก % (ตอนเปิด/แก้จำนวนเงินรายการ/
@@ -755,7 +755,7 @@ function winDeliverWorkMedSup(rec) {
             var total = round2(parseFloat(String(f_total_vatFld.getValue()).replace(/,/g, "")) || 0);
             var vatPercent = b_vatChk.getValue() ? (parseFloat(f_vat_percentFld.getValue()) || 0) : 0;
             var beforeVat = vatPercent > 0 ? total / (1 + vatPercent / 100) : total;
-            f_vat_amtFld.setValue(moneyStr(round2(total - beforeVat)));
+            f_vat_amtFld.setValue(round2(total - beforeVat));
             recalcWhtFromPercent();
         }
         // แก้ยอด VAT เอง - ยอดรวม VAT คงเดิม ยอดก่อน VAT = ยอดรวม VAT - VAT ใหม่ แล้วคิดหัก ณ

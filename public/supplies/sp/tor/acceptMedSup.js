@@ -508,7 +508,7 @@ function winCheckingDetailTab(rec) {
         var beforeVat = round2Accept(total - vatAmt);
         var whtPercent = b_whtChk.getValue() ? (parseFloat(f_wht_percentFld.getValue()) || 0) : 0;
         var whtAmt = b_whtChk.getValue() ? round2Accept(beforeVat * whtPercent / 100) : 0;
-        f_wht_amtFld.setValue(moneyStrAccept(whtAmt));
+        f_wht_amtFld.setValue(whtAmt); // ช่องตัวเลข ห้ามใส่ข้อความมีจุลภาค (9,100.00 จะเหลือ 9)
         applyFinal();
     }
     function recalcVatFromPercent() {
@@ -516,7 +516,7 @@ function winCheckingDetailTab(rec) {
         var vatPercent = b_vatChk.getValue() ? (parseFloat(f_vat_percentFld.getValue()) || 0) : 0;
         var beforeVat = vatPercent > 0 ? total / (1 + vatPercent / 100) : total;
         var vatAmt = round2Accept(total - beforeVat);
-        f_vat_amtFld.setValue(moneyStrAccept(vatAmt));
+        f_vat_amtFld.setValue(vatAmt);
         recalcWhtFromPercent();
     }
     [f_total_vatFld, f_vat_percentFld].forEach(function (fld) {

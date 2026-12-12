@@ -1276,9 +1276,15 @@ Ext.getApiBgAmount = function (value) {
 Ext.confirmSessionRenewal = function (action) {
         var result = action && action.result ? action.result : {};
         var message = String(result.msg || "");
-        var isExpired = result.session_expired === true || result.reval == 1 || /Session\s*หมดอายุ/i.test(message);
+        var isExpired = result.session_expired === true || /Session\s*หมดอายุ/i.test(message);
         if (!isExpired) {
                 return false;
+        }
+
+        // ใช้การ์ด "ทำงานต่อ" (lib/right/GrantPermission.php) ไม่โหลดหน้าใหม่ ข้อมูลที่กรอกไว้ยังอยู่
+        if (Ext.eisSessionNotify) {
+        	Ext.eisSessionNotify();
+        	return true;
         }
 
         if (Ext.sessionRenewalConfirmVisible) {
