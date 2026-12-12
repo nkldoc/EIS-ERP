@@ -24,6 +24,19 @@ if (!$userId) {
     $info[2] = $_SESSION['dc_cost_id'];
     $info[3] = date('Y-m-d H:i:s'); // วันที่และเวลา ปัจจุบัน
 }
+// ตอบ 200 เมื่อเซสชันใช้ได้ (หมดอายุจะตอบ 401 ไปตั้งแต่จุดเช็คด้านบน) การ์ด "เซสชันหมดอายุ" ใช้เช็คว่าเข้าสู่ระบบใหม่แล้ว
+if (($_REQUEST['mode'] ?? null) === 'SESSION_PING') {
+    // บัญชีผู้ดูแลที่ล็อกอินใหม่ยังต้องระบุชื่อผู้ดูแลก่อน ถึงจะถือว่าพร้อมทำงานต่อ
+    require_once __DIR__ . '/../../../conf/presence/AdminIdentity.php';
+    if (ProcureAdminIdentity::needsName()) {
+        http_response_code(409);
+        echo json_encode(['success' => false, 'code' => 'ADMIN_NAME_REQUIRED']);
+        exit;
+    }
+    echo json_encode(['success' => true]);
+    exit;
+}
+
 $db = new DatabaseServer();
 $date = new i_date();
 $util = new apiUtil();
