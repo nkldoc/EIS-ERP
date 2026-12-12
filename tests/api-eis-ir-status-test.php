@@ -43,7 +43,7 @@ ensure(count($mssql->queries)===5,'Foreign request never queries supplies; repla
 ensure($result[3]['records'][0]['d_no']==='D0370002538','Return actual D number');
 ensure(ErpIncomingStatus::stage(['ir_no'=>'IR1','ap_no'=>'AP1','withdrawal_id'=>9])['step']===2,'Link without D number is not complete');
 ensure(ErpIncomingStatus::stage(['ir_no'=>'','ap_no'=>'AP1','d_no'=>'D1','withdrawal_id'=>9])['step']===0,'No IR is still processing');
-foreach ([[],[(object)['pr_id'=>1]],[(object)['pr_id'=>'1 OR 1=1','po_id'=>2,'chk_id'=>3]],array_fill(0,101,(object)['pr_id'=>1,'po_id'=>2,'chk_id'=>3])] as $invalid) {
+foreach ([[],[(object)['pr_id'=>1]],[(object)['pr_id'=>'1 OR 1=1','po_id'=>2,'chk_id'=>3]],array_fill(0,1001,(object)['pr_id'=>1,'po_id'=>2,'chk_id'=>3])] as $invalid) {
     try {ErpIncomingStatus::queries((object)['data'=>$invalid]);throw new LogicException('Expected invalid input');}
     catch(InvalidArgumentException $e) {}
 }
@@ -66,3 +66,17 @@ $status=403;
 eval(substr($receiver,$logStart,$logEnd-$logStart));
 ensure(!isset($loggedBody->data),'Rejected query does not retain sensitive payload');
 echo "PASS: status query/response snapshots persist together and rejected requests omit payload\n";
+$batchBody = (object)['data'=>array_map(function($id) {
+    return (object)['pr_id'=>$id,'po_id'=>922,'chk_id'=>942];
+}, range(3000,3999))];
+$batchQueries = ErpIncomingStatus::queries($batchBody);
+$batchMysql = new StatusReadDb('mysql'); $batchMssql = new StatusReadDb('mssql');
+$batchResult = ErpIncomingStatus::lookup($batchMysql,$batchMssql,['id'=>7,'name'=>'sender'],$batchQueries);
+ensure(count($batchResult)===1000,'Accept full 1,000-item batch');
+ensure($batchResult[999]['pr_id']==='3999','Last item is processed in order');
+ensure(count($batchMssql->queries)===1000,'Each distinct reference is processed');
+$body=$batchBody; $status=200; $statusResult=$batchResult;
+eval(substr($receiver,$logStart,$logEnd-$logStart));
+$savedBatch=json_decode(json_encode($loggedBody),true);
+ensure(count($savedBatch['data'])===1000 && count($savedBatch['status_response']['data'])===1000,'Log includes all 1,000 requests and responses');
+echo "PASS: full 1,000-item batch validation, lookup, ordering and log snapshot\n";

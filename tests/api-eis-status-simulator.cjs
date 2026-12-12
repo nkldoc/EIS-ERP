@@ -16,7 +16,13 @@ for (let step=0; step<4; step++) {
 }
 assert.equal(sim.simulate({data:[...source.data,...source.data]},1).total,2);
 assert.equal(sim.references({data:[{pr_id:'001',po_id:'2',chk_id:'3'}]}).data[0].pr_id,'001');
-for (const payload of [{data:[]},{data:[{}]},{data:Array(101).fill(source.data[0])},
+for (const payload of [{data:[]},{data:[{}]},{data:Array(1001).fill(source.data[0])},
   {data:[{...source.data[0],chk_id:-1}]},{data:[{...source.data[0],po_id:Number.MAX_SAFE_INTEGER+1}]}]) assert.throws(()=>sim.references(payload));
 assert.throws(()=>sim.simulate(query,4));
+const batch = {data:Array.from({length:1000}, (_,index)=>({...source.data[0],pr_id:index+3000}))};
+assert.equal(sim.references(batch).data.length,1000);
+const batchResponse = sim.simulate(batch,3);
+assert.equal(batchResponse.total,1000);
+assert.equal(batchResponse.data[999].pr_id,3999);
+assert.equal(batchResponse.data[999].status.code,'WITHDRAWAL_CREATED');
 console.log('PASS: status-only references, four mock stages, explicit mock marker, multiple rows and invalid input.');
