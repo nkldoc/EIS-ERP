@@ -20,20 +20,23 @@ function medsupApiInboxOwner($suppliesDb, $userId)
 // Bridge to the persisted irV1 inbox. Uses the supplies session and MySQL connector.
 function medsupApiInbox($suppliesDb, $mode)
 {
+    $isAdmin = intval($_SESSION['user_id'] ?? 0) === 1 || intval($_SESSION['i_type_user'] ?? 0) === 2;
     $allowed = $suppliesDb->GetDataBySQL(
         "SELECT COUNT(*) FROM dc_menu m WHERE m.i_enable=1 AND m.i_delete=2
          AND m.c_filelocation LIKE ? AND (?=2 OR EXISTS
          (SELECT 1 FROM dc_user_menu u WHERE u.dc_menu_id=m.dc_menu_id AND u.dc_user_id=?))",
-        array('%ST00097%', intval($_SESSION['i_type_user'] ?? 0), intval($_SESSION['user_id']))
+        array('%ST00097%', $isAdmin ? 2 : intval($_SESSION['i_type_user'] ?? 0), intval($_SESSION['user_id']))
     );
     if (!$allowed) {
         imp_json(array('success'=>false, 'msg'=>'ไม่มีสิทธิ์นำเข้าสัญญาเวชภัณฑ์'));
     }
     // Resolve ownership from the logged-in user's record, never a client-supplied email.
     $owner = medsupApiInboxOwner($suppliesDb, $_SESSION['user_id']);
-    if (!$owner) {
+    if (!$owner && !$isAdmin) {
         imp_json(array('success'=>false, 'msg'=>'ไม่พบอีเมลผู้ใช้ กรุณาตรวจสอบอีเมลในทะเบียนผู้ใช้ก่อนรับรายการ API'));
     }
+    if (!$owner) $owner = array('email'=>'', 'name'=>(string)($_SESSION['user_name'] ?? 'Admin'));
+    $owner['is_admin'] = $isAdmin;
     require_once __DIR__ . '/../../_conf/mysql_connect.php';
     if (empty($_SESSION['medsup_api_inbox_csrf'])) $_SESSION['medsup_api_inbox_csrf'] = bin2hex(random_bytes(32));
     if ($mode === 'API_STATUS' && (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
@@ -41,11 +44,29 @@ function medsupApiInbox($suppliesDb, $mode)
         imp_json(array('success'=>false, 'msg'=>'กรุณาเปิดรายการ API ใหม่ก่อนเปลี่ยนสถานะ'));
     }
     try {
+        if ($mode === 'API_STATUS' && isset($_POST['responsible_email'])
+            && strtolower(trim((string)$_POST['responsible_email'])) !== $owner['email']) {
+            throw new InvalidArgumentException('ปรับสถานะได้เฉพาะรายการที่คุณเป็นผู้รับผิดชอบ');
+        }
         $mysql = spMysqlConnect();
         $result = $mode === 'API_STATUS'
             ? medsupApiInboxChangeStatus($mysql, $owner, $_POST, intval($_SESSION['user_id']))
             : medsupApiInboxFetch($mysql, $owner, $mode, $_REQUEST);
         $result['csrf_token'] = $_SESSION['medsup_api_inbox_csrf'];
+        if ($isAdmin && $mode === 'API_LIST' && !empty($result['data'])) {
+            $emails = array_values(array_unique(array_filter(array_column($result['data'], 'responsible_email'))));
+            $names = array();
+            if ($emails) {
+                $marks = implode(',', array_fill(0, count($emails), '?'));
+                $stmt = $suppliesDb->QueryParam("SELECT LOWER(LTRIM(RTRIM(COALESCE(NULLIF(LTRIM(RTRIM(e.c_email)),''),u.c_user_name)))) AS email,
+                    u.c_full_name FROM dbo.dc_user u LEFT JOIN dbo.dc_emp e ON e.dc_emp_id=u.dc_emp_id
+                    WHERE u.i_enable=1 AND u.i_delete=2 AND
+                    LOWER(LTRIM(RTRIM(COALESCE(NULLIF(LTRIM(RTRIM(e.c_email)),''),u.c_user_name)))) IN ($marks)", $emails);
+                while ($row = $suppliesDb->Fetch($stmt)) $names[$row['email']] = $row['c_full_name'];
+            }
+            foreach ($result['data'] as &$row) $row['responsible_name'] = $names[$row['responsible_email']] ?? ($row['responsible_email'] ?: 'ไม่ระบุผู้รับผิดชอบ');
+            unset($row);
+        }
     } catch (InvalidArgumentException $e) {
         imp_json(array('success'=>false, 'msg'=>$e->getMessage()));
     } catch (Throwable $e) {
@@ -60,53 +81,67 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
 {
         $emailExpression = "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END, '$.responsible_email'))))";
         $statusJoin = " LEFT JOIN sp_erp_api_import_status s ON s.request_id=q.request_id AND s.owner_email=$emailExpression ";
+        $admin = !empty($owner['is_admin']);
         // Use the saved route, not a URL provided by the browser. Both deployed prefixes are supported.
         $filter = "l.status_code=200 AND l.method='POST'
             AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')
-            AND q.confirmed_at IS NULL
-            AND LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(
-                CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END,
-                '$.responsible_email'))))=?";
+            AND q.confirmed_at IS NULL";
+        $scopeParams = array();
+        if (!$admin) {
+            $filter .= " AND $emailExpression=?";
+            $scopeParams[] = $owner['email'];
+        }
         if ($mode === 'API_LIST') {
             $status = (string)($request['status_filter'] ?? '1');
             if (!in_array($status, array('0','1','all'), true)) {
                 throw new InvalidArgumentException('ตัวกรองสถานะไม่ถูกต้อง');
             }
-            $params = array($owner['email']);
+            $params = $scopeParams;
             if ($status !== 'all') {
                 $filter .= ' AND COALESCE(s.is_active,1)=?';
                 $params[] = intval($status);
             }
             $page = max(1, min(100000, intval($request['page'] ?? 1)));
             $offset = ($page - 1) * 25;
-            $count = $mysql->prepare("SELECT COUNT(DISTINCT q.request_id)
+            $countExpression = $admin ? "COUNT(DISTINCT q.request_id,COALESCE($emailExpression,''))" : 'COUNT(DISTINCT q.request_id)';
+            $count = $mysql->prepare("SELECT $countExpression
                 FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
                 WHERE $filter");
             $count->execute($params);
             $total = intval($count->fetchColumn());
             $list = $mysql->prepare("SELECT q.request_id, l.received_at, l.username, COUNT(*) AS row_count,
+                    COALESCE($emailExpression,'') AS responsible_email,
                     COALESCE(s.is_active,1) AS is_active, s.reason AS status_reason,
                     s.changed_name AS status_changed_name,s.changed_at AS status_changed_at
                 FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
-                WHERE $filter GROUP BY q.request_id,l.received_at,l.username,s.is_active,s.reason,s.changed_name,s.changed_at
-                ORDER BY l.received_at DESC,q.request_id DESC LIMIT 25 OFFSET $offset");
+                WHERE $filter GROUP BY q.request_id,l.received_at,l.username,$emailExpression,s.is_active,s.reason,s.changed_name,s.changed_at
+                ORDER BY l.received_at DESC,q.request_id DESC,responsible_email LIMIT 25 OFFSET $offset");
             $list->execute($params);
             $rows = $list->fetchAll(PDO::FETCH_ASSOC);
             foreach ($rows as &$row) {
-                $row['responsible_name'] = $owner['name'];
-                $row['responsible_email'] = $owner['email'];
+                $email = $admin ? (string)($row['responsible_email'] ?? '') : $owner['email'];
+                $row['responsible_name'] = $admin ? $email : $owner['name'];
+                $row['responsible_email'] = $email;
+                $row['can_manage_status'] = $email !== '' && $email === $owner['email'] ? 1 : 0;
             }
             unset($row);
-            return array('success'=>true, 'data'=>$rows, 'total'=>$total, 'page'=>$page);
+            return array('success'=>true, 'data'=>$rows, 'total'=>$total, 'page'=>$page, 'is_admin'=>$admin);
         }
         $requestId = (string)($request['request_id'] ?? '');
         if (!preg_match('/^[a-f0-9]{32}$/D', $requestId)) {
             return array('success'=>false, 'msg'=>'เลข Request ไม่ถูกต้อง');
         }
+        if ($admin) {
+            if (!isset($request['responsible_email']) || !is_string($request['responsible_email'])) {
+                return array('success'=>false, 'msg'=>'กรุณาเลือกผู้รับผิดชอบจากรายการ API');
+            }
+            $filter .= " AND COALESCE($emailExpression,'')=?";
+            $scopeParams[] = strtolower(trim($request['responsible_email']));
+        }
         $stmt = $mysql->prepare("SELECT q.payload FROM sp_erp_confirmation q
             JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
             WHERE $filter AND q.request_id=? AND COALESCE(s.is_active,1)=1 ORDER BY q.item_index LIMIT 1001");
-        $stmt->execute(array($owner['email'], $requestId));
+        $stmt->execute(array_merge($scopeParams, array($requestId)));
         $items = array();
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $item = json_decode($row['payload']);

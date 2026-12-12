@@ -547,7 +547,7 @@ function medSupImportCancel(rec, hdrIds, onDone, codes) {
 }
 
 // หน้าต่างนำเข้าใหม่: ชื่อรายการ + ไฟล์ -> ตรวจสอบ (แสดงรายละเอียด) -> บันทึก
-function winMedSupImportNew() {
+function winMedSupImportNew(options) {
     var parsedRows = null;   // แถวจากไฟล์ (ส่งให้ PHP) ของรอบตรวจสอบล่าสุด
     var previewRows = [];    // แถวที่แสดงในตารางก่อนบันทึก (ค่าจากไฟล์ + ผลตรวจ + _chk = ติ๊กเลือกไว้)
     var fileName = "";
@@ -1018,7 +1018,7 @@ function winMedSupImportNew() {
     function chooseApiRequest() {
         var page = 1, total = 0, loading = false, csrfToken = '';
         var store = new Ext.data.JsonStore({fields: ['request_id', 'received_at', 'username', 'responsible_name', 'responsible_email', 'row_count',
-            'is_active', 'status_reason', 'status_changed_name', 'status_changed_at']});
+            'is_active', 'status_reason', 'status_changed_name', 'status_changed_at', 'can_manage_status']});
         var pager = new Ext.Toolbar.TextItem('');
         var filterEnabled = new Ext.form.Checkbox({boxLabel: 'กรองสถานะ', checked: true,
             listeners: {check: function (field, checked) {
@@ -1031,14 +1031,15 @@ function winMedSupImportNew() {
             valueField: 'value', displayField: 'label',
             listeners: {select: function () {page = 1; load();}}});
         function active(record) {return record && Number(record.get('is_active')) === 1;}
+        function canManageStatus(record) {return record && Number(record.get('can_manage_status')) === 1;}
         function syncSelection() {
             var record = grid.getSelectionModel().getSelected();
             select.setDisabled(loading || !active(record));
-            statusBtn.setDisabled(loading || !record || !csrfToken);
+            statusBtn.setDisabled(loading || !canManageStatus(record) || !csrfToken);
         }
         var statusBtn = new Ext.Button({text: 'ปรับสถานะ', disabled: true, handler: function () {
             var record = grid.getSelectionModel().getSelected();
-            if (!record || loading || !csrfToken) return;
+            if (!canManageStatus(record) || loading || !csrfToken) return;
             var previous = active(record) ? 1 : 0, next = previous ? 0 : 1;
             Ext.Msg.prompt('ปรับสถานะเป็น ' + (next ? 'ใช้งาน' : 'ไม่ใช้งาน'),
                 'กรุณาระบุเหตุผล (ไม่เกิน 1,000 ตัวอักษร)', function (button, reason) {
@@ -1050,6 +1051,7 @@ function winMedSupImportNew() {
                     loading = true; syncSelection();
                     Ext.Ajax.request({url: Ext.MEDSUP_IMPORT_URL, method: 'POST',
                         params: {mode: 'API_STATUS', request_id: record.get('request_id'), is_active: next,
+                            responsible_email: record.get('responsible_email'),
                             expected_is_active: previous, reason: reason, csrf_token: csrfToken},
                         callback: function (options, success, response) {
                             if (picker.destroyed || picker.isDestroyed) return;
@@ -1068,7 +1070,7 @@ function winMedSupImportNew() {
             if (!active(record) || loading) return;
             loading = true; syncSelection();
             Ext.Ajax.request({url: Ext.MEDSUP_IMPORT_URL, method: 'GET',
-                params: {mode: 'API_ROWS', request_id: record.get('request_id')},
+                params: {mode: 'API_ROWS', request_id: record.get('request_id'), responsible_email: record.get('responsible_email')},
                 callback: function (options, success, response) {
                     if (picker.destroyed || picker.isDestroyed || win.destroyed || win.isDestroyed) return;
                     loading = false; syncSelection();
@@ -1111,7 +1113,7 @@ function winMedSupImportNew() {
                 {text: 'ถัดไป', handler: function () {if (page * 25 < total && !loading) {page++; load();}}},
                 '-', pager, '->', {text: 'รีเฟรช', handler: function () {if (!loading) load();}}]
         });
-        var picker = new Ext.Window({title: 'รายการ API irV1 ของฉันที่รอนำเข้า', width: 1000, height: 430,
+        var picker = new Ext.Window({title: 'รายการ API irV1 ที่รอนำเข้า', width: 1000, height: 430,
             modal: true, layout: 'fit', items: [grid],
             buttons: [statusBtn, select, {text: 'ปิด', handler: function () {picker.destroy();}}]});
         function load() {
@@ -1127,6 +1129,7 @@ function winMedSupImportNew() {
                         if (!success || !result.success) throw new Error(result.msg || 'โหลดคิว API ไม่สำเร็จ');
                         total = Number(result.total);
                         csrfToken = result.csrf_token || '';
+                        if (picker.setTitle) picker.setTitle(result.is_admin ? 'รายการ API irV1 ของผู้ใช้ทั้งหมด' : 'รายการ API irV1 ของฉันที่รอนำเข้า');
                         store.loadData(result.data);
                         syncSelection();
                         pager.setText('หน้า ' + page + ' / ' + Math.max(1, Math.ceil(total / 25)) + ' — ' + total + ' Request');
@@ -1348,6 +1351,9 @@ function winMedSupImportNew() {
             updateExportBtn();
         }
     });
+    if (options && options.openApi === true) {
+        chooseApiRequest();
+    }
 }
 
 Ext.util.CSS.createStyleSheet(
@@ -1389,6 +1395,7 @@ Ext.AppUx = function (app, menu) {
                 store: Ext.storeMedSupImportList,
                 tbar: [
                     {text: "นำเข้าใหม่", iconCls: "icon-add", handler: winMedSupImportNew},
+                    {text: "นำเข้า API", iconCls: "icon-add", handler: function () { winMedSupImportNew({openApi: true}); }},
                     "-",
                     {
                         text: "ยกเลิกชุดนำเข้า", iconCls: "icon-clear",

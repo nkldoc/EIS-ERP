@@ -55,7 +55,7 @@ function Control(config = {}) {
     this.getValue = () => this.checked === undefined ? this.value : this.checked;
     this.show = () => {this.rendered = true;};
     this.destroy = () => {this.destroyed = true;};
-    this.getSelectionModel = () => ({getSelected: () => ({get: key => key === 'is_active' ? selectedActive : 'a'.repeat(32)})});
+    this.getSelectionModel = () => ({getSelected: () => ({get: key => key === 'is_active' ? selectedActive : key === 'can_manage_status' ? 1 : 'a'.repeat(32)})});
     this.loadData = rows => {this.rows = rows;};
     this.removeAll = () => {this.rows = [];};
 }
