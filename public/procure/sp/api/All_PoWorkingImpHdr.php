@@ -45,7 +45,7 @@ if ($_REQUEST["type"] == "dc_cost_all") {
     $levelCondition = "i_last = 1 AND i_enable = 1 AND i_delete = 2";
     // หน่วยงานเพิ่มเติมที่บัญชีนี้เลือกเป็นหน่วยงานเจ้าของเรื่องได้ นอกเหนือจากกลุ่มเดียวกัน
     $extraOwnerByUser = array(
-        61587 => 80, // Former unit of current dc_cost_id 135
+        61629 => 80, // Procure user for center user 61587; former unit of dc_cost_id 135
         60687 => 119, // suphatsorn.sam (dc_user_id ใน EIS_PROCURE) => กองทุนวิจัย
         60681 => 115, // paradee.che => มหาวิทยาลัยนวมินทราธิราช (ส่วนกลาง) รหัส 01020000
     );

@@ -4,7 +4,7 @@ function prOverlapIsAdmin($session) {
     return (int)($session['user_id'] ?? 0) === 1 || (int)($session['dc_center_user'] ?? 0) === 1;
 }
 function prOverlapHasLegacyCost($session) {
-    return (int)($session['user_id'] ?? 0) === 61587 && (int)($session['dc_cost_id'] ?? 0) === 135;
+    return ((int)($session['user_id'] ?? 0) === 61629 || (int)($session['dc_center_user'] ?? 0) === 61587) && (int)($session['dc_cost_id'] ?? 0) === 135;
 }
 function prOverlapQuery($session, $id = 0) {
     $where = "a.d_end_date >= CONVERT(date, GETDATE())";
