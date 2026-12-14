@@ -358,6 +358,10 @@ function imp_validate($db, $inputRows)
             $groups[$seq] = array("h" => $h, "firstRow" => $rowNo, "periods" => array(), "rowIdx" => array());
         } else {
             foreach ($headerKeys as $k) {
+                // c_overlap เก็บต่อรายการรับของด้วย (แต่ละงวด/ปีใช้ใบกันคนละใบได้) จึงไม่นับเป็นข้อมูลหัวสัญญาที่ต้องตรงกัน
+                if ($k === "c_overlap") {
+                    continue;
+                }
                 $v = imp_str($in[$k] ?? "");
                 if ($v !== "" && $v !== $groups[$seq]["h"][$k]) {
                     $errs[] = "ข้อมูลหัวสัญญาไม่ตรงกับแถวแรกของลำดับสัญญา {$seq} (แถว {$groups[$seq]["firstRow"]})";
@@ -407,9 +411,40 @@ function imp_validate($db, $inputRows)
             );
         } else {
             $pFirst = $groups[$seq]["periods"][$groups[$seq]["pmap"][$pKey]];
+            // งวดคร่อมปีงบประมาณ: แต่ละปีแยกแถว และกรอกจำนวนเงินงวดเฉพาะส่วนของปีนั้น (เช่น 2569 = 2,636.38, 2570 = 11,763.62)
+            // ยอดงวดรวม = ผลรวมของแต่ละปี (นับปีละครั้ง) แถวของปีเดิมต้องมียอดเท่าเดิม
+            $pIdxX = $groups[$seq]["pmap"][$pKey];
+            $rowYearX = imp_str($in["year"] ?? "");
+            if ($rowYearX === "") {
+                $rowYearX = imp_str($pFirst["year_first"] ?? "");
+            }
+            $amtRawX = imp_str($in["period_amt"] ?? "");
+            $amtX = $amtRawX !== "" ? imp_num($amtRawX) : null;
+            $skipAmtCheck = false;
+            if ($amtX !== null && $amtX > 0 && ctype_digit($rowYearX)) {
+                if (!isset($groups[$seq]["periods"][$pIdxX]["year_amts"])) {
+                    $groups[$seq]["periods"][$pIdxX]["year_amts"] = array(imp_str($pFirst["year_first"] ?? "") => floatval($pFirst["f_fund_amt_dtl"] ?? 0));
+                }
+                $ya = $groups[$seq]["periods"][$pIdxX]["year_amts"];
+                // กรอกยอดเท่ายอดงวดเดิม/ยอดรวมปัจจุบัน = วิธีเดิมที่ซ้ำยอดงวดเต็มทุกแถว ไม่ถือเป็นส่วนของปีใหม่
+                $repeatsTotal = abs(floatval($pFirst["f_fund_amt_dtl"] ?? 0) - $amtX) <= 0.005
+                    || abs(floatval($groups[$seq]["periods"][$pIdxX]["f_fund_amt_dtl"] ?? 0) - $amtX) <= 0.005;
+                if (!isset($ya[$rowYearX]) && $repeatsTotal) {
+                    $skipAmtCheck = true;
+                } elseif (!isset($ya[$rowYearX])) {
+                    $groups[$seq]["periods"][$pIdxX]["year_amts"][$rowYearX] = $amtX;
+                    $groups[$seq]["periods"][$pIdxX]["f_fund_amt_dtl"] = round(floatval($pFirst["f_fund_amt_dtl"] ?? 0) + $amtX, 2);
+                    $skipAmtCheck = true;
+                } elseif (abs($ya[$rowYearX] - $amtX) <= 0.005) {
+                    $skipAmtCheck = true;
+                }
+            }
             foreach ($periodKeys as $k) {
                 // เลขงวด (doc_ref) ต่างกันในงวดเดียวกันได้ (ใช้ลำดับรับของ 01/02 ต่อใบแจ้งหนี้) - ใช้ของแถวแรก
                 if ($k === "doc_ref") {
+                    continue;
+                }
+                if ($k === "period_amt" && $skipAmtCheck) {
                     continue;
                 }
                 $v = imp_str($in[$k] ?? "");

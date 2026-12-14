@@ -939,7 +939,40 @@ function winMedSupImportNew(options) {
         });
     }
 
+    // แถวซ้ำทุกช่อง (ยกเว้นเลขแถว/ลำดับสัญญา) ที่ตัดออกจากไฟล์รอบล่าสุด - แสดงในผลตรวจสอบ
+    var lastDupRemoved = [];
+
     function prepareRows(out, autoSequence) {
+        // [ผู้ใช้ขอ] แถวที่ซ้ำกันทุกช่อง = ตัดออกอัตโนมัติ เก็บแถวแรกไว้ (กันยอดรับของนับซ้ำ)
+        lastDupRemoved = [];
+        var dupSeen = {};
+        for (var di = 0; di < out.length; di++) {
+            var dupRow = out[di];
+            var dupKey = JSON.stringify(Object.keys(dupRow).sort().filter(function (k) {
+                return k !== "_row" && k !== "seq";
+            }).map(function (k) {
+                return [k, String(dupRow[k] == null ? "" : dupRow[k]).replace(/\s+/g, " ").replace(/^ | $/g, "")];
+            }));
+            // รายการรับของเดียวกัน (สัญญา+งวด+ปี+ใบแจ้งหนี้+ยอด+วันรับ+รายละเอียด) แต่ข้อมูลหัวสัญญาเพี้ยนเล็กน้อย (เช่น วันเริ่มสัญญาต่างกัน 1 วัน)
+            // ก็ถือเป็นแถวซ้ำ ใช้ข้อมูลของแถวแรก
+            var rcKey = "";
+            if (String(dupRow.rc_code == null ? "" : dupRow.rc_code).replace(/\s+/g, "") !== "" || String(dupRow.rc_amt == null ? "" : dupRow.rc_amt) !== "") {
+                rcKey = "RC" + JSON.stringify(["contract_code", "period", "year", "rc_code", "rc_erp", "rc_amt", "rc_date", "rc_detail", "chk_id"].map(function (k) {
+                    return String(dupRow[k] == null ? "" : dupRow[k]).replace(/\s+/g, " ").replace(/^ | $/g, "");
+                }));
+            }
+            var dupAt = dupSeen[dupKey] !== undefined ? dupSeen[dupKey] : (rcKey !== "" ? dupSeen[rcKey] : undefined);
+            if (dupAt !== undefined) {
+                lastDupRemoved.push({row: dupRow._row, same: dupAt, partial: dupSeen[dupKey] === undefined});
+                out.splice(di, 1);
+                di--;
+            } else {
+                dupSeen[dupKey] = dupRow._row;
+                if (rcKey !== "") {
+                    dupSeen[rcKey] = dupRow._row;
+                }
+            }
+        }
                 var roundSuffix = /\s*[(\[（]\s*ค\.?\s*(\d+)\s*[)\]）]\s*$/;
                 var roundGroups = {};
                 var numOf = function (v) { return parseFloat(String(v == null ? "" : v).replace(/,/g, "")); };
@@ -1199,6 +1232,12 @@ function winMedSupImportNew(options) {
                     + (ok ? "<span style=\"color:#080;\">&#10004; ข้อมูลถูกต้อง พร้อมบันทึก</span>"
                         : "<span style=\"color:#c00;\">ผิดพลาด " + res.error_rows + " แถว (ตัวแดง) - แก้ไฟล์แล้วตรวจสอบใหม่ หรือติ๊ก \"นำเข้า\" เฉพาะสัญญาที่ถูกต้อง</span>")
                 );
+                if (lastDupRemoved.length) {
+                    summaryFld.setValue(summaryFld.getValue() + "<br><span style=\"color:#c60;\">ตัดแถวซ้ำออกอัตโนมัติ " + lastDupRemoved.length
+                        + " แถว (ข้อมูลเหมือนแถวก่อนหน้าทุกช่อง): " + lastDupRemoved.slice(0, 15).map(function (d) {
+                            return "แถว " + d.row + " ซ้ำแถว " + d.same + (d.partial ? " (รายการรับของเดียวกัน แต่ข้อมูลหัวสัญญาต่างกัน ใช้ของแถวแรก)" : "");
+                        }).join(", ") + (lastDupRemoved.length > 15 ? " ..." : "") + "</span>");
+                }
                 if (noRsv.length) {
                     var noRsvMsg = "ไม่พบการจองในระบบงบ " + noRsv.length + " รายการ (ติ๊กเลือกให้แล้ว)";
                     // หมายเหตุให้ผู้ใช้เข้าใจความหมายของข้อความ "ไม่พบการจองในระบบงบ"
