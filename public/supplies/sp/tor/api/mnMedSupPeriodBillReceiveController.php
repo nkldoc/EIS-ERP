@@ -1067,8 +1067,10 @@ switch ($mode) {
         $hasWdCol = intval($db->GetDataBySQL("select case when col_length('NMU_ERP.dbo.sp_tor_period_bill_checking', 'c_code_ref') is not null then 1 else 0 end", array()));
         if ($hasWdCol && !empty($irCodes)) {
             $wdCount = intval($db->GetDataBySQL(
-                "select count(*) from NMU_ERP.dbo.sp_tor_period_bill_checking
-                  where i_enabled = 1 and isnull(c_code_ref, '') <> '' and c_ir_code in ({$irPh})",
+                "select count(*) from NMU_ERP.dbo.sp_tor_period_bill_checking c
+                  where c.i_enabled = 1 and isnull(c.c_code_ref, '') <> '' and c.c_ir_code in ({$irPh})
+                  and not (exists (select 1 from " . DB_NMU_EIS . "po_working_hdr hx where hx.c_code_ref = c.c_code_ref)
+                           and not exists (select 1 from " . DB_NMU_EIS . "po_working_hdr hy where hy.c_code_ref = c.c_code_ref and hy.i_enable = 1))",
                 $irCodes
             ));
             if ($wdCount > 0) {
@@ -1144,8 +1146,10 @@ switch ($mode) {
             $irPh = implode(",", array_fill(0, max(1, count($irCodes)), "?"));
             if ($hasWdCol && !empty($irCodes)) {
                 $wdCountG = intval($db->GetDataBySQL(
-                    "select count(*) from NMU_ERP.dbo.sp_tor_period_bill_checking
-                      where i_enabled = 1 and isnull(c_code_ref, '') <> '' and c_ir_code in ({$irPh})",
+                    "select count(*) from NMU_ERP.dbo.sp_tor_period_bill_checking c
+                      where c.i_enabled = 1 and isnull(c.c_code_ref, '') <> '' and c.c_ir_code in ({$irPh})
+                      and not (exists (select 1 from " . DB_NMU_EIS . "po_working_hdr hx where hx.c_code_ref = c.c_code_ref)
+                               and not exists (select 1 from " . DB_NMU_EIS . "po_working_hdr hy where hy.c_code_ref = c.c_code_ref and hy.i_enable = 1))",
                     $irCodes
                 ));
                 if ($wdCountG > 0) {
