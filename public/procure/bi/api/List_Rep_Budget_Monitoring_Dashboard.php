@@ -45,6 +45,10 @@ if (class_exists('DatabaseServer') && function_exists('sqlsrv_connect') && defin
 // Build response
 $response = ['data' => [], 'year_th' => 0, 'year_en' => 0, 'totalCount' => 0];
 $fn = isset($_REQUEST['fn']) ? $_REQUEST['fn'] : '';
+// ปีที่ต้องขยายรายการแหล่งเงินคงที่ (ยังไม่เคยกำหนดค่า: เดิมไม่ได้ประกาศตัวแปร ทำให้ in_array() ขึ้น error บน PHP 8)
+// ว่าง = ข้ามส่วนขยาย ถ้าต้องการใช้ ให้ใส่ปีใน $fixedYears และชื่อแหล่งเงินใน $fixedSources
+$fixedYears = isset($fixedYears) && is_array($fixedYears) ? $fixedYears : [];
+$fixedSources = isset($fixedSources) && is_array($fixedSources) ? $fixedSources : [];
 
 if ($fn === 'List_QueryParam') {
 	$year_th = isset($_REQUEST['year_th']) ? intval($_REQUEST['year_th']) : (date('Y') + 543);

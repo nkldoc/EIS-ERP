@@ -12,6 +12,12 @@
     return years;
   }
 
+  // ปีงบประมาณ (ค.ศ.): ตุลาคม-ธันวาคม ถือเป็นปีงบของปีถัดไป เช่น 2 ธ.ค. 2569 = ปีงบ 2570 (ค.ศ. 2027)
+  function fiscalYearEn() {
+    const d = new Date();
+    return d.getMonth() >= 9 ? d.getFullYear() + 1 : d.getFullYear();
+  }
+
   function getQS() {
     const url = new URL(window.location.href);
     return {
@@ -99,7 +105,7 @@
 
     // ค่าเริ่มต้นจาก query string (หรือปีปัจจุบัน)
     const qs = getQS();
-    const year_th_init = qs.year_th || String(new Date().getFullYear() + 543);
+    const year_th_init = qs.year_th || String(fiscalYearEn() + 543);
     const year_en_init = qs.year_en || String(Number(year_th_init) - 543);
 
     sel.value = year_th_init;
@@ -1373,10 +1379,15 @@ return Array.from(map.values())
 
     // สร้าง dropdown ปี + ได้ค่าเริ่มต้น
     const init = initYearSelect();
-    const year_th = init?.year_th_init || String(new Date().getFullYear() + 543);
-    const year_en = init?.year_en_init || String(new Date().getFullYear());
+    const year_th = init?.year_th_init || String(fiscalYearEn() + 543);
+    const year_en = init?.year_en_init || String(fiscalYearEn());
 
     // โหลดข้อมูลตามปี
-    loadAll({ year_th, year_en, ...(window.ASSET_ONLY ? { asset_only: 1 } : {}) });
+    const baseParams = { year_th, year_en, ...(window.ASSET_ONLY ? { asset_only: 1 } : {}) };
+    loadAll({ ...baseParams, ...(window.ASSET_ONLY ? { asset_plan: "06" } : {}) });
+    window.reloadAssetPlan = function (plan) {
+      DONUT_SELECTED.clear();
+      loadAll({ ...baseParams, asset_plan: plan });
+    };
   });
 })();

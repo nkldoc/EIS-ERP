@@ -42,6 +42,12 @@ function List_QueryParam()
 	// เหลือเฉพาะ PR ที่รหัสแผน (sp_tor_plan.plan_code) ขึ้นต้น 05- หรือ 06- และลงท้ายปีที่เลือก เช่น 06-OPH-000-001-2570
 	// และตัด PR ของโครงการหลายปี (ชื่อมีช่วงปี เช่น 2568-2571)
 	$asset_only = !empty($_REQUEST["asset_only"]);
+	// แผนที่เลือกในหน้า (05 หรือ 06; ค่าเริ่มต้น 06) ใช้กรองยอดจอง/ตรวจรับ/เบิกจ่าย และงบตามแผน
+	$assetPlan = "06"; $assetPlanLabel = "06";
+	if (isset($_REQUEST["asset_plan"])) {
+		if ($_REQUEST["asset_plan"] === "05") { $assetPlan = "05"; $assetPlanLabel = "05"; }
+		elseif ($_REQUEST["asset_plan"] === "all") { $assetPlan = "0[56]"; $assetPlanLabel = "05+06"; }
+	}
 	$asset_filter_sql = "";
 	if ($asset_only) {
 		$asset_filter_sql = "
@@ -53,9 +59,9 @@ WHERE NOT (
 		FROM NMU_ERP..sp_tor t
 			INNER JOIN NMU_ERP..sp_tor_plan p ON p.tor_id = t.tor_id AND p.i_enabled = 1
 		WHERE t.tor_id = #temp_bg_reserve_money.pr_id
-			AND (p.plan_code LIKE '05-%' OR p.plan_code LIKE '06-%')
+			AND p.plan_code LIKE '{$assetPlan}-%'
 			AND p.plan_code LIKE '%-{$yearTh}'
-			AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9]%[-–]%25[0-9][0-9]%'
+			AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9][-–]25[0-9][0-9]%' AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9] [-–] 25[0-9][0-9]%'
 	)
 )
 ";
@@ -86,6 +92,9 @@ WHERE i_enable = 1
 	AND a.i_year = {$yearEn}
 GROUP BY i_sys, i_pr_type, i_year, dc_cost_acc_id, dc_cost_id, pr_id, po_id, chk_id, i_reserve, i_finish, dc_budget_type_id, bg_expense_id
 
+-- ดัชนีสำหรับ subquery ที่ผูกกับ pr_id (ลดเวลาเดิมจากการสแกนซ้ำทั้งตาราง)
+CREATE INDEX ix_perf_temp1 ON #temp_1 (pr_id, i_sys, i_reserve) INCLUDE (po_id, i_pr_type, dc_budget_type_id, bg_expense_id, f_amt, i_last, i_success);
+
 SELECT *
 	, CASE 
 		WHEN i_reserve = 2 
@@ -99,6 +108,8 @@ SELECT *
 	END AS f_amt_pay
 INTO #temp_2
 FROM #temp_1 a
+
+CREATE INDEX ix_perf_temp2 ON #temp_2 (i_sys, pr_id, i_pr_type, dc_budget_type_id, i_last) INCLUDE (po_id, i_reserve, i_finish, f_amt, f_amt_pay, i_last_max, bg_expense_id, dc_cost_id, dc_cost_acc_id, i_year, chk_id);
 
 SELECT
 	i_sys
@@ -490,13 +501,16 @@ unset($item);
 		// งบประมาณรวม = ผลรวมวงเงินแผน 06 ทั้งหมด (NMU_ERP..sp_plan_budget ทุกสถานะ) แยกตามแหล่งเงินของแผน
 		// เพิ่มเป็นแถวงบ 1 แถวต่อแหล่งเงิน (ยอดจองเป็น 0) ให้โดนัท/การ์ดสรุปรวมงบเท่ากับยอดแผน 06
 		// แผนที่ยังไม่ได้ระบุแหล่งเงิน (dc_expense_budget_type_id เป็น NULL) ไม่ถูกนับในแหล่งเงินไหน
+		// แผนที่นำเข้ายอดแยกตามแหล่งเงินจาก Excel (c_fund_split) บวกตามยอดแยกด้านล่าง ไม่นับตามแหล่งเงินของแผน
+		$hasSplit = intval($db->GetDataBySQL("select case when col_length('NMU_ERP.dbo.sp_plan_budget', 'c_fund_split') is not null then 1 else 0 end", array())) === 1;
+		$noSplit = $hasSplit ? "AND b.c_fund_split IS NULL" : "";
 		$sqlPlanFund = "SET NOCOUNT ON
 SELECT b.dc_expense_budget_type_id AS fund_id
 	, (SELECT TOP 1 c_name FROM NMU_DATACENTER..dc_expense_budget_type WHERE dc_expense_budget_type_id = b.dc_expense_budget_type_id) AS fund_name
 	, SUM(ISNULL(b.f_budget, 0)) AS f_total
 FROM NMU_ERP..sp_plan_budget b
-WHERE b.i_enabled = 1 AND b.i_year = {$yearTh} AND b.plan_code LIKE '06-%'
-	AND b.dc_expense_budget_type_id IS NOT NULL
+WHERE b.i_enabled = 1 AND b.i_year = {$yearTh} AND b.plan_code LIKE '{$assetPlan}-%'
+	AND b.dc_expense_budget_type_id IS NOT NULL {$noSplit}
 GROUP BY b.dc_expense_budget_type_id";
 		$planFundRows = array();   // fund_id => array(fund_name, total)
 		$stmtPlan = $db->QueryParam($sqlPlanFund, array());
@@ -510,23 +524,34 @@ GROUP BY b.dc_expense_budget_type_id";
 		// ใช้เฉพาะเมื่อ PR ที่ผูกรหัสแผนเดียว (ไม่นับ PR หลายรหัสแผน กันนับซ้ำ) จองเงินรวม >= วงเงินแผน (ยอดครอบคลุมเต็ม)
 		// ยอดที่แบ่งให้แต่ละแหล่ง = ยอดจองของแหล่งนั้น ปรับสัดส่วนให้รวมเท่าวงเงินแผนพอดี
 		$sqlNullFund = "SET NOCOUNT ON
-SELECT b.plan_code, b.f_budget, r.dc_budget_type_id AS fund_id, SUM(ISNULL(r.f_amt, 0)) AS amt
+;WITH cand AS (
+    SELECT b.plan_code, b.f_budget, t.tor_id
+    FROM NMU_ERP..sp_plan_budget b
+        INNER JOIN NMU_ERP..sp_tor t ON t.c_code = b.c_pr_code AND t.i_enabled = 1
+    WHERE b.i_enabled = 1 AND b.i_year = {$yearTh} AND b.plan_code LIKE '{$assetPlan}-%' AND b.dc_expense_budget_type_id IS NULL
+    UNION
+    SELECT b.plan_code, b.f_budget, p.tor_id
+    FROM NMU_ERP..sp_plan_budget b
+        INNER JOIN NMU_ERP..sp_tor_plan p ON p.plan_code = b.plan_code AND p.i_enabled = 1
+        INNER JOIN NMU_ERP..sp_tor t ON t.tor_id = p.tor_id AND t.i_enabled = 1
+    WHERE b.i_enabled = 1 AND b.i_year = {$yearTh} AND b.plan_code LIKE '{$assetPlan}-%' AND b.dc_expense_budget_type_id IS NULL
+),
+single AS (
+    SELECT tor_id FROM NMU_ERP..sp_tor_plan WHERE i_enabled = 1 GROUP BY tor_id HAVING COUNT(*) <= 1
+    UNION
+    SELECT t.tor_id FROM NMU_ERP..sp_tor t WHERE NOT EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan q WHERE q.tor_id = t.tor_id AND q.i_enabled = 1)
+)
+SELECT c.plan_code, c.f_budget, r.dc_budget_type_id AS fund_id, SUM(ISNULL(r.f_amt, 0)) AS amt
 	, (SELECT TOP 1 c_name FROM NMU_DATACENTER..dc_expense_budget_type WHERE dc_expense_budget_type_id = r.dc_budget_type_id) AS fund_name
-FROM NMU_ERP..sp_plan_budget b
-	-- PR ของแผน: ผูกในตารางผูกแผน (sp_tor_plan) หรือ ถ้ายังไม่ผูก ใช้เลข PR ที่ระบุไว้ในข้อมูลแผน (c_pr_code)
-	INNER JOIN NMU_ERP..sp_tor t ON t.i_enabled = 1
-		AND (t.tor_id IN (SELECT p.tor_id FROM NMU_ERP..sp_tor_plan p WHERE p.plan_code = b.plan_code AND p.i_enabled = 1)
-			OR t.c_code = b.c_pr_code)
-	INNER JOIN NMU_EIS..bg_reserve_money r
-		ON r.pr_id = t.tor_id AND r.i_sys = 1 AND r.i_enable = 1 AND r.i_reserve = 1 AND ISNULL(r.i_last, 0) = 1
-WHERE b.i_enabled = 1 AND b.i_year = {$yearTh} AND b.plan_code LIKE '06-%' AND b.dc_expense_budget_type_id IS NULL
-	AND (SELECT COUNT(*) FROM NMU_ERP..sp_tor_plan q WHERE q.tor_id = t.tor_id AND q.i_enabled = 1) <= 1
-GROUP BY b.plan_code, b.f_budget, r.dc_budget_type_id";
+FROM cand c
+    INNER JOIN single s ON s.tor_id = c.tor_id
+    INNER JOIN NMU_EIS..bg_reserve_money r ON r.pr_id = c.tor_id AND r.i_sys = 1 AND r.i_enable = 1 AND r.i_reserve = 1 AND ISNULL(r.i_last, 0) = 1
+GROUP BY c.plan_code, c.f_budget, r.dc_budget_type_id";
 		$nullPlans = array();   // plan_code => array(budget, funds => array(fund_id => amt), names => array)
 		// รายการแผนที่ยังไม่ระบุแหล่งเงินทั้งหมด (รวมแผนที่ยังไม่มีการจองเงินเลย ซึ่งวงเงินจะเข้าช่อง "ไม่ระบุแหล่งเงิน")
 		$stmtNullList = $db->QueryParam("SET NOCOUNT ON
 SELECT plan_code, f_budget FROM NMU_ERP..sp_plan_budget
-WHERE i_enabled = 1 AND i_year = {$yearTh} AND plan_code LIKE '06-%' AND dc_expense_budget_type_id IS NULL AND ISNULL(f_budget, 0) > 0", array());
+WHERE i_enabled = 1 AND i_year = {$yearTh} AND plan_code LIKE '{$assetPlan}-%' AND dc_expense_budget_type_id IS NULL AND ISNULL(f_budget, 0) > 0", array());
 		if ($stmtNullList) {
 			while ($nl = $db->Fetch($stmtNullList)) {
 				$nullPlans[$nl["plan_code"]] = array("budget" => (float) $nl["f_budget"], "funds" => array(), "names" => array());
@@ -541,6 +566,22 @@ WHERE i_enabled = 1 AND i_year = {$yearTh} AND plan_code LIKE '06-%' AND dc_expe
 				}
 				$nullPlans[$pc]["funds"][intval($nf["fund_id"])] = (float) $nf["amt"];
 				$nullPlans[$pc]["names"][intval($nf["fund_id"])] = $nf["fund_name"];
+			}
+		}
+		if ($hasSplit) {
+			$stmtSp = $db->QueryParam("SET NOCOUNT ON
+SELECT plan_code, c_fund_split FROM NMU_ERP..sp_plan_budget
+WHERE i_enabled = 1 AND i_year = {$yearTh} AND plan_code LIKE '{$assetPlan}-%' AND c_fund_split IS NOT NULL", array());
+			while ($stmtSp && ($sp = $db->Fetch($stmtSp))) {
+				unset($nullPlans[$sp["plan_code"]]);
+				foreach ((array) json_decode($sp["c_fund_split"], true) as $fid => $p) {
+					$fid = intval($fid);
+					if (!isset($planFundRows[$fid])) {
+						$name = $db->GetDataBySQL("select top 1 c_name from NMU_DATACENTER..dc_expense_budget_type where dc_expense_budget_type_id = " . $fid, array());
+						$planFundRows[$fid] = array("fund_name" => $name, "total" => 0.0);
+					}
+					$planFundRows[$fid]["total"] += (float) $p["budget"];
+				}
 			}
 		}
 		// ยอดที่จองไปแล้วลงแหล่งเงินตามจริง (ถ้าจองรวมเกินวงเงินแผน ปรับสัดส่วนให้รวมเท่าวงเงิน)
@@ -571,7 +612,7 @@ WHERE i_enabled = 1 AND i_year = {$yearTh} AND plan_code LIKE '06-%' AND dc_expe
 				${$root}[] = array(
 					"no"                         => 0,
 					"c_name"                     => $pf["fund_name"],
-					"bg_expense"                 => "งบตามแผน 06",
+					"bg_expense"                 => "งบตามแผน " . $assetPlanLabel,
 					"bg_expense_id"              => 0,
 					"dc_expense_budget_type_id"  => intval($fundId),
 					"f_plan_begin"               => 0,

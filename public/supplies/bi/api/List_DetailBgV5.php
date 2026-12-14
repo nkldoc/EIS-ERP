@@ -27,6 +27,16 @@ function List_QueryParam()
 
 	$detailMap = [];
 
+	// asset_plan (05 / 06 / all): เหลือเฉพาะ PR ที่ผูกรหัสแผนนั้น (sp_tor_plan) ลงท้ายปีที่เลือก และตัดโครงการหลายปี — ตรงกับหน้า ByAsset
+	$assetPlanSql = "";
+	if (isset($_REQUEST["asset_plan"]) && in_array($_REQUEST["asset_plan"], array("05", "06", "all"), true)) {
+		$ap = $_REQUEST["asset_plan"] === "all" ? "0[56]" : $_REQUEST["asset_plan"];
+		$apYear = intval(@$_REQUEST["year_th"]);
+		$assetPlanSql = " AND EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan p INNER JOIN NMU_ERP..sp_tor t ON t.tor_id = p.tor_id
+			WHERE t.tor_id = a.pr_id AND p.i_enabled = 1 AND p.plan_code LIKE '{$ap}-%' AND p.plan_code LIKE '%-{$apYear}'
+			AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9][-–]25[0-9][0-9]%' AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9] [-–] 25[0-9][0-9]%') ";
+	}
+
 	// ---- WHERE สำหรับ #temp_1 (bg_reserve_money) ----
 	// [FIX] ห้ามกรอง dc_cost_id / i_year / bg_expense_id / dc_budget_type_id / i_pr_type ตรงนี้เด็ดขาด
 	// เพราะ window function ใน #temp_1 (i_last, i_reserve_max, i_success) คำนวณด้วย
@@ -138,6 +148,7 @@ function List_QueryParam()
 						WHERE a.i_reserve != 3
 							AND a.i_sys = 1
 							{$whereFinal}
+							{$assetPlanSql}
 
 						-- ====== Result Set 2: ยอดรวมงบประมาณ (SP_BG_BUDGET_SUM) ======
 						DECLARE @TEMP_SP_BG_BUDGET_SUM TABLE (

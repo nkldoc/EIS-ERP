@@ -9,10 +9,10 @@
 
   // สถานะรหัสแผน 4 แบบ (ระบบตัดสินที่ API จาก PR ที่ผูกรหัสแผน + ยอดเทียบวงเงินแผน)
   const STATUS = {
-    1: { label: "รับเรื่องแล้ว", color: "#2e7d32", bg: "#e8f5e9", hint: "มี PR ผูกรหัสแผนและจองเงินแล้ว (ยอดคงเหลือดูที่คอลัมน์ คงเหลือ)" },
-    2: { label: "ยังไม่ได้รับเรื่อง", color: "#616161", bg: "#eeeeee", hint: "ยังไม่มี PR ผูกรหัสแผน" },
-    3: { label: "รอดำเนินการ", color: "#e65100", bg: "#fff3e0", hint: "มี PR ผูกรหัสแผนแล้ว แต่ยังไม่จองเงิน (ยังไม่ผ่านจัดสรรเงินงบประมาณ)" },
-    4: { label: "ยกเลิก", color: "#c62828", bg: "#ffebee", hint: "PR ที่ผูกถูกยกเลิกทั้งหมด" },
+    1: { label: "รับเรื่องแล้ว", color: "#2e7d32", bg: "#e8f5e9", hint: "ตามสถานะในไฟล์ Excel: ได้รับเรื่องแล้ว (ยอดคงเหลือดูที่คอลัมน์ คงเหลือ)" },
+    2: { label: "ยังไม่ได้รับเรื่อง", color: "#616161", bg: "#eeeeee", hint: "ตามสถานะในไฟล์ Excel: ยังไม่ได้รับเรื่อง" },
+    3: { label: "รอดำเนินการ", color: "#e65100", bg: "#fff3e0", hint: "ตามสถานะในไฟล์ Excel: อยู่ระหว่างดำเนินการ" },
+    4: { label: "ยกเลิก", color: "#c62828", bg: "#ffebee", hint: "ตามสถานะในไฟล์ Excel: ยกเลิก" },
   };
 
   const COLS = 11;
@@ -51,9 +51,11 @@
         .filter((c) => c && c !== "-")
         .forEach((c) => prs.add(c))
     );
-    window.ASSET_PLAN_STATS = { plans: rows.length, prs: prs.size };
+    // แผนที่จองหลายแหล่งเงินถูกแยกเป็นหลายแถว (รหัสแผนเดิม) นับเป็น 1 แผน
+    const nPlans = new Set(rows.map((r) => String(r.plan_code))).size;
+    window.ASSET_PLAN_STATS = { plans: nPlans, prs: prs.size };
     const el = document.getElementById("assetPlanPrValue");
-    if (el) el.textContent = rows.length + " แผน / " + prs.size + " PR";
+    if (el) el.textContent = nPlans + " แผน / " + prs.size + " PR";
   }
 
   // ปุ่มสถานะ: ทั้งหมด + 4 สถานะ พร้อมจำนวนแผนและวงเงิน (นับตามปุ่ม 05/06 และแหล่งเงินที่เลือก ก่อนกรองสถานะ)
@@ -62,11 +64,15 @@
     if (!bar) return;
     const sum = { 0: { n: 0, b: 0 } };
     [1, 2, 3, 4].forEach((k) => (sum[k] = { n: 0, b: 0 }));
+    const seen = { 0: new Set() };
+    [1, 2, 3, 4].forEach((k) => (seen[k] = new Set()));
     scopeRows.forEach((r) => {
-      sum[0].n++;
+      // นับแผนละ 1 (แผนที่จองหลายแหล่งเงินถูกแยกหลายแถว รหัสแผนเดิม) ส่วนวงเงินรวมทุกแถว
+      const pc = String(r.plan_code);
+      if (!seen[0].has(pc)) { seen[0].add(pc); sum[0].n++; }
       sum[0].b += r.budget || 0;
       if (sum[r.status]) {
-        sum[r.status].n++;
+        if (!seen[r.status].has(pc)) { seen[r.status].add(pc); sum[r.status].n++; }
         sum[r.status].b += r.budget || 0;
       }
     });
@@ -131,7 +137,7 @@
           <td>${badge(r.status)}</td>
           <td class="text-left">${esc(r.bg_expense || "-")}</td>
           <td class="text-left">${esc(r.plan_name)}</td>
-          <td>${esc(r.fund_name || "-")}</td>
+          <td>${esc(r.fund_name || "-")}${r.fund_note ? ' <span style="color:#d32f2f;font-weight:bold;white-space:nowrap">' + esc(r.fund_note) + "</span>" : ""}</td>
           <td class="text-right">${fmtN(r.budget)}</td>
           <td>${esc(r.pr_code || "-")}</td>
           <td>${esc(r.doc_ref || "-")}</td>
@@ -149,6 +155,7 @@
     document.querySelectorAll("#planFilter [data-plan]").forEach((btn) => {
       btn.addEventListener("click", () => {
         CUR = btn.dataset.plan;
+        if (typeof window.reloadAssetPlan === "function") window.reloadAssetPlan(CUR);
         document.querySelectorAll("#planFilter [data-plan]").forEach((b) => b.classList.toggle("active", b === btn));
         render(ALL_ROWS);
       });

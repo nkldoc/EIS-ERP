@@ -18,6 +18,8 @@ if (!defined('__VPRODUCT_')) define('__VPRODUCT_', time());
 <div class="ps-wrap">
 	<div class="ps-title">
 		<span>📊 แดชบอร์ดสรุปภาพรวมและประสิทธิภาพการจัดซื้อจัดจ้าง ประจำปีงบประมาณ <span id="psYearLabel">-</span></span>
+		<span id="psPlanBar" class="ps-fundbar"></span>
+		<a href="Budget_Plan_Import.php" class="ps-import" title="นำเข้าไฟล์ Excel ทะเบียนคุมการใช้จ่าย เพื่อให้แดชบอร์ดตรงกับ Excel" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#fff;font-size:13px;font-weight:400;text-decoration:underline">📥 นำเข้าไฟล์แผน (Excel)</a>
 		<select id="psYear" class="ps-year"></select>
 	</div>
 
@@ -29,26 +31,47 @@ if (!defined('__VPRODUCT_')) define('__VPRODUCT_', time());
 		<!-- KPI -->
 		<div class="ps-kpis">
 			<div class="ps-kpi">
-				<div class="ps-kpi-t">งบประมาณจัดสรรรวม</div>
-				<div class="ps-kpi-s" id="kpiBudgetSub">กรอบงบเงินเฉพาะรายการที่ทำสัญญา</div>
+				<div class="ps-kpi-t">1. ยอดงบประมาณจัดสรรรวม</div>
+				<div class="ps-kpi-s" id="kpiBudgetSub">-</div>
 				<div class="ps-kpi-v" id="kpiBudget">-</div>
 			</div>
 			<div class="ps-kpi">
-				<div class="ps-kpi-t">ยอดทำสัญญารวมจริง</div>
-				<div class="ps-kpi-s">เฉพาะ จองสัญญา (PO) ตาม Dashboard งบประมาณ</div>
+				<div class="ps-kpi-t">2. ยอดการจองเงิน</div>
+				<div class="ps-kpi-s" id="kpiReserveSub">-</div>
+				<div class="ps-kpi-v" id="kpiReserve">-</div>
+			</div>
+			<div class="ps-kpi ps-kpi-green">
+				<div class="ps-kpi-t">3. ยอดคงเหลือหลังขออนุมัติ</div>
+				<div class="ps-kpi-s" id="kpiAfterReserveSub">-</div>
+				<div class="ps-kpi-v ps-green" id="kpiAfterReserve">-</div>
+			</div>
+			<div class="ps-kpi">
+				<div class="ps-kpi-t">4. ยอดทำสัญญา</div>
+				<div class="ps-kpi-s" id="kpiContractSub">-</div>
 				<div class="ps-kpi-v" id="kpiContract">-</div>
 			</div>
 			<div class="ps-kpi ps-kpi-green">
-				<div class="ps-kpi-t">ยอดเงินที่ประหยัดได้</div>
+				<div class="ps-kpi-t">5. ยอดคงเหลือหลังการทำสัญญา</div>
 				<div class="ps-kpi-s" id="kpiSaveSub">-</div>
 				<div class="ps-kpi-v ps-green" id="kpiSave">-</div>
 			</div>
-			<div class="ps-kpi">
-				<div class="ps-kpi-t">จำนวนรายการจัดซื้อจัดจ้าง (PR)</div>
-				<div class="ps-kpi-s" id="kpiCountSub">-</div>
-				<div class="ps-kpi-v" id="kpiCount">-</div>
+			<div class="ps-kpi" id="kpiBox6" style="display:none">
+				<div class="ps-kpi-t">6.</div>
+				<div class="ps-kpi-s" id="kpiExtraSub">-</div>
+				<div class="ps-kpi-v" id="kpiExtra">-</div>
 			</div>
 		</div>
+
+		<div id="psXlNote" class="ps-xlnote" style="display:none"></div>
+		<!-- สถานะรหัสแผน (05/06) : จำนวน PR และจำนวนแผน -->
+		<div class="ps-kpis ps-kpis4">
+			<div class="ps-kpi ps-st" data-st="0" style="background:#e8edfb;border-color:#3454d1"><div class="ps-kpi-t" style="color:#3454d1;font-weight:bold">ทั้งหมด</div><div class="ps-kpi-s">ทุกสถานะ</div><div class="ps-kpi-v" id="stAll" style="color:#3454d1">-</div></div>
+			<div class="ps-kpi ps-st" data-st="1" style="background:#e8f5e9;border-color:#2e7d32"><div class="ps-kpi-t" style="color:#2e7d32;font-weight:bold">1 จองเงินแล้ว</div><div class="ps-kpi-s">สถานะ: จองเงินแล้ว</div><div class="ps-kpi-v" id="stRecv" style="color:#2e7d32">-</div></div>
+			<div class="ps-kpi ps-st" data-st="2" style="background:#eeeeee;border-color:#616161"><div class="ps-kpi-t" style="color:#616161;font-weight:bold">2 ยังไม่ได้รับเรื่อง</div><div class="ps-kpi-s">สถานะในไฟล์ Excel: ยังไม่ได้รับเรื่อง</div><div class="ps-kpi-v" id="stNone" style="color:#616161">-</div></div>
+			<div class="ps-kpi ps-st" data-st="3" style="background:#fff3e0;border-color:#e65100"><div class="ps-kpi-t" style="color:#e65100;font-weight:bold">3 รอการจองเงิน</div><div class="ps-kpi-s">สถานะ: รอการจองเงิน</div><div class="ps-kpi-v" id="stWait" style="color:#e65100">-</div></div>
+			<div class="ps-kpi ps-st" data-st="4" style="background:#ffebee;border-color:#c62828"><div class="ps-kpi-t" style="color:#c62828;font-weight:bold">4 ยกเลิก</div><div class="ps-kpi-s">สถานะในไฟล์ Excel: ยกเลิก</div><div class="ps-kpi-v" id="stCancel" style="color:#c62828">-</div></div>
+		</div>
+		<div id="stDetail" style="display:none;margin:0 16px 8px"></div>
 
 		<div class="ps-row">
 			<div class="ps-col">
@@ -60,18 +83,18 @@ if (!defined('__VPRODUCT_')) define('__VPRODUCT_', time());
 			<div class="ps-col">
 				<div class="ps-h">📌 สรุปการใช้จ่ายแยกตามแหล่งเงินทุน</div>
 				<table class="ps-tbl" id="tblFund"></table>
-				<div class="ps-h ps-h2">🍩 สัดส่วนงบประมาณทำสัญญาแยกตามแหล่งเงินทุน</div>
+				<div class="ps-h ps-h2">🍩 สัดส่วนยอดที่ใช้ (จองแล้ว) แยกตามแหล่งเงินทุน · คลิกเพื่อกรองกราฟประเภท</div>
 				<div id="chartFund" class="ps-chart"></div>
 			</div>
 		</div>
 
 		<div class="ps-row">
 			<div class="ps-col ps-col-wide">
-				<div class="ps-h">📌 สรุปการใช้จ่ายแยกตามประเภทค่าใช้จ่าย</div>
+				<div class="ps-h">📌 สรุปการใช้จ่ายแยกตามหมวดเงิน (คลิกหมวดเพื่อดูรายการ)</div>
 				<table class="ps-tbl" id="tblType"></table>
 			</div>
 			<div class="ps-col ps-col-narrow">
-				<div class="ps-h">📊 กราฟยอดทำสัญญาแยกตามประเภทค่าใช้จ่าย</div>
+				<div class="ps-h">📊 กราฟยอดที่ใช้แยกตามประเภทค่าใช้จ่าย (ตามแหล่งเงินที่เลือก)</div>
 				<div id="chartType" class="ps-chart ps-chart-tall"></div>
 			</div>
 		</div>
