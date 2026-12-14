@@ -48,3 +48,5 @@ HTTPS certificate ผ่านการตรวจสอบจากเคร�
   "time": "..."
 }
 URL พร้อมใช้งาน: https://dev-eis.nmu.ac.th/supplies/
+
+**ทดสอบเทสขึ้นระบบ
