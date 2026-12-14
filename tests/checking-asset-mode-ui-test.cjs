@@ -1,9 +1,10 @@
 ﻿const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('public/procure/sp/tor/checking.js', 'utf8');
+for (const workspace of ['procure', 'supplies']) {
+const source = fs.readFileSync('public/' + workspace + '/sp/tor/checking.js', 'utf8');
 const start = source.indexOf('Ext.applyCheckingAssetAccounting =');
-const end = source.indexOf('Ext.setCheckingModeValue =', start);
+const end = source.indexOf('\n};', start) + 4;
 for (const rule of ['asset', 'holding', 'wip']) {
     const radios = [0, 1, 2].map(inputValue => ({inputValue, setValue(v) {this.checked = v;}, setDisabled(v) {this.disabled = v;}}));
     const workMode = {show() {}, items: {each(fn) {radios.forEach(fn);}}};
@@ -18,3 +19,5 @@ const button = source.slice(source.indexOf('id: "ButtonsproductID"'), source.ind
 assert(button.includes('callback: function (options, success, response)'));
 assert(button.includes('result.success === false'));
 console.log('Checking asset radio modes and add-item response checks passed');
+
+}

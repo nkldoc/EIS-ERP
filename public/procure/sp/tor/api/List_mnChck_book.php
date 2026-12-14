@@ -55,7 +55,15 @@ $tor_type_show = $_REQUEST['tor_type_show'] ?? null;
 $i_post = $_REQUEST['i_post'] ?? null;
 if ($type == "po_money_overlap") {
        
-$po_id = $_REQUEST["po_id"]?? 0;  
+$po_id = $_REQUEST["po_id"]?? 0;
+// The PR editor must also find PR-stage reservations that have not acquired a PO yet.
+$lookupByPr = ($_REQUEST['lookup_scope'] ?? '') === 'pr';
+$lookupId = intval($lookupByPr ? ($_REQUEST['pr_id'] ?? 0) : $po_id);
+if ($lookupId <= 0) {
+    echo json_encode(array('success'=>true, 'rows'=>array()));
+    exit();
+}
+$lookupColumn = $lookupByPr ? 'pr_id' : 'po_id';
 
 // =============================
 // SQL
@@ -84,10 +92,10 @@ SELECT
     dc_cost_acc_id 
 FROM NMU_EIS..bg_reserve_overlap 
 WHERE i_sys = 3 and i_enable=1
-AND po_id = ? 
+AND {$lookupColumn} = ?
 ORDER BY bg_reserve_overlap_id 
 "; 
-$params = array($po_id); 
+$params = array($lookupId);
 //echo $db->debugSql($sql,$params);
 //exit();
 $stmt = $db->QueryParam($sql, $params);

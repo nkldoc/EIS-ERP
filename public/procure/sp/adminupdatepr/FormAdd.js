@@ -3121,6 +3121,7 @@ Ext.gridEditMoneyOverlapfn = (rec) => {
     autoLoad: true,
     baseParams: {
       type: "po_money_overlap",
+            lookup_scope: "pr",
       pr_id: rec.get("id"),
       po_id: rec.get("sp_tor_contract_id"),
       sp_tor_id: rec.get("sp_tor_id"),
