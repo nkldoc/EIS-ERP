@@ -23,7 +23,7 @@ function prOverlapReserve($db, $session, $id, $expectedDocumentId = 0) {
         if ($row['c_code_ref']===$pr['c_overlap'] && (int)$row['i_year']===(int)$pr['i_yyyy_overlap']) { $doc=$row;break; }
     }
     if ($stmt) $db->FreeSTMT($stmt);
-    prOverlapValidate($doc,$pr['dc_cost2_id'],prOverlapIsAdmin($session));
+    prOverlapValidate($doc,$pr['dc_cost2_id'],prOverlapIsAdmin($session), $session);
     if ($expectedDocumentId>0 && (int)$doc['id']!==$expectedDocumentId) throw new DomainException('Save the selected overlap document before reserving');
     $amount=round((float)$pr['f_total_amt'],2);
     if ($amount<=0 || $amount>round((float)$doc['f_remain'],2)) throw new DomainException('Insufficient overlap balance for this PR');
@@ -91,7 +91,7 @@ function prOverlapSaveSelection($db, $session, $id, $documentId) {
     if ($existing) throw new DomainException('This PR already has an overlap reservation');
     if ($documentId<=0) throw new DomainException('Please select an overlap document');
     list($sql,$params)=prOverlapQuery($session,$documentId);
-    $doc=prOverlapValidate($db->GetDataBySQL($sql,$params),$pr['dc_cost2_id'],prOverlapIsAdmin($session));
+    $doc=prOverlapValidate($db->GetDataBySQL($sql,$params),$pr['dc_cost2_id'],prOverlapIsAdmin($session), $session);
     $stmt=$db->QueryParam("UPDATE dbo.sp_tor SET c_overlap=?,i_yyyy_overlap=?,i_overlap=1,
         dc_user_update_id=?,dc_user_update_cost_id=?,d_update=GETDATE() WHERE tor_id=?",
         array($doc['c_code_ref'],$doc['i_year'],$session['user_id'],$session['dc_cost_id'],$id));

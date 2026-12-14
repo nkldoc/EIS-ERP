@@ -121,7 +121,7 @@ if (in_array($mode, array('ADD', 'UPDATE'), true) && !$overlapBooked && (int)($d
         $overlapId = (int)($_REQUEST['pr_overlap_id'] ?? 0);
         if ($overlapId <= 0) throw new DomainException('กรุณาเลือกใบกันก่อนบันทึก');
         list($overlapSql, $overlapParams) = prOverlapQuery($_SESSION, $overlapId);
-        $prOverlap = prOverlapValidate($db->GetDataBySQL($overlapSql, $overlapParams), $data['dc_cost2_id'] ?? 0, prOverlapIsAdmin($_SESSION));
+        $prOverlap = prOverlapValidate($db->GetDataBySQL($overlapSql, $overlapParams), $data['dc_cost2_id'] ?? 0, prOverlapIsAdmin($_SESSION), $_SESSION);
     } catch (DomainException $e) {
         $db->RollBackTran();
         echo json_encode(array('success' => false, 'msg' => $e->getMessage()));

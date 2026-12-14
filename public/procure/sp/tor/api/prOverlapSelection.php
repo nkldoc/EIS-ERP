@@ -3,12 +3,19 @@
 function prOverlapIsAdmin($session) {
     return (int)($session['user_id'] ?? 0) === 1 || (int)($session['dc_center_user'] ?? 0) === 1;
 }
+function prOverlapHasLegacyCost($session) {
+    return ((int)($session['user_id'] ?? 0) === 61629 || (int)($session['dc_center_user'] ?? 0) === 61587) && (int)($session['dc_cost_id'] ?? 0) === 135;
+}
 function prOverlapQuery($session, $id = 0) {
     $where = "a.d_end_date >= CONVERT(date, GETDATE())";
     $params = array();
     if (!prOverlapIsAdmin($session)) {
         $where .= " AND a.dc_cost_id = ?";
         $params[] = (int)($session['dc_cost_id'] ?? 0);
+        if (prOverlapHasLegacyCost($session)) {
+            $where = str_replace('a.dc_cost_id = ?', 'a.dc_cost_id IN (?, ?)', $where);
+            $params[] = 80;
+        }
     }
     if ($id > 0) { $where .= " AND a.bg_budget_dtl_overlap_id = ?"; $params[] = $id; }
     $sql = "SELECT a.bg_budget_dtl_overlap_id AS id, a.c_code_ref, a.i_year, a.dc_cost_id,
@@ -30,8 +37,10 @@ function prOverlapQuery($session, $id = 0) {
         FROM " . DB_NMU_EIS . "vw_bg_budget_overlap a WHERE " . $where . " ORDER BY a.i_year DESC,a.c_code_ref";
     return array($sql,$params);
 }
-function prOverlapValidate($row, $owner, $admin = false) {
-    if (!$row || (!$admin && (int)$row['dc_cost_id'] !== (int)$owner)) {
+function prOverlapValidate($row, $owner, $admin = false, $session = array()) {
+    // The former unit's documents remain available to this user's current unit.
+    $legacyOwner = $row && prOverlapHasLegacyCost($session) && (int)$owner === 135 && (int)$row['dc_cost_id'] === 80;
+    if (!$row || (!$admin && !$legacyOwner && (int)$row['dc_cost_id'] !== (int)$owner)) {
         throw new DomainException('กรุณาเลือกใบกันภายใต้หน่วยงานเจ้าของเรื่อง');
     }
     if (!isset($row['f_remain']) || (float)$row['f_remain'] <= 0) {
