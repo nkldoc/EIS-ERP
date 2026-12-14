@@ -24,4 +24,21 @@ rejectPrOverlap($row,40);rejectPrOverlap(null,38);
 verifyPrOverlap(prOverlapValidate($row,40,true)===$row);
 foreach(array(0,-1) as $balance) { $row['f_remain']=$balance;rejectPrOverlap($row,38);rejectPrOverlap($row,40,true); }
 unset($row['f_remain']);rejectPrOverlap($row,38);
+$legacySession=array('user_id'=>61587,'dc_cost_id'=>135);
+list($sql,$params)=prOverlapQuery($legacySession,15);
+verifyPrOverlap($params===array(135,80,15));
+verifyPrOverlap(strpos($sql,'a.dc_cost_id IN (?, ?)')!==false);
+$legacyRow=array('dc_cost_id'=>80,'f_remain'=>100);
+verifyPrOverlap(prOverlapValidate($legacyRow,135,false,$legacySession)===$legacyRow);
+foreach(array(array('user_id'=>20,'dc_cost_id'=>135),array('user_id'=>61587,'dc_cost_id'=>38)) as $other) {
+    list($sql,$params)=prOverlapQuery($other);
+    verifyPrOverlap($params===array($other['dc_cost_id']));
+    try { prOverlapValidate($legacyRow,135,false,$other); throw new RuntimeException('Unauthorized legacy cost'); }
+    catch (DomainException $e) {}
+}
+try { prOverlapValidate($legacyRow,38,false,$legacySession); throw new RuntimeException('Wrong owner accepted'); }
+catch (DomainException $e) {}
+$legacyRow['f_remain']=0;
+try { prOverlapValidate($legacyRow,135,false,$legacySession); throw new RuntimeException('Empty balance accepted'); }
+catch (DomainException $e) {}
 echo "PASS: unit scope, admin visibility, document ownership, positive/zero/negative balances and missing selection\n";
