@@ -233,7 +233,7 @@ if ($type == "medsup_period_bill") {
     // คอลัมน์เลขใบเบิก (c_code_ref) มาจากสคริปต์ sp_tor_period_bill_checking_withdraw.sql - ไม่มีก็แสดงว่าง
     $flatHasWd = intval($db->GetDataBySQL("select case when col_length('NMU_ERP.dbo.sp_tor_period_bill_checking', 'c_code_ref') is not null then 1 else 0 end", array()));
     $flatWdSel = $flatHasWd
-        ? "stuff((select distinct ', ' + c.c_code_ref from NMU_ERP.dbo.sp_tor_period_bill_checking c where c.c_ir_code in (select r3.c_ir_code from NMU_ERP.dbo.sp_tor_period_bill_receive r3 where r3.sp_tor_period_bill_id = g.sp_tor_period_bill_id and r3.i_enabled = 1 and r3.c_ir_code is not null) and c.i_enabled = 1 and c.c_code_ref is not null for xml path('')), 1, 2, '')"
+        ? "stuff((select distinct ', ' + c.c_code_ref from NMU_ERP.dbo.sp_tor_period_bill_checking c where c.c_ir_code in (select r3.c_ir_code from NMU_ERP.dbo.sp_tor_period_bill_receive r3 where r3.sp_tor_period_bill_id = g.sp_tor_period_bill_id and r3.i_enabled = 1 and r3.c_ir_code is not null) and c.i_enabled = 1 and c.c_code_ref is not null and not (exists (select 1 from " . DB_NMU_EIS . "po_working_hdr hx where hx.c_code_ref = c.c_code_ref) and not exists (select 1 from " . DB_NMU_EIS . "po_working_hdr hy where hy.c_code_ref = c.c_code_ref and hy.i_enable = 1)) for xml path('')), 1, 2, '')"
         : "cast(null as varchar(200))";
     $arrParam[] = $start;
     $arrParam[] = $limit;
