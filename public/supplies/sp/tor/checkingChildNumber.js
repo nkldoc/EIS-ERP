@@ -18,6 +18,22 @@
             '<br>' + (plan.existing_code ? 'ออกเลข AP แล้ว: ' : 'เลข AP ที่จะออก: ') +
             '<b style="color:#b91c1c">' + encode(plan.proposed_code) + '</b>';
     }
+    Ext.isCheckingChildNumber = function () {
+        var button = Ext.getCmp('buSaveSub3ID');
+        return !!(button && button.checkingChildId === Ext.selectRow.get('sp_check_period_hdr_id'));
+    };
+    function applyPlan(id, plan) {
+        var button = Ext.getCmp('buSaveSub3ID');
+        if (button) button.checkingChildId = plan.is_child ? id : null;
+        var field = Ext.getCmp('d_checking_dateID');
+        if (field && plan.is_child) {
+            field.closedPeriodPending = false;
+            field.closedPeriodError = '';
+            field.setMinValue(null);
+            field.setMaxValue(null);
+            field.clearInvalid();
+        }
+    }
     function showStatus(html) {
         var status = Ext.getCmp('checking-child-number-status');
         if (!status || status.destroyed || status.isDestroyed) return;
@@ -25,12 +41,13 @@
         else status.html = html;
     }
     Ext.loadCheckingChildNumberStatus = function (id) {
-        preview(id, function (result, error) { showStatus(result ? message(result.data) : encode(error)); });
+        preview(id, function (result, error) { if (result) applyPlan(id, result.data); showStatus(result ? message(result.data) : encode(error)); });
     };
     Ext.confirmCheckingChildNumber = function (id, callback, onCancel) {
         preview(id, function (result, error) {
             if (!result) { if (onCancel) onCancel(); Ext.Msg.alert('ตรวจสอบเลขตรวจรับ', error); return; }
             var plan = result.data;
+            applyPlan(id, plan);
             showStatus(message(plan));
             if (!plan.is_child || plan.existing_code) { callback(result.confirmation_token); return; }
             Ext.Msg.confirm('ยืนยันบันทึกรายการลูก', message(plan) +

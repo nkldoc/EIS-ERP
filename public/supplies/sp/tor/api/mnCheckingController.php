@@ -3192,24 +3192,6 @@ switch ($mode) {
         $stmt = $db->QueryParam($sql, $arrParam);
         break;
     case "GENCHECKINGCODE":
-        require_once __DIR__.'/checkingPeriodGuard.php';
-        // Use persisted issuance state; client edit flags cannot bypass the period check.
-        $existingChecking = $db->GetDataBySQL(
-            // GetDataBySQL returns a scalar for one column; select the ID as well to retain an associative row.
-            "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
-            array($data['id'] ?? 0)
-        );
-        try {
-            if (checkingNeedsClosedPeriodValidation($existingChecking)) {
-                $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), checkingClosedPeriod($db));
-                if ($periodError !== '') throw new DomainException($periodError);
-            }
-        } catch (Throwable $error) {
-            $db->RollBackTran();
-            echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE);
-            exit;
-        }
-
         requirePaidCheckingAdmin($db, $data['id'] ?? 0);
         require_once __DIR__.'/checkingChildNumber.php';
         try {
@@ -3219,6 +3201,26 @@ switch ($mode) {
             $db->RollBackTran();
             echo json_encode(array('success'=>false,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE); exit;
         }
+        require_once __DIR__.'/checkingPeriodGuard.php';
+        // Use persisted issuance state; client edit flags cannot bypass the period check.
+        $existingChecking = $db->GetDataBySQL(
+            // GetDataBySQL returns a scalar for one column; select the ID as well to retain an associative row.
+            "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
+            array($data['id'] ?? 0)
+        );
+        try {
+            if (empty($childPlan['is_child']) && checkingNeedsClosedPeriodValidation($existingChecking)) {
+                $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), checkingClosedPeriod($db));
+                if ($periodError !== '') throw new DomainException($periodError);
+            }
+        } catch (Throwable $error) {
+            $db->RollBackTran();
+            echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+
+
         $ret_id = $data["id"];
 
         // The database is authoritative for edit/create mode. An existing IR/CHK

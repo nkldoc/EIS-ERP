@@ -14,7 +14,10 @@ class ReceiveValidationService {
 
     public function validate($context) {
         $out = array();
+        $child = $this->runSql('SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id=:sp_check_period_hdr_id AND i_enabled=1 AND parent_id>0) THEN 1 ELSE 0 END AS is_child', $context);
+        $isChild = !empty($child[0]['is_child']);
         foreach ($this->caseService->lists(false) as $case) {
+            if ($isChild && in_array($case['c_case_code'], array('RV-CHECKING-DATE-CLOSED-PERIOD', 'RV-DATE-INCONSISTENT'), true)) continue;
             $condition = $this->runSql($case['sql_condition'], $context);
             if ($this->conditionMatched($condition)) {
                 $case['data'] = $this->runSql($case['sql_before_display'], $context);

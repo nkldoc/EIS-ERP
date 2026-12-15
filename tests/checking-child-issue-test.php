@@ -30,7 +30,7 @@ session_id('issue-child-test');
 $_SESSION=array('user_id'=>1,'dc_cost_id'=>3,'sp_emp_id'=>5);
 $_SERVER['REQUEST_METHOD']='POST';
 $_REQUEST=array('mode'=>'GENCODECHECKING','sp_check_period_hdr_id'=>12,'dc_cost_id'=>3,'dc_cost_origin_id'=>3,
- 'd_checking_date'=>'2026-11-25','i_product_type'=>0,'i_is_warranty'=>0,'sp_tor_contract_id'=>3);
+ 'd_checking_date'=>($argv[1] ?? '2026-11-25'),'i_product_type'=>0,'i_is_warranty'=>0,'sp_tor_contract_id'=>3);
 $plan=checkingChildNumberPlan(new DatabaseServer(),12);
 $_REQUEST['child_number_token']=checkingChildNumberToken($plan);
 register_shutdown_function(function () {

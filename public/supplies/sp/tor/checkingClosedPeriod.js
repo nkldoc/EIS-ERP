@@ -1,4 +1,5 @@
 Ext.loadCheckingClosedPeriod = function (field) {
+    if (Ext.isCheckingChildNumber && Ext.isCheckingChildNumber()) return;
     // An issued inspection keeps its historical date even after that month closes.
     if (String(field.existingCheckingCode || '').replace(/^\s+|\s+$/g, '') !== '') {
         field.closedPeriodPending = false;
@@ -13,6 +14,12 @@ Ext.loadCheckingClosedPeriod = function (field) {
         method: 'GET',
         callback: function (options, success, response) {
             if (field.destroyed || field.isDestroyed) return;
+            if (Ext.isCheckingChildNumber && Ext.isCheckingChildNumber()) {
+                field.closedPeriodPending = false;
+                field.closedPeriodError = "";
+                field.validate();
+                return;
+            }
             var result;
             try { result = success ? Ext.decode(response.responseText) : null; } catch (e) { result = null; }
             if (!result || !result.success) {

@@ -15615,6 +15615,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 maxValue: new Date(),
                                                                                                 readOnly: Ext.selectRow.data.c_checking_code != null ? true : false,
                                                                                                 validator: function (val) {
+                                                                                                        if (Ext.isCheckingChildNumber && Ext.isCheckingChildNumber()) return true;
                                                                                                         if (this.closedPeriodPending) return this.closedPeriodError;
                                                                                                         if (Ext.isEmpty(val)) {
                                                                                                                 return "กรุณากรอก วันที่ออกเอกสาร ";
@@ -18221,7 +18222,7 @@ Ext.AppUx = function (app, menu) {
                                                                         if (v.data.d_doc_date == "" || v.data.d_doc_date == null) {
                                                                                 msg_show = 1;
                                                                         }
-                                                                        if (Ext.getCmp("d_checking_dateID").getValue() == "") {
+                                                                        if (!(Ext.isCheckingChildNumber && Ext.isCheckingChildNumber()) && Ext.getCmp("d_checking_dateID").getValue() == "") {
                                                                                 msg += "ยังไม่ได้ระบุวันที่บันทึกการตรวจรับ";
                                                                         }
                                                                         if (Ext.getCmp("i_status_checkingID").getValue().inputValue == 4) {
@@ -18279,7 +18280,7 @@ Ext.AppUx = function (app, menu) {
                                                                 if (Ext.sum_minus == 1 && !Ext.isSkipBgCheck()) {
                                                                         msg += "<span style='white-space: nowrap;'>- วงเงินแหล่งเงินไม่เพียงพอ</span><br>";
                                                                 }
-                                                                if (Ext.util.Format.date(Ext.getCmp("d_checking_dateID").getValue(), "Y-m-d") < Ext.util.Format.date(Ext.getCmp("d_doc_arrive_validationID").getValue(), "Y-m-d")) {
+                                                                if (!(Ext.isCheckingChildNumber && Ext.isCheckingChildNumber()) && Ext.util.Format.date(Ext.getCmp("d_checking_dateID").getValue(), "Y-m-d") < Ext.util.Format.date(Ext.getCmp("d_doc_arrive_validationID").getValue(), "Y-m-d")) {
                                                                         msg += "วันที่ตรวจรับ น้อยกว่าวันที่รับของ ";
                                                                 }
                                                                 if (msg != "") {

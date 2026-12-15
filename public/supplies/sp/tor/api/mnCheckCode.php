@@ -168,6 +168,7 @@ switch ($mode){
             $arrValue[] =  $_REQUEST['dc_cost_id'];
             // $arrValue[] =  date("y");
             // $arrValue[] =  date("m");
+            if (empty($childPlan['is_child'])) {
             // AP uses the inspection date; the fiscal year starts in October.
             $checkingDateText = $_REQUEST['d_checking_date'] ?? '';
             $checkingDate = is_string($checkingDateText)
@@ -192,6 +193,7 @@ switch ($mode){
             $year_th = ($fiscalYear + 543) % 100;
             $arrValue[] = $year_th;
             $arrValue[] = $checkingDate->format('m');
+            }
             $arrValue[] =  $_REQUEST['dc_cost_origin_id'];
             $arrValue[] =  $_SESSION['user_id']; 
             $arrValue[] =  $_REQUEST["sp_check_period_hdr_id"];
