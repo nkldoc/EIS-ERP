@@ -1054,19 +1054,19 @@ function winMedSupImportNew(options) {
     function chooseApiRequest() {
         var page = 1, total = 0, loading = false, csrfToken = '';
         var store = new Ext.data.JsonStore({fields: ['request_id', 'received_at', 'username', 'responsible_name', 'responsible_email', 'row_count',
-            'is_active', 'status_reason', 'status_changed_name', 'status_changed_at', 'can_manage_status']});
+            'is_active', 'is_imported', 'status_reason', 'status_changed_name', 'status_changed_at', 'can_manage_status']});
         var pager = new Ext.Toolbar.TextItem('');
-        var filterEnabled = new Ext.form.Checkbox({boxLabel: 'กรองสถานะ', checked: true,
+        var filterEnabled = new Ext.form.Checkbox({boxLabel: 'เฉพาะที่ยังไม่นำเข้า', checked: true,
             listeners: {check: function (field, checked) {
                 statusFilter.setDisabled(!checked); page = 1;
                 if (picker && picker.rendered) load();
             }}});
         var statusFilter = new Ext.form.ComboBox({width: 115, mode: 'local', triggerAction: 'all',
             editable: false, forceSelection: true, value: '1',
-            store: new Ext.data.ArrayStore({fields: ['value', 'label'], data: [['1','ใช้งาน'],['0','ไม่ใช้งาน']]}),
+            store: new Ext.data.ArrayStore({fields: ['value', 'label'], data: [['1','รอนำเข้า'],['0','ยกเลิก']]}),
             valueField: 'value', displayField: 'label',
             listeners: {select: function () {page = 1; load();}}});
-        function active(record) {return record && Number(record.get('is_active')) === 1;}
+        function active(record) {return record && Number(record.get('is_active')) === 1 && Number(record.get('is_imported')) !== 1;}
         function canManageStatus(record) {return record && Number(record.get('can_manage_status')) === 1;}
         function syncSelection() {
             var record = grid.getSelectionModel().getSelected();
@@ -1077,7 +1077,7 @@ function winMedSupImportNew(options) {
             var record = grid.getSelectionModel().getSelected();
             if (!canManageStatus(record) || loading || !csrfToken) return;
             var previous = active(record) ? 1 : 0, next = previous ? 0 : 1;
-            Ext.Msg.prompt('ปรับสถานะเป็น ' + (next ? 'ใช้งาน' : 'ไม่ใช้งาน'),
+            Ext.Msg.prompt('ปรับสถานะเป็น ' + (next ? 'รอนำเข้า' : 'ยกเลิก'),
                 'กรุณาระบุเหตุผล (ไม่เกิน 1,000 ตัวอักษร)', function (button, reason) {
                     if (button !== 'ok' || picker.destroyed || picker.isDestroyed) return;
                     reason = String(reason || '').replace(/^\s+|\s+$/g, '');
@@ -1135,7 +1135,11 @@ function winMedSupImportNew(options) {
             columns: [
                 {header: 'Request ID', dataIndex: 'request_id', width: 260, renderer: Ext.util.Format.htmlEncode},
                 {header: 'เวลารับ (Bangkok)', dataIndex: 'received_at', width: 165, renderer: Ext.medSupApiBangkokTime},
-                {header: 'สถานะ', dataIndex: 'is_active', width: 85, renderer: function (value) {return Number(value) === 1 ? 'ใช้งาน' : 'ไม่ใช้งาน';}},
+                {header: 'สถานะ', dataIndex: 'is_active', width: 100, renderer: function (value, meta, record) {
+                    if (Number(record.get('is_imported')) === 1) return '<span style="color:#15803d;font-weight:bold">นำเข้าแล้ว</span>';
+                    if (Number(value) === 0) return '<span style="color:#dc2626;font-weight:bold">ยกเลิก</span>';
+                    return 'รอนำเข้า';
+                }},
                 {header: 'เหตุผล', dataIndex: 'status_reason', width: 220, renderer: Ext.util.Format.htmlEncode},
                 {header: 'ผู้ปรับสถานะ', dataIndex: 'status_changed_name', width: 160, renderer: Ext.util.Format.htmlEncode},
                 {header: 'วันที่ปรับ (Bangkok)', dataIndex: 'status_changed_at', width: 165, renderer: Ext.medSupApiBangkokTime},

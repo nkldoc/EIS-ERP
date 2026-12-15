@@ -17,6 +17,48 @@ function medsupApiInboxOwner($suppliesDb, $userId)
     return null;
 }
 
+// Derive import state from committed ERP receipts, including historical imports.
+function medsupApiInboxImportedIds($mysql, $db, $owner)
+{
+    $hasReferences = $db->GetDataBySQL("SELECT CASE WHEN
+        COL_LENGTH('NMU_ERP.dbo.sp_tor_period_bill','c_ref_pr_id') IS NOT NULL AND
+        COL_LENGTH('NMU_ERP.dbo.sp_tor_period_bill','c_ref_po_id') IS NOT NULL AND
+        COL_LENGTH('NMU_ERP.dbo.sp_tor_period_bill_receive','c_ref_chk_id') IS NOT NULL
+        THEN 1 ELSE 0 END", array());
+    if (!$hasReferences) return array();
+    $email = medsupApiInboxEmailExpression();
+    $sql = "SELECT q.id,q.payload FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id
+        WHERE q.confirmed_at IS NULL AND l.status_code=200 AND l.method='POST'
+        AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')";
+    $params = array();
+    if (empty($owner['is_admin'])) {$sql .= " AND $email=?"; $params[]=$owner['email'];}
+    $stmt=$mysql->prepare($sql); $stmt->execute($params);
+    $ids=array();
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $item=json_decode($row['payload'],true);
+        if (!is_array($item)) continue;
+        $values=array();
+        foreach (array('pr_id','po_id','chk_id','c_arrive_code','c_doc_ref') as $key) {
+            $value=$item[$key] ?? '';
+            $values[]=is_scalar($value) ? trim((string)$value) : '';
+        }
+        if (in_array('', $values, true)) continue;
+        $found=$db->GetDataBySQL("SELECT TOP 1 r.sp_tor_period_bill_receive_id
+            FROM NMU_ERP.dbo.sp_tor_period_bill_receive r
+            JOIN NMU_ERP.dbo.sp_tor_period_bill b ON b.sp_tor_period_bill_id=r.sp_tor_period_bill_id
+            WHERE r.i_enabled=1 AND b.i_enabled=1 AND b.c_ref_pr_id=? AND b.c_ref_po_id=?
+            AND r.c_ref_chk_id=? AND r.c_erp_stock_code=? AND r.c_receive_code=?",$values);
+        if ($found) $ids[]=intval($row['id']);
+    }
+    return $ids;
+}
+
+function medsupApiInboxImportedExpression($owner)
+{
+    $ids=array_map('intval', $owner['imported_ids'] ?? array());
+    return "(q.confirmed_at IS NOT NULL" . ($ids ? ' OR q.id IN ('.implode(',', $ids).')' : '') . ')';
+}
+
 // Bridge to the persisted irV1 inbox. Uses the supplies session and MySQL connector.
 function medsupApiInbox($suppliesDb, $mode)
 {
@@ -49,6 +91,7 @@ function medsupApiInbox($suppliesDb, $mode)
             throw new InvalidArgumentException('ปรับสถานะได้เฉพาะรายการที่คุณเป็นผู้รับผิดชอบ');
         }
         $mysql = spMysqlConnect();
+        $owner['imported_ids'] = medsupApiInboxImportedIds($mysql, $suppliesDb, $owner);
         $result = $mode === 'API_STATUS'
             ? medsupApiInboxChangeStatus($mysql, $owner, $_POST, intval($_SESSION['user_id']))
             : medsupApiInboxFetch($mysql, $owner, $mode, $_REQUEST);
@@ -91,10 +134,10 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
         $emailExpression = medsupApiInboxEmailExpression();
         $statusJoin = " LEFT JOIN sp_erp_api_import_status s ON s.request_id=q.request_id AND s.owner_email=$emailExpression ";
         $admin = !empty($owner['is_admin']);
+        $imported = medsupApiInboxImportedExpression($owner);
         // Use the saved route, not a URL provided by the browser. Both deployed prefixes are supported.
         $filter = "l.status_code=200 AND l.method='POST'
-            AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')
-            AND q.confirmed_at IS NULL";
+            AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')";
         $scopeParams = array();
         if (!$admin) {
             $filter .= " AND $emailExpression=?";
@@ -107,7 +150,7 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
             }
             $params = $scopeParams;
             if ($status !== 'all') {
-                $filter .= ' AND COALESCE(s.is_active,1)=?';
+                $filter .= " AND NOT $imported AND COALESCE(s.is_active,1)=?";
                 $params[] = intval($status);
             }
             $page = max(1, min(100000, intval($request['page'] ?? 1)));
@@ -118,7 +161,7 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
                 WHERE $filter");
             $count->execute($params);
             $total = intval($count->fetchColumn());
-            $list = $mysql->prepare("SELECT q.request_id, l.received_at, l.username, COUNT(*) AS row_count,
+            $list = $mysql->prepare("SELECT q.request_id, l.received_at, l.username, COUNT(*) AS row_count, MIN($imported) AS is_imported,
                     COALESCE($emailExpression,'') AS responsible_email,
                     COALESCE(s.is_active,1) AS is_active, s.reason AS status_reason,
                     s.changed_name AS status_changed_name,s.changed_at AS status_changed_at
@@ -131,7 +174,7 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
                 $email = $admin ? (string)($row['responsible_email'] ?? '') : $owner['email'];
                 $row['responsible_name'] = $admin ? $email : $owner['name'];
                 $row['responsible_email'] = $email;
-                $row['can_manage_status'] = $admin || ($email !== '' && $email === $owner['email']) ? 1 : 0;
+                $row['can_manage_status'] = empty($row['is_imported']) && ($admin || ($email !== '' && $email === $owner['email'])) ? 1 : 0;
             }
             unset($row);
             return array('success'=>true, 'data'=>$rows, 'total'=>$total, 'page'=>$page, 'is_admin'=>$admin);
@@ -149,7 +192,7 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
         }
         $stmt = $mysql->prepare("SELECT q.payload FROM sp_erp_confirmation q
             JOIN sp_api_incoming_log l ON l.request_id=q.request_id $statusJoin
-            WHERE $filter AND q.request_id=? AND COALESCE(s.is_active,1)=1 ORDER BY q.item_index LIMIT 1001");
+            WHERE $filter AND q.confirmed_at IS NULL AND NOT $imported AND q.request_id=? AND COALESCE(s.is_active,1)=1 ORDER BY q.item_index LIMIT 1001");
         $stmt->execute(array_merge($scopeParams, array($requestId)));
         $items = array();
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -192,10 +235,11 @@ function medsupApiInboxChangeStatus($mysql, $owner, $input, $userId)
     $mysql->beginTransaction();
     try {
         $emailExpression = medsupApiInboxEmailExpression();
+        $imported = medsupApiInboxImportedExpression($owner);
         // Lock selected queue rows first, serializing updates even before a status row exists.
         $stmt = $mysql->prepare("SELECT q.id FROM sp_erp_confirmation q
             JOIN sp_api_incoming_log l ON l.request_id=q.request_id
-            WHERE q.request_id=? AND q.confirmed_at IS NULL AND l.status_code=200 AND l.method='POST'
+            WHERE q.request_id=? AND q.confirmed_at IS NULL AND NOT $imported AND l.status_code=200 AND l.method='POST'
             AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')
             AND COALESCE($emailExpression,'')=? ORDER BY q.id FOR UPDATE");
         $stmt->execute(array($requestId, $targetEmail));
