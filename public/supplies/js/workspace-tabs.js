@@ -122,11 +122,11 @@
             var tab = this.getActiveTab();
             var frame = tab && tab.body && tab.body.dom.querySelector('iframe');
             if (!frame) return false;
-            try {
-                frame.contentWindow.location.reload();
-            } catch (error) {
-                frame.src = frame.getAttribute('src') || './' + tab.workspaceRoute;
-            }
+            // Child pages may navigate the iframe or change its src. The tab's
+            // saved route owns its menu identity, including st and other queries.
+            var route = normalize(tab.workspaceRoute);
+            if (!route) return false;
+            frame.src = './' + route;
             return true;
         },
         // Keep compatibility with existing toolbar actions and child pages.
