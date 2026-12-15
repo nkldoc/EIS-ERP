@@ -28,7 +28,7 @@ class InboxStatementFake {
         check(strpos($this->sql, medsupApiInboxEmailExpression()) !== false, 'Count/list/detail use shared legacy-aware email resolution');
         check(strpos($this->sql, '$.c_user_full_name') !== false, 'Persisted legacy email is supported');
         check($params[0] === 'owner@nmu.ac.th', 'Owner email is server-bound');
-        check(strpos($this->sql, "q.confirmed_at IS NULL") !== false, 'Only pending rows');
+        if (strpos($this->sql, 'SELECT q.payload') !== false) check(strpos($this->sql, "q.confirmed_at IS NULL") !== false, 'Only pending rows selectable');
     }
     function fetchColumn() {return 1;}
     function fetchAll($style) {
@@ -58,6 +58,7 @@ foreach (array('0','1','all') as $filter) {
         check($stmt->params === $params, 'Count and list use identical bound filters');
         check(strpos($stmt->sql, 'LEFT JOIN sp_erp_api_import_status') !== false, 'Count and list both join status');
         check((strpos($stmt->sql, 'COALESCE(s.is_active,1)=?') !== false) === ($filter !== 'all'), 'Filter active/inactive/all');
+        check((strpos($stmt->sql, 'AND NOT (q.confirmed_at IS NOT NULL') !== false) === ($filter !== 'all'), 'Unchecked filter includes imported records');
     }
 }
 try {medsupApiInboxFetch($mysql, $owner, 'API_LIST', array('status_filter'=>'invalid')); throw new LogicException('Expected invalid filter rejection');}
