@@ -201,11 +201,8 @@ ORDER BY b.sp_plan_budget_id";
 				"bg_expense" => $row["bg_expense"] ?: $row["c_expense_type"],
 				"sheet_remark" => $row["sheet_remark"] !== null && $row["sheet_remark"] !== "" ? $row["sheet_remark"] : null,
 				"category" => $row["sheet_category"] !== null && $row["sheet_category"] !== "" ? $row["sheet_category"] : null,
+				// วันที่จองเงิน: ใช้ตามการจองในระบบเท่านั้น (ไม่ดูวันที่ในชีต) ยังไม่จอง = null -> หน้าจอแสดง "-"
 				"sheet_reserve_date" => (function ($d) {
-					if ($d === null || $d === "") return null;
-					$t = $d instanceof DateTime ? $d->getTimestamp() : strtotime(substr((string) $d, 0, 10));
-					return $t ? date("d/m/", $t) . (intval(date("Y", $t)) + 543) : null;
-				})($row["sheet_reserve_date"]) ?? (function ($d) {
 					if ($d === null || $d === "") return null;
 					$t = $d instanceof DateTime ? $d->getTimestamp() : strtotime(substr((string) $d, 0, 10));
 					return $t ? date("d/m/", $t) . (intval(date("Y", $t)) + 543) : null;

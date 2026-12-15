@@ -250,10 +250,12 @@
     const afterReserve = (recvPlans ? recvLimit : totBudget) - totReserve;
     // แผน 05: คงเหลือหลังทำสัญญา = วงเงินของแผนที่ PR มี PO แล้ว − ยอดทำสัญญา (ยังไม่มีสัญญา = 0)
     const poCodes = new Set(prs.filter((r) => num(r.has_po) > 0).map((r) => String(r.c_code || "").trim()));
-    const contractLimit = recvPlans
+    const poPlanRows = recvPlans
       ? planRowsInView().filter((r) => String(r.pr_code || "").split(",").some((c) => poCodes.has(c.trim())))
-        .reduce((a, r) => a + (Number(r.budget) || 0), 0)
-      : totBudget;
+      : null;
+    const contractLimit = poPlanRows ? poPlanRows.reduce((a, r) => a + (Number(r.budget) || 0), 0) : totBudget;
+    state.poPlanRows = poPlanRows;
+    state.contractLimit = contractLimit;
     const save = contractLimit - totContract;
     const planLabel = ASSET_PLAN === "all" ? "แผน 05 + 06" : "แผน " + ASSET_PLAN;
     $("#kpiBudget").text(fmt(totBudget));
@@ -288,6 +290,9 @@
         limitByFund[k] = (limitByFund[k] || 0) + (Number(r.budget) || 0);
       });
     }
+    const conLimitByFund = {};
+    if (recvMode && state.poPlanRows) state.poPlanRows.forEach((r) => { const k = r.fund_name || "ไม่ระบุแหล่งเงิน"; conLimitByFund[k] = (conLimitByFund[k] || 0) + (Number(r.budget) || 0); });
+    fundList.forEach((f) => { f.conLimit = recvMode ? (conLimitByFund[f.name] || 0) : f.budget; });
     fundList.forEach((f) => { f.used = recvMode ? (recvByFund[f.name] || 0) : (f.reserve || 0); f.limit = recvMode ? (limitByFund[f.name] || 0) : f.budget; });
     const totUsedFund = recvMode ? Object.values(recvByFund).reduce((a, b) => a + b, 0) : fundList.reduce((a, f) => a + f.used, 0);
     renderFundTable(fundList, totBudget, totContract, totUsedFund);
@@ -512,6 +517,7 @@
 
   /* ป๊อปอัปรายการแผนของประเภทค่าใช้จ่ายที่คลิก (กรองตามแหล่งเงินที่เลือกในกราฟโดนัทด้วย) */
   function openTypeModal(name, isCat) {
+    REMAIN_SEL = name === "__REMAIN__";
     if (isCat) { CAT_SEL = name; TYPE_SEL = null; TYPE_STATUS = 0; } else { TYPE_SEL = name; CAT_SEL = null; }
     let ov = document.getElementById("typeModal");
     if (!ov) {
@@ -537,6 +543,7 @@
     ov.style.display = "flex";
   }
   function closeTypeModal() {
+    REMAIN_SEL = false;
     TYPE_SEL = null;
     CAT_SEL = null;
     const ov = document.getElementById("typeModal");
@@ -544,19 +551,22 @@
   }
 
   /* รายการแผนของประเภทค่าใช้จ่ายที่คลิก (กรองตามแหล่งเงินที่เลือกในกราฟโดนัทด้วย) */
+  let REMAIN_SEL = false; // true = ป๊อปอัปรายการแผนที่ยังมียอดคงเหลือ (กล่อง 3)
   function renderTypeDetail(box) {
     const recvMode = ASSET_PLAN === "05" && isAllFunds();
-    const list = mergeFunds(planRowsInView().filter((r) =>
-      (CAT_SEL ? catOf(r) === CAT_SEL : nameOfExpense(r.bg_expense) === TYPE_SEL) &&
+    const list = mergeFunds(planRowsInView().filter((r) => REMAIN_SEL
+      ? ((!recvMode || Number(r.status) === 1) && (!SEL_FUND || (r.fund_name || "ไม่ระบุแหล่งเงิน") === SEL_FUND) && (Number(r.budget) || 0) - (Number(r.amount) || 0) > 0.005)
+      : ((CAT_SEL ? catOf(r) === CAT_SEL : nameOfExpense(r.bg_expense) === TYPE_SEL) &&
       (!SEL_FUND || (r.fund_name || "ไม่ระบุแหล่งเงิน") === SEL_FUND) &&
-      (CAT_SEL ? (TYPE_STATUS === 0 || Number(r.status) === TYPE_STATUS) : (!recvMode || Number(r.status) === 1))));
+      (CAT_SEL ? (TYPE_STATUS === 0 || Number(r.status) === TYPE_STATUS) : (!recvMode || Number(r.status) === 1)))));
+    if (REMAIN_SEL) list.sort((a, b) => ((Number(b.budget) || 0) - (Number(b.amount) || 0)) - ((Number(a.budget) || 0) - (Number(a.amount) || 0)));
     const fm = (n) => (n == null ? "-" : num(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     // แหล่งเงินอื่นของแผนเดียวกัน (กรณีจองหลายแหล่งเงิน) แสดงเป็นตัวแดงเล็กในวงเล็บ
     // ใช้ข้อมูลทั้งหมด (ไม่กรองตามแหล่งเงินที่เลือกบนหน้า) เพื่อให้เห็นแหล่งเงินที่สองเสมอ
     const otherFunds = (r) => RAW.plans
       .filter((x) => x.plan_code === r.plan_code && (x.fund_name || "") !== (r.fund_name || ""))
       .map((x) => x.fund_name || "ไม่ระบุแหล่งเงิน");
-    EXPORT = { title: CAT_SEL ? "หมวดเงิน " + CAT_SEL + (TYPE_STATUS && STC[TYPE_STATUS] ? " - " + STC[TYPE_STATUS][2] : "") : "ประเภท " + TYPE_SEL, rows: list };
+    EXPORT = { title: REMAIN_SEL ? "ยอดคงเหลือหลังขออนุมัติ" : CAT_SEL ? "หมวดเงิน " + CAT_SEL + (TYPE_STATUS && STC[TYPE_STATUS] ? " - " + STC[TYPE_STATUS][2] : "") : "ประเภท " + TYPE_SEL, rows: list };
     // ลำดับนับตามแผน (แผนที่แยกหลายแหล่งเงินจะมีหลายแถวแต่เลขเดียวกัน)
     const planNo = new Map();
     list.forEach((r) => { if (!planNo.has(r.plan_code)) planNo.set(r.plan_code, planNo.size + 1); });
@@ -584,7 +594,7 @@
     box.innerHTML =
       `<style>#typeModalBox td,#typeModalBox th{padding:7px 8px;border-bottom:1px solid #eef1f6;text-align:left;vertical-align:top}#typeModalBox td.n{text-align:right;white-space:nowrap}#typeModalBox tbody tr:hover{background:#f0f6ff}#typeModalBox tbody tr[data-plan]{cursor:pointer}</style>` +
       `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px">` +
-        `<div><div style="font-size:16px;font-weight:700;color:#1a56b0">${CAT_SEL ? "หมวดเงิน: " : ""}${esc(CAT_SEL || TYPE_SEL)}</div>` +
+        `<div><div style="font-size:16px;font-weight:700;color:#1a56b0">${CAT_SEL ? "หมวดเงิน: " : ""}${REMAIN_SEL ? "ยอดคงเหลือหลังขออนุมัติ — แผนที่ยังมีเงินเหลือ" : esc(CAT_SEL || TYPE_SEL)}</div>` +
         `<div style="font-size:12px;color:#6c757d;margin-top:2px">${SEL_FUND ? "แหล่งเงิน: " + esc(SEL_FUND) : "ทุกแหล่งเงิน"}${recvMode ? " · เฉพาะแผนที่จองเงินแล้ว" : ""}</div></div>` +
         `<span><button type="button" data-xls="1" style="cursor:pointer;border:1px solid #1e7e34;background:#fff;color:#1e7e34;border-radius:16px;padding:5px 12px;font-size:12px;margin-right:8px">⬇ Excel</button>` +
         `<button id="typeModalClose" title="ปิด" style="border:none;background:#eef1f6;border-radius:50%;width:30px;height:30px;font-size:14px;cursor:pointer;flex:none">✕</button></span>` +
@@ -705,6 +715,13 @@
     document.addEventListener("click", (e) => {
       if (e.target.closest && e.target.closest("[data-xls]")) exportPlanXls();
     });
+    // กล่อง 3 "ยอดคงเหลือหลังขออนุมัติ": คลิกแล้วเด้งป๊อปอัปรายการแผนที่ยังมียอดคงเหลือ (วงเงิน − ยอดที่ใช้ > 0)
+    const kpi3 = document.getElementById("kpiAfterReserve");
+    const kpi3Card = kpi3 && kpi3.closest(".ps-kpi");
+    if (kpi3Card) {
+      kpi3Card.style.cursor = "pointer";
+      kpi3Card.addEventListener("click", () => openTypeModal("__REMAIN__", false));
+    }
     document.querySelectorAll(".ps-st").forEach((el) => {
       el.addEventListener("click", () => {
         const st = Number(el.dataset.st);
@@ -819,7 +836,8 @@
     const recvLimit = recvUsed !== null
       ? planRowsInView().filter((r) => Number(r.status) === 1).reduce((a, r) => a + (Number(r.budget) || 0), 0)
       : null;
-    const limitOf = recvLimit !== null ? { "ตามแผน": recvLimit, "นอกแผน": 0, "ไม่ระบุแผน": 0 } : budgetOf;
+    // ส่วนต่างประหยัดได้ = คงเหลือหลังทำสัญญา = วงเงินของแผนที่ทำสัญญาแล้ว − ยอดทำสัญญา (ให้ตรงกับกล่อง 5) ยังไม่มีสัญญา = 0
+    const limitOf = state.poPlanRows ? { "ตามแผน": state.contractLimit, "นอกแผน": 0, "ไม่ระบุแผน": 0 } : budgetOf;
     const usedOf = recvUsed !== null
       ? { "ตามแผน": recvUsed, "นอกแผน": 0, "ไม่ระบุแผน": 0 }
       : { "ตามแผน": state.planReserved[1], "นอกแผน": state.planReserved[2], "ไม่ระบุแผน": state.planReserved[0] };
@@ -827,23 +845,23 @@
     rows.forEach(([n, v]) => {
       const bud = budgetOf[n] || 0;
       const used = usedOf[n] || 0;
-      const sv = (limitOf[n] || 0) - used;
+      const sv = (limitOf[n] || 0) - (v.amt || 0);
       const rate = bud > 0 ? pct(ratio(sv, bud)) : "-";
       h += `<tr><td>${n} <small class="text-muted">(${v.ids.size} รายการ · มี PO ${v.po})</small></td><td class="n">${bud > 0 ? fmt(bud) : "-"}</td><td class="n">${fmt(used)}</td><td class="n">${fmt(v.amt)}</td><td class="n">${bud > 0 ? fmt(sv) : "-"}</td><td class="n">${rate}</td></tr>`;
     });
     const totUsed = usedOf["ตามแผน"] + usedOf["นอกแผน"] + usedOf["ไม่ระบุแผน"];
-    const save = (recvLimit !== null ? recvLimit : totBudget) - totUsed;
+    const save = state.contractLimit - totContract;
     h += `<tr class="tot"><td>รวมทั้งสิ้น</td><td class="n">${fmt(totBudget)}</td><td class="n">${fmt(totUsed)}</td><td class="n">${fmt(totContract)}</td><td class="n">${fmt(save)}</td><td class="n">${pct(ratio(save, totBudget))}</td></tr>`;
     $("#tblPlan").html(h);
   }
 
   function renderFundTable(list, totBudget, totContract, totUsed) {
-    let h = "<tr><th>แหล่งเงินทุน</th><th>งบประมาณจัดสรร (บาท)</th><th>ยอดที่ใช้ (จองแล้ว, บาท)</th><th>ยอดทำสัญญา (บาท)</th><th>ส่วนต่างประหยัดได้ (บาท)</th><th>สัดส่วนยอดสัญญา (%)</th></tr>";
+    let h = "<tr><th>แหล่งเงิน</th><th>งบประมาณจัดสรร (บาท)</th><th>ยอดที่ใช้ (จองแล้ว, บาท)</th><th>ยอดทำสัญญา (บาท)</th><th>ส่วนต่างประหยัดได้ (บาท)</th><th>สัดส่วนยอดสัญญา (%)</th></tr>";
     list.forEach((f) => {
-      const sv = f.limit - f.used;
+      const sv = f.conLimit - f.contract;
       h += `<tr><td>${esc(f.name)}</td><td class="n">${fmt(f.budget)}</td><td class="n">${fmt(f.used)}</td><td class="n">${fmt(f.contract)}</td><td class="n">${fmt(sv)}</td><td class="n">${pct(ratio(f.contract, totContract))}</td></tr>`;
     });
-    h += `<tr class="tot"><td>รวมทั้งสิ้น</td><td class="n">${fmt(totBudget)}</td><td class="n">${fmt(totUsed)}</td><td class="n">${fmt(totContract)}</td><td class="n">${fmt(list.reduce((a, f) => a + f.limit, 0) - totUsed)}</td><td class="n">100.00%</td></tr>`;
+    h += `<tr class="tot"><td>รวมทั้งสิ้น</td><td class="n">${fmt(totBudget)}</td><td class="n">${fmt(totUsed)}</td><td class="n">${fmt(totContract)}</td><td class="n">${fmt(list.reduce((a, f) => a + f.conLimit, 0) - totContract)}</td><td class="n">100.00%</td></tr>`;
     $("#tblFund").html(h);
   }
 
@@ -886,11 +904,11 @@
     // งบจัดสรรในระบบไม่ได้แยกตามแผน/นอกแผน จึงเทียบรายแหล่งเงิน (ปุ่มกรองแหล่งเงินด้านบนใช้ได้)
     const lab = { show: true, position: "top", fontSize: 10, formatter: (p) => (Math.abs(p.value) > EPS ? fmt(p.value) : "") };
     chartOf("chartPlan").setOption({
-      title: { text: "เปรียบเทียบงบประมาณจัดสรรกับยอดทำสัญญา (แยกตามแหล่งเงินทุน)", left: "center", textStyle: { fontSize: 13, color: "#555" } },
+      title: { text: "เปรียบเทียบงบประมาณจัดสรรกับยอดทำสัญญา (แยกตามแหล่งเงิน)", left: "center", textStyle: { fontSize: 13, color: "#555" } },
       tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => fmt(v) },
       legend: { bottom: 0, data: ["งบประมาณจัดสรร (บาท)", "ยอดทำสัญญา (บาท)"] },
       grid: { left: 130, right: 20, top: 45, bottom: 75 },
-      xAxis: { type: "category", name: "แหล่งเงินทุน", nameLocation: "middle", nameGap: 30, data: state.fundList.map((f) => f.name) },
+      xAxis: { type: "category", name: "แหล่งเงิน", nameLocation: "middle", nameGap: 30, data: state.fundList.map((f) => f.name) },
       yAxis: { type: "value", name: "จำนวนเงิน (บาท)", nameLocation: "middle", nameGap: 105, axisLabel: { formatter: (v) => fmt(v) } },
       series: [
         { name: "งบประมาณจัดสรร (บาท)", type: "bar", data: state.fundList.map((f) => f.budget), itemStyle: { color: "#3d5a99" }, label: lab },
@@ -905,7 +923,7 @@
     const fundData = Object.entries(fundUsed).filter(([, v]) => v > EPS).map(([name, value]) => ({ name, value }));
     const fundChart = chartOf("chartFund");
     fundChart.setOption({
-      title: { text: "สัดส่วนยอดที่ใช้ (จองแล้ว) แยกตามแหล่งเงินทุน", left: "center", textStyle: { fontSize: 13, color: "#555" } },
+      title: { text: "สัดส่วนยอดที่ใช้ (จองแล้ว) แยกตามแหล่งเงิน", left: "center", textStyle: { fontSize: 13, color: "#555" } },
       tooltip: { trigger: "item", formatter: (p) => `${esc(p.name)}<br>${fmt(p.value)} (${p.percent}%)` },
       legend: { orient: "vertical", right: 10, top: "middle" },
       color: COLORS,

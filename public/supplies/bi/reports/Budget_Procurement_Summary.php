@@ -81,16 +81,16 @@ if (!defined('__VPRODUCT_')) define('__VPRODUCT_', time());
 				<div id="chartPlan" class="ps-chart"></div>
 			</div>
 			<div class="ps-col">
-				<div class="ps-h">📌 สรุปการใช้จ่ายแยกตามแหล่งเงินทุน</div>
+				<div class="ps-h">📌 สรุปการใช้จ่ายแยกตามแหล่งเงิน</div>
 				<table class="ps-tbl" id="tblFund"></table>
-				<div class="ps-h ps-h2">🍩 สัดส่วนยอดที่ใช้ (จองแล้ว) แยกตามแหล่งเงินทุน · คลิกเพื่อกรองกราฟประเภท</div>
+				<div class="ps-h ps-h2">🍩 สัดส่วนยอดที่ใช้ (จองแล้ว) แยกตามแหล่งเงิน · คลิกเพื่อกรองกราฟประเภท</div>
 				<div id="chartFund" class="ps-chart"></div>
 			</div>
 		</div>
 
 		<div class="ps-row">
 			<div class="ps-col ps-col-wide">
-				<div class="ps-h">📌 สรุปการใช้จ่ายแยกตามหมวดเงิน (คลิกหมวดเพื่อดูรายการ)</div>
+				<div class="ps-h">📌 สรุปการใช้จ่ายตามประเภทค่าใช้จ่าย (คลิกหมวดเพื่อดูรายการ)</div>
 				<table class="ps-tbl" id="tblType"></table>
 			</div>
 			<div class="ps-col ps-col-narrow">
