@@ -41,6 +41,16 @@ function setup() {
     vm.runInNewContext(source, {Ext, window:{}, Date, localStorage:{getItem: () => '3'}});
     return {Ext, fields, calls, windows, alerts, fail() {failSave = true;}};
 }
+test('Delete posts owner-scoped ID with CSRF and clears the editor', () => {
+    const s = setup(); s.Ext.openSuppliesNotebook(10);
+    s.windows[0].bbar[3].handler();
+    const request = s.calls.find(c => c.params.mode === 'note_delete');
+    assert.equal(request.method, 'POST'); assert.equal(request.params.note_id, 10);
+    assert.equal(request.params.csrf_token, 'token'); assert.equal(request.params.user_id, undefined);
+    assert.equal(s.fields[2].getValue(), '');
+    assert.equal(s.windows[0].bbar[3].disabled, true);
+});
+
 test('Save sends a separate named, dated note with CSRF and no posted owner', () => {
     const s = setup(); s.Ext.openSuppliesNotebook();
     s.fields[0].setValue('My note'); s.fields[1].setValue(new Date(2026,11,9)); s.fields[2].setValue('Body');

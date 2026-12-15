@@ -1,7 +1,7 @@
 <?php
 function suppliesPersonalItems($mode, $input, $userId, $isAdmin, $token, $query) {
-    if (!in_array($mode, array('state','note_get','note_save','favorite_save'), true)) throw new InvalidArgumentException('คำสั่งไม่ถูกต้อง');
-    if (in_array($mode, array('note_save','favorite_save'), true)
+    if (!in_array($mode, array('state','note_get','note_save','note_delete','favorite_save'), true)) throw new InvalidArgumentException('คำสั่งไม่ถูกต้อง');
+    if (in_array($mode, array('note_save','note_delete','favorite_save'), true)
         && !hash_equals($token, (string)($input['csrf_token'] ?? ''))) throw new DomainException('ข้อมูลยืนยันไม่ถูกต้อง กรุณาเปิดหน้าจอใหม่');
     $parent = max(0, intval($input['parent_id'] ?? 0));
     if ($mode === 'state') {
@@ -14,6 +14,11 @@ function suppliesPersonalItems($mode, $input, $userId, $isAdmin, $token, $query)
         $rows = $query('SELECT note_id,title,CONVERT(varchar(10),note_date,23) AS note_date,body FROM dbo.supplies_user_note WHERE note_id=? AND user_id=?', array($id,$userId));
         if (!$rows) throw new OutOfBoundsException('ไม่พบรายการบันทึกของคุณ');
         return $rows[0];
+    }
+    if ($mode === 'note_delete') {
+        $rows = $query('DELETE FROM dbo.supplies_user_note OUTPUT deleted.note_id WHERE note_id=? AND user_id=?', array($id,$userId));
+        if (!$rows) throw new OutOfBoundsException('ไม่พบรายการบันทึกของคุณ');
+        return array('note_id'=>$rows[0]['note_id']);
     }
     if ($mode === 'note_save') {
         $title = trim((string)($input['title'] ?? ''));

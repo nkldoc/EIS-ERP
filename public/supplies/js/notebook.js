@@ -26,9 +26,9 @@
         params = Ext.apply({}, params || {});
         params.mode = mode;
         params.parent_id = localStorage.getItem('supplies_parentId') || 0;
-        if (mode === 'note_save' || mode === 'favorite_save') params.csrf_token = personal.token;
+        if (mode === 'note_save' || mode === 'note_delete' || mode === 'favorite_save') params.csrf_token = personal.token;
         Ext.Ajax.request({url: './api/userMenu/personalItems.php',
-            method: mode === 'note_save' || mode === 'favorite_save' ? 'POST' : 'GET', params: params,
+            method: mode === 'note_save' || mode === 'note_delete' || mode === 'favorite_save' ? 'POST' : 'GET', params: params,
             callback: function (options, success, response) {
                 var result;
                 try { result = Ext.decode(response.responseText); } catch (ignore) {}
@@ -94,6 +94,7 @@
         }
         function populate(note) {
             activeId = note.note_id || 0;
+            deleteButton.setDisabled(!activeId);
             title.setValue(note.title || '');
             var parts = (note.note_date || '').split('-');
             noteDate.setValue(parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2])) : new Date());
@@ -122,6 +123,7 @@
                 loading = false; saveButton.setDisabled(false);
                 if (!data) { status('บันทึกไม่สำเร็จ · ข้อความยังอยู่ในหน้าต่างนี้'); return; }
                 activeId = data.note_id;
+                deleteButton.setDisabled(false);
                 dirty = title.getValue() !== snapshot.title || field.getValue() !== snapshot.body
                     || Ext.util.Format.date(noteDate.getValue(), 'Y-m-d') !== snapshot.note_date;
                 title.originalValue = snapshot.title;
@@ -131,6 +133,26 @@
                 personal.refresh(function (state) { if (state) updateList(); });
             });
         }
+        function removeNote() {
+            if (loading || !activeId) return;
+            var id = activeId;
+            Ext.Msg.confirm('ลบบันทึก', 'ต้องการลบบันทึกนี้หรือไม่? การแก้ไขที่ยังไม่ได้บันทึกจะถูกลบด้วย', function (answer) {
+                if (answer !== 'yes' || loading || activeId !== id) return;
+                if (!personal.token) { personal.refresh(function (data) { if (data) removeNote(); }); return; }
+                loading = true; deleteButton.setDisabled(true); saveButton.setDisabled(true);
+                personal.request('note_delete', {note_id: id}, function (data) {
+                    loading = false; deleteButton.setDisabled(false); saveButton.setDisabled(false);
+                    if (!data) return;
+                    populate({});
+                    personal.notes = personal.notes.filter(function (note) { return String(note.note_id) !== String(id); });
+                    updateList();
+                    if (personal.onchange) personal.onchange();
+                    status('ลบบันทึกแล้ว');
+                    personal.refresh(function (state) { if (state) updateList(); });
+                });
+            });
+        }
+        var deleteButton = new Ext.Button({text: 'ลบบันทึก', icon: './images/icons/delete.png', disabled: true, handler: removeNote});
         var saveButton = new Ext.Button({text: 'บันทึก', icon: './images/icons/disk.png', handler: save});
         var win = new Ext.Window({
             id: 'winMsgID', title: 'สมุดโน้ต · Text Memories',
@@ -152,7 +174,7 @@
                 }}],
             items: [{xtype: 'form', region: 'north', height: 88, padding: 10, labelWidth: 70, border: false, items: [title,noteDate]},
                 {xtype: 'panel', region: 'center', layout: 'fit', border: false, items: [field]}],
-            bbar: [{xtype: 'tbtext', id: 'supplies-notebook-status', text: 'พร้อมจดบันทึก · บันทึกเฉพาะบัญชีผู้ใช้ของคุณ'}, '->', saveButton,
+            bbar: [{xtype: 'tbtext', id: 'supplies-notebook-status', text: 'พร้อมจดบันทึก · บันทึกเฉพาะบัญชีผู้ใช้ของคุณ'}, '->', saveButton, deleteButton,
                 {text: 'ปิด', handler: function () { win.hide(); }}],
             listeners: {beforehide: function () {
                 if (loading) return false;

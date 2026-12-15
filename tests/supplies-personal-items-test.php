@@ -43,4 +43,13 @@ expect($calls[1][1]===array(7,3,'sp-checking?st=ST0013',7,3,'sp-checking?st=ST00
 $calls=array();$responses=array(array());
 $call('favorite_save',array_merge($favorite,array('checked'=>'0')));
 expect($calls[0][1]===array(7,3,'sp-checking?st=ST0013'),'Removal only affects owner');
+$calls=array();$responses=array(array(array('note_id'=>12)));
+expect($call('note_delete',array('note_id'=>12,'user_id'=>99,'csrf_token'=>'valid-token'))['note_id']===12,'Delete returns ID');
+expect(strpos($calls[0][0],'DELETE FROM dbo.supplies_user_note OUTPUT deleted.note_id WHERE note_id=? AND user_id=?')!==false,'Delete requires owner');
+expect($calls[0][1]===array(12,7),'Delete binds session owner');
+$responses=array(array());
+rejects(function()use($call){$call('note_delete',array('note_id'=>999,'csrf_token'=>'valid-token'));},OutOfBoundsException::class);
+$calls=array();
+rejects(function()use($call){$call('note_delete',array('note_id'=>12,'csrf_token'=>'wrong'));},DomainException::class);
+expect(!$calls,'Delete CSRF rejection before SQL');
 echo "PASS: user isolation, note CRUD, validation, CSRF and menu permissions\n";

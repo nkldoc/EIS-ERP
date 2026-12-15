@@ -8,7 +8,7 @@ try {
     $userId = intval($_SESSION['user_id'] ?? 0);
     if (!$userId) { http_response_code(401); throw new DomainException('กรุณาเข้าสู่ระบบใหม่'); }
     $mode = $_GET['mode'] ?? $_POST['mode'] ?? 'state';
-    if (in_array($mode,array('note_save','favorite_save'),true) && ($_SERVER['REQUEST_METHOD'] ?? '')!=='POST') {
+    if (in_array($mode,array('note_save','note_delete','favorite_save'),true) && ($_SERVER['REQUEST_METHOD'] ?? '')!=='POST') {
         http_response_code(405); throw new DomainException('กรุณาบันทึกด้วย POST');
     }
     $db = new DatabaseServer();
@@ -32,7 +32,7 @@ try {
         return $rows;
     };
     $token = hash_hmac('sha256','supplies-personal-items|'.$userId,session_id());
-    $input = in_array($mode,array('note_save','favorite_save'),true) ? $_POST : $_GET;
+    $input = in_array($mode,array('note_save','note_delete','favorite_save'),true) ? $_POST : $_GET;
     $data = suppliesPersonalItems($mode,$input,$userId,intval($_SESSION['i_type_user'] ?? 0)===2,$token,$query);
     echo json_encode(array('success'=>true,'data'=>$data),JSON_UNESCAPED_UNICODE);
 } catch (Throwable $error) {
