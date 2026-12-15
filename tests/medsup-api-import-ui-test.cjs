@@ -25,6 +25,14 @@ for (const col of Ext.MEDSUP_IMPORT_COLUMNS) {
     assert.equal(rows[0][col.key], expected, col.key);
 }
 assert.equal(rows[0].responsible_email, payload.data[0].responsible_email);
+const legacyItem = {...payload.data[0], responsible_email: '', c_user_full_name: ' Patcharee.Sam@NMU.AC.TH ', debt_acc: '', debt_acc_code: 'ACC-123'};
+const legacyRows = Ext.medSupApiImportRows([legacyItem, {...legacyItem, chk_id: 1213}]);
+assert.equal(legacyRows[0].responsible_email, 'patcharee.sam@nmu.ac.th');
+assert.equal(legacyRows[0].debt_acc, 'ACC-123');
+assert.equal(legacyRows[1].chk_id, '1213');
+assert.equal(Ext.medSupApiImportRows([{...legacyItem, responsible_email: 'owner@example.org'}])[0].responsible_email, 'owner@example.org');
+assert.equal(Ext.medSupApiImportRows([{...legacyItem, c_user_full_name: 'Display Name'}])[0].responsible_email, '');
+
 const samples = [
     {...rows[0], contract_code: 'ABC/70(ค.1)', rc_detail: '', period_amt: '100'},
     {...rows[0], contract_code: 'ABC/70(ค.2)', rc_detail: '', period_amt: '200'},

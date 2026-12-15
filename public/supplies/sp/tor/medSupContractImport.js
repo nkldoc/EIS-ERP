@@ -177,10 +177,13 @@ Ext.medSupApiImportRows = function (items) {
         Ext.MEDSUP_IMPORT_COLUMNS.forEach(function (col) {
             var key = Ext.MEDSUP_API_IMPORT_KEYS[col.key];
             var value = key ? item[key] : '';
+            if (col.key === 'debt_acc' && (value === undefined || value === '')) value = item.debt_acc_code;
             if (value !== undefined && value !== null && typeof value !== 'string' && typeof value !== 'number') throw new Error('Invalid API field: ' + key);
             row[col.key] = Ext.fnImportCell(value, col);
         });
-        row.responsible_email = String(item.responsible_email || '');
+        var email = String(item.responsible_email || '').replace(/^\s+|\s+$/g, '');
+        var legacyEmail = String(item.c_user_full_name || '').replace(/^\s+|\s+$/g, '');
+        row.responsible_email = (email || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(legacyEmail) ? legacyEmail : '')).toLowerCase();
         return row;
     });
 };

@@ -44,7 +44,7 @@ function medsupApiInbox($suppliesDb, $mode)
         imp_json(array('success'=>false, 'msg'=>'กรุณาเปิดรายการ API ใหม่ก่อนเปลี่ยนสถานะ'));
     }
     try {
-        if ($mode === 'API_STATUS' && isset($_POST['responsible_email'])
+        if ($mode === 'API_STATUS' && !$isAdmin && isset($_POST['responsible_email'])
             && strtolower(trim((string)$_POST['responsible_email'])) !== $owner['email']) {
             throw new InvalidArgumentException('ปรับสถานะได้เฉพาะรายการที่คุณเป็นผู้รับผิดชอบ');
         }
@@ -77,9 +77,18 @@ function medsupApiInbox($suppliesDb, $mode)
 }
 
 
+// Resolve both current and legacy sender fields for already persisted queue rows.
+function medsupApiInboxEmailExpression()
+{
+    $payload = "CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END";
+    $primary = "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT($payload, '$.responsible_email'))))";
+    $legacy = "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT($payload, '$.c_user_full_name'))))";
+    return "COALESCE(NULLIF($primary,''),CASE WHEN $legacy LIKE '%_@_%._%' THEN $legacy ELSE NULL END)";
+}
+
 function medsupApiInboxFetch($mysql, $owner, $mode, $request)
 {
-        $emailExpression = "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END, '$.responsible_email'))))";
+        $emailExpression = medsupApiInboxEmailExpression();
         $statusJoin = " LEFT JOIN sp_erp_api_import_status s ON s.request_id=q.request_id AND s.owner_email=$emailExpression ";
         $admin = !empty($owner['is_admin']);
         // Use the saved route, not a URL provided by the browser. Both deployed prefixes are supported.
@@ -122,7 +131,7 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
                 $email = $admin ? (string)($row['responsible_email'] ?? '') : $owner['email'];
                 $row['responsible_name'] = $admin ? $email : $owner['name'];
                 $row['responsible_email'] = $email;
-                $row['can_manage_status'] = $email !== '' && $email === $owner['email'] ? 1 : 0;
+                $row['can_manage_status'] = $admin || ($email !== '' && $email === $owner['email']) ? 1 : 0;
             }
             unset($row);
             return array('success'=>true, 'data'=>$rows, 'total'=>$total, 'page'=>$page, 'is_admin'=>$admin);
@@ -158,6 +167,17 @@ function medsupApiInboxFetch($mysql, $owner, $mode, $request)
 
 function medsupApiInboxChangeStatus($mysql, $owner, $input, $userId)
 {
+    // The selected partition may differ from the actor only for a session-authorized admin.
+    $targetEmail = $owner['email'];
+    if (!empty($owner['is_admin'])) {
+        if (!isset($input['responsible_email']) || !is_string($input['responsible_email'])) {
+            throw new InvalidArgumentException('กรุณาเลือกผู้รับผิดชอบจากรายการ API');
+        }
+        $targetEmail = strtolower(trim($input['responsible_email']));
+    } elseif (isset($input['responsible_email'])
+        && strtolower(trim((string)$input['responsible_email'])) !== $targetEmail) {
+        throw new InvalidArgumentException('ปรับสถานะได้เฉพาะรายการที่คุณเป็นผู้รับผิดชอบ');
+    }
     $requestId = (string)($input['request_id'] ?? '');
     $active = (string)($input['is_active'] ?? '');
     $expected = (string)($input['expected_is_active'] ?? '');
@@ -171,17 +191,17 @@ function medsupApiInboxChangeStatus($mysql, $owner, $input, $userId)
     }
     $mysql->beginTransaction();
     try {
-        // Lock owned queue rows first, serializing updates even before a status row exists.
+        $emailExpression = medsupApiInboxEmailExpression();
+        // Lock selected queue rows first, serializing updates even before a status row exists.
         $stmt = $mysql->prepare("SELECT q.id FROM sp_erp_confirmation q
             JOIN sp_api_incoming_log l ON l.request_id=q.request_id
             WHERE q.request_id=? AND q.confirmed_at IS NULL AND l.status_code=200 AND l.method='POST'
             AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')
-            AND LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(q.payload) THEN q.payload ELSE '{}' END,
-                '$.responsible_email'))))=? ORDER BY q.id FOR UPDATE");
-        $stmt->execute(array($requestId, $owner['email']));
+            AND COALESCE($emailExpression,'')=? ORDER BY q.id FOR UPDATE");
+        $stmt->execute(array($requestId, $targetEmail));
         if (!$stmt->fetchAll(PDO::FETCH_ASSOC)) throw new InvalidArgumentException('ไม่พบรายการรอรับของคุณ');
         $stmt = $mysql->prepare('SELECT is_active FROM sp_erp_api_import_status WHERE request_id=? AND owner_email=? FOR UPDATE');
-        $stmt->execute(array($requestId, $owner['email']));
+        $stmt->execute(array($requestId, $targetEmail));
         $previous = $stmt->fetchColumn();
         $previous = $previous === false ? 1 : intval($previous);
         if ($previous !== intval($expected)) throw new InvalidArgumentException('สถานะถูกเปลี่ยนแล้ว กรุณาโหลดรายการใหม่');
@@ -191,11 +211,11 @@ function medsupApiInboxChangeStatus($mysql, $owner, $input, $userId)
             VALUES (?,?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE
             is_active=VALUES(is_active),reason=VALUES(reason),changed_by=VALUES(changed_by),
             changed_name=VALUES(changed_name),changed_at=VALUES(changed_at)');
-        $stmt->execute(array($requestId, $owner['email'], intval($active), $reason, $userId, $owner['name']));
+        $stmt->execute(array($requestId, $targetEmail, intval($active), $reason, $userId, $owner['name']));
         $stmt = $mysql->prepare('INSERT INTO sp_erp_api_import_status_audit
             (request_id,owner_email,old_is_active,new_is_active,reason,changed_by,changed_name,changed_at)
             VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');
-        $stmt->execute(array($requestId, $owner['email'], $previous, intval($active), $reason, $userId, $owner['name']));
+        $stmt->execute(array($requestId, $targetEmail, $previous, intval($active), $reason, $userId, $owner['name']));
         $mysql->commit();
         return array('success'=>true, 'msg'=>'บันทึกสถานะรายการ API แล้ว');
     } catch (Throwable $e) {

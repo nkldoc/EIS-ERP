@@ -25,6 +25,8 @@ class InboxStatementFake {
         $this->params=$params;
         check(strpos($this->sql, "'$.responsible_email'" ) !== false, 'Every query filters row ownership');
         check(strpos($this->sql, 'LOWER(TRIM(') !== false, 'Case and whitespace normalization');
+        check(strpos($this->sql, medsupApiInboxEmailExpression()) !== false, 'Count/list/detail use shared legacy-aware email resolution');
+        check(strpos($this->sql, '$.c_user_full_name') !== false, 'Persisted legacy email is supported');
         check($params[0] === 'owner@nmu.ac.th', 'Owner email is server-bound');
         check(strpos($this->sql, "q.confirmed_at IS NULL") !== false, 'Only pending rows');
     }
