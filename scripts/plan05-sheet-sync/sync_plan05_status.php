@@ -4,6 +4,7 @@
  *
  * ใช้:  php scripts/plan05-sheet-sync/sync_plan05_status.php            (ดูผลต่างเฉยๆ ไม่เขียนชีต)
  *       php scripts/plan05-sheet-sync/sync_plan05_status.php --apply    (เขียนชีตเฉพาะแถวที่ต่าง รันครั้งเดียว)
+ *       php scripts/plan05-sheet-sync/sync_plan05_status.php --watch-api (เหมือน --watch แต่ถาม bi/api/List_Plan05Fingerprint ทุก watch_interval วินาที ไม่ต้องต่อฐานข้อมูล)
  *       php scripts/plan05-sheet-sync/sync_plan05_status.php --watch    (เฝ้าดูต่อเนื่อง เกือบเรียลไทม์ เขียนชีตทันทีที่มีการจอง/ยกเลิก)
  *
  * โหมด --watch: ทุก ~5 วินาทีตรวจลายนิ้วมือ (checksum) ของ PR/การจองเงินที่ผูกแผน 05 ด้วยคิวรีเบามาก
@@ -26,6 +27,8 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 $apply = in_array('--apply', $argv, true);
 $watch = in_array('--watch', $argv, true);
+$watchApi = in_array('--watch-api', $argv, true); // เหมือน --watch แต่ถามลายนิ้วมือผ่าน API (ไม่ต้องต่อฐานข้อมูลตรง)
+if ($watchApi) { $watch = true; }
 $root = dirname(__DIR__, 2);
 $cfg = array();
 $cfgFile = $root . '/storage/secrets/plan05-sheet-sync.json';
@@ -180,17 +183,28 @@ if (!$watch) {
 }
 
 // ---- โหมดเฝ้าดู ----
-if (!function_exists('sqlsrv_connect') || empty($cfg['db']['server'])) {
-    fwrite(STDERR, "โหมด --watch ต้องมี ext sqlsrv และตั้งค่า db.server/user/password ในไฟล์ตั้งค่า\n");
-    exit(2);
-}
-$conn = sqlsrv_connect($cfg['db']['server'], array(
-    'UID' => $cfg['db']['user'] ?? '', 'PWD' => $cfg['db']['password'] ?? '',
-    'CharacterSet' => 'UTF-8', 'TrustServerCertificate' => true, 'LoginTimeout' => 10,
-));
-if ($conn === false) {
-    fwrite(STDERR, 'เชื่อมฐานข้อมูลไม่ได้: ' . json_encode(sqlsrv_errors(), JSON_UNESCAPED_UNICODE) . "\n");
-    exit(2);
+if ($watchApi) {
+    // ลายนิ้วมือจาก server ผ่าน API เบา (ค่าเริ่มต้น: โฟลเดอร์เดียวกับ api_url)
+    $fpUrl = $cfg['fingerprint_url'] ?? (substr($apiUrl, 0, strrpos($apiUrl, '/') + 1) . 'List_Plan05Fingerprint');
+    $getFp = function () use ($fpUrl, $verify) {
+        $j = http_json($fpUrl, null, $verify);
+        if (empty($j['success']) || !isset($j['fp'])) { throw new RuntimeException('ลายนิ้วมือจาก API ไม่สำเร็จ: ' . $fpUrl); }
+        return (string) $j['fp'];
+    };
+} else {
+    if (!function_exists('sqlsrv_connect') || empty($cfg['db']['server'])) {
+        fwrite(STDERR, "โหมด --watch ต้องมี ext sqlsrv และตั้งค่า db.server/user/password ในไฟล์ตั้งค่า\n");
+        exit(2);
+    }
+    $conn = sqlsrv_connect($cfg['db']['server'], array(
+        'UID' => $cfg['db']['user'] ?? '', 'PWD' => $cfg['db']['password'] ?? '',
+        'CharacterSet' => 'UTF-8', 'TrustServerCertificate' => true, 'LoginTimeout' => 10,
+    ));
+    if ($conn === false) {
+        fwrite(STDERR, 'เชื่อมฐานข้อมูลไม่ได้: ' . json_encode(sqlsrv_errors(), JSON_UNESCAPED_UNICODE) . "\n");
+        exit(2);
+    }
+    $getFp = function () use ($conn) { return plan05_fingerprint($conn); };
 }
 $interval = max(1, intval($cfg['watch_interval']));
 echo "เริ่มเฝ้าดู (ตรวจทุก {$interval} วินาที, เทียบเต็มทุก 10 นาที) กด Ctrl+C เพื่อหยุด\n";
@@ -201,7 +215,7 @@ $lastFull = 0;
 $failStreak = 0;
 while (true) {
     try {
-        $fp = plan05_fingerprint($conn);
+        $fp = $getFp();
         $dueFull = (time() - $lastFull) >= 600;
         if ($fp !== $last || $dueFull) {
             $why = $last === null ? 'เริ่มต้น' : ($fp !== $last ? 'ข้อมูลเปลี่ยน' : 'เทียบตามรอบ');

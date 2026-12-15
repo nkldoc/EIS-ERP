@@ -11,6 +11,10 @@ SET NOCOUNT ON;
 SET XACT_ABORT ON;
 USE NMU_ERP;
 
+-- ตารางชั่วคราวสร้างก่อน BEGIN TRAN: ROLLBACK ไม่ลบให้ จึงต้องล้างก่อนรันซ้ำในหน้าต่างเดิม
+IF OBJECT_ID('tempdb..#st') IS NOT NULL DROP TABLE #st;
+IF OBJECT_ID('tempdb..#map') IS NOT NULL DROP TABLE #map;
+
 DECLARE @commit bit = 0;
 
 CREATE TABLE #st (plan_code NVARCHAR(60) COLLATE DATABASE_DEFAULT PRIMARY KEY);
