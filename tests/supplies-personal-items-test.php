@@ -52,4 +52,21 @@ rejects(function()use($call){$call('note_delete',array('note_id'=>999,'csrf_toke
 $calls=array();
 rejects(function()use($call){$call('note_delete',array('note_id'=>12,'csrf_token'=>'wrong'));},DomainException::class);
 expect(!$calls,'Delete CSRF rejection before SQL');
+$png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+$imageBody="EIS-NOTE-IMAGES/1\n".json_encode(array('text'=>'Caption','images'=>array($png)));
+$calls=array();$responses=array(array(array('note_id'=>12)));
+$call('note_save',array_merge($note,array('body'=>$imageBody)));
+expect($calls[0][1][3]===$imageBody,'Image and text stored together');
+$captionBody="EIS-NOTE-IMAGES/1\n".json_encode(array('text'=>'Text','images'=>array(array('src'=>$png,'caption'=>"Image description\nsecond line"))));
+$calls=array();$responses=array(array(array('note_id'=>12)));
+$call('note_save',array_merge($note,array('body'=>$captionBody)));
+expect($calls[0][1][3]===$captionBody,'Per-image captions stored with image');
+$badCaptionBody="EIS-NOTE-IMAGES/1\n".json_encode(array('text'=>'Text','images'=>array(array('src'=>$png,'caption'=>str_repeat('x',2001)))));
+rejects(function()use($call,$note,$badCaptionBody){$call('note_save',array_merge($note,array('body'=>$badCaptionBody)));},InvalidArgumentException::class);
+foreach (array('data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,aGVsbG8=', 'https://example.com/image.png') as $invalidImage) {
+    $calls=array();
+    $badBody="EIS-NOTE-IMAGES/1\n".json_encode(array('text'=>'Caption','images'=>array($invalidImage)));
+    rejects(function()use($call,$note,$badBody){$call('note_save',array_merge($note,array('body'=>$badBody)));},InvalidArgumentException::class);
+    expect(!$calls,'Invalid images rejected before SQL');
+}
 echo "PASS: user isolation, note CRUD, validation, CSRF and menu permissions\n";

@@ -27,6 +27,31 @@ function suppliesPersonalItems($mode, $input, $userId, $isAdmin, $token, $query)
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $dateText);
         if ($title === '' || preg_match('/^.{1,200}$/us', $title)!==1) throw new InvalidArgumentException('กรุณาระบุชื่อรายการไม่เกิน 200 ตัวอักษร');
         if (strlen($body)>1000000) throw new InvalidArgumentException('ข้อความยาวเกินกำหนด');
+        $imagePrefix = "EIS-NOTE-IMAGES/1\n";
+        if (strpos($body, $imagePrefix) === 0) {
+            $content = json_decode(substr($body, strlen($imagePrefix)), true);
+            if (!is_array($content) || !isset($content['text'], $content['images'])
+                || !is_string($content['text']) || !is_array($content['images']) || count($content['images']) > 6) {
+                throw new InvalidArgumentException('ข้อมูลภาพบันทึกไม่ถูกต้อง');
+            }
+            foreach ($content['images'] as $image) {
+                if (is_array($image)) {
+                    if (!isset($image['src'], $image['caption']) || !is_string($image['caption'])
+                        || preg_match('/^.{0,2000}$/us', $image['caption']) !== 1) {
+                        throw new InvalidArgumentException('คำอธิบายภาพต้องไม่เกิน 2000 ตัวอักษร');
+                    }
+                    $image = $image['src'];
+                }
+                if (!is_string($image) || !preg_match('~^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$~D', $image, $match)) {
+                    throw new InvalidArgumentException('รูปแบบภาพไม่ถูกต้อง');
+                }
+                $bytes = base64_decode($match[2], true);
+                $info = $bytes === false ? false : @getimagesizefromstring($bytes);
+                if (!$info || $info['mime'] !== 'image/'.$match[1] || $info[0] > 1600 || $info[1] > 1600) {
+                    throw new InvalidArgumentException('ภาพไม่ถูกต้อง หรือมีขนาดเกิน 1600 พิกเซล');
+                }
+            }
+        }
         if (!$date || $date->format('Y-m-d')!==$dateText) throw new InvalidArgumentException('วันที่บันทึกไม่ถูกต้อง');
         if ($id) {
             $rows = $query('UPDATE dbo.supplies_user_note SET title=?,note_date=?,body=?,updated_at=SYSDATETIME() OUTPUT inserted.note_id WHERE note_id=? AND user_id=?', array($title,$dateText,$body,$id,$userId));
