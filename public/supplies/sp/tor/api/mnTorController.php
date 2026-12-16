@@ -5882,6 +5882,42 @@ switch ($mode) {
         break;
     case "UP_SP_TOR_HDR_PERIOD":
         $root = "data";
+        // [FUND-GUARD] ตรวจแหล่งเงินระดับงวด (ฟอร์ม "ระบุข้อมูลงวด") ก่อนแก้ข้อมูลใดๆ ถ้าไม่ตรงกับ PR/สัญญา/การจองเงินและยังไม่ยืนยัน -> ไม่บันทึก
+        if (($_REQUEST["check_fund"] ?? "") == "1" && ($_REQUEST["confirm_fund_mismatch"] ?? "") != "1" && intval($_REQUEST["dc_expense_budget_type_id"] ?? 0) > 0) {
+            $fg_tor = intval($db->GetDataBySQL("SELECT TOP 1 sp_tor_id FROM sp_tor_contract WHERE sp_tor_contract_id = ?", array($_REQUEST["sp_tor_contract_id"] ?? 0)));
+            $fg_sel = intval($_REQUEST["dc_expense_budget_type_id"]);
+            $fg_funds = array();
+            if ($fg_tor > 0) {
+                $fg_stmt = $db->QueryParam("
+                    SELECT dc_expense_budget_type_id AS f FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type2_id FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type2_id IS NOT NULL
+                UNION SELECT dc_expense_budget_type3_id FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type3_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type2_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type2_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type3_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type3_id IS NOT NULL
+                    UNION SELECT dc_budget_type_id FROM NMU_EIS..bg_reserve_money WHERE pr_id = ? AND i_sys = 1 AND i_enable = 1 AND dc_budget_type_id IS NOT NULL
+                    UNION SELECT o.dc_expense_budget_type_id FROM sp_tor_contract c CROSS APPLY (SELECT TOP 1 x.dc_expense_budget_type_id FROM NMU_EIS..bg_overlap_hdr x WHERE x.c_code = LTRIM(RTRIM(c.c_overlap)) AND x.dc_expense_budget_type_id IS NOT NULL ORDER BY CASE WHEN x.i_enable = 1 THEN 0 ELSE 1 END, x.bg_overlap_hdr_id DESC) o WHERE c.sp_tor_id = ? AND NULLIF(LTRIM(RTRIM(c.c_overlap)), '') IS NOT NULL
+                    UNION SELECT o.dc_expense_budget_type_id FROM sp_tor_contract c CROSS APPLY (SELECT TOP 1 x.dc_expense_budget_type_id FROM NMU_EIS..bg_overlap_hdr x WHERE x.c_code = LTRIM(RTRIM(c.c_overlap2)) AND x.dc_expense_budget_type_id IS NOT NULL ORDER BY CASE WHEN x.i_enable = 1 THEN 0 ELSE 1 END, x.bg_overlap_hdr_id DESC) o WHERE c.sp_tor_id = ? AND NULLIF(LTRIM(RTRIM(c.c_overlap2)), '') IS NOT NULL",
+                    array($fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor));
+                while ($fg_row = $db->Fetch($fg_stmt)) {
+                    if (intval($fg_row["f"]) > 0) $fg_funds[] = intval($fg_row["f"]);
+                }
+            }
+            if (count($fg_funds) > 0 && !in_array($fg_sel, $fg_funds, true)) {
+                $fg_names = array();
+                foreach (array_unique($fg_funds) as $fg_id) {
+                    $fg_names[] = $db->GetDataBySQL("SELECT TOP 1 c_name FROM " . DB_CENTER . "dc_expense_budget_type WHERE dc_expense_budget_type_id = ?", array($fg_id));
+                }
+                $fg_sel_name = $db->GetDataBySQL("SELECT TOP 1 c_name FROM " . DB_CENTER . "dc_expense_budget_type WHERE dc_expense_budget_type_id = ?", array($fg_sel));
+                echo json_encode(array(
+                    "reval" => 2,
+                    "success" => false,
+                    "fund_mismatch" => true,
+                    "msg" => "แหล่งเงินที่เลือก \"" . $fg_sel_name . "\" ไม่ตรงกับแหล่งเงินของ PR/การจองเงิน (" . implode(", ", $fg_names) . ")",
+                ));
+                exit;
+            }
+        }
         $data = array();
         $msg = "";
         // ============== //
@@ -6101,6 +6137,42 @@ switch ($mode) {
         break;
     case "UP_SP_TOR_HDR_PERIOD_NEW":
         $root = "data";
+        // [FUND-GUARD] ตรวจแหล่งเงินระดับงวด (ฟอร์ม "ระบุข้อมูลงวด") ก่อนแก้ข้อมูลใดๆ ถ้าไม่ตรงกับ PR/สัญญา/การจองเงินและยังไม่ยืนยัน -> ไม่บันทึก
+        if (($_REQUEST["check_fund"] ?? "") == "1" && ($_REQUEST["confirm_fund_mismatch"] ?? "") != "1" && intval($_REQUEST["dc_expense_budget_type_id"] ?? 0) > 0) {
+            $fg_tor = intval($db->GetDataBySQL("SELECT TOP 1 sp_tor_id FROM sp_tor_contract WHERE sp_tor_contract_id = ?", array($_REQUEST["sp_tor_contract_id"] ?? 0)));
+            $fg_sel = intval($_REQUEST["dc_expense_budget_type_id"]);
+            $fg_funds = array();
+            if ($fg_tor > 0) {
+                $fg_stmt = $db->QueryParam("
+                    SELECT dc_expense_budget_type_id AS f FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type2_id FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type2_id IS NOT NULL
+                UNION SELECT dc_expense_budget_type3_id FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type3_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type2_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type2_id IS NOT NULL
+                    UNION SELECT dc_expense_budget_type3_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type3_id IS NOT NULL
+                    UNION SELECT dc_budget_type_id FROM NMU_EIS..bg_reserve_money WHERE pr_id = ? AND i_sys = 1 AND i_enable = 1 AND dc_budget_type_id IS NOT NULL
+                    UNION SELECT o.dc_expense_budget_type_id FROM sp_tor_contract c CROSS APPLY (SELECT TOP 1 x.dc_expense_budget_type_id FROM NMU_EIS..bg_overlap_hdr x WHERE x.c_code = LTRIM(RTRIM(c.c_overlap)) AND x.dc_expense_budget_type_id IS NOT NULL ORDER BY CASE WHEN x.i_enable = 1 THEN 0 ELSE 1 END, x.bg_overlap_hdr_id DESC) o WHERE c.sp_tor_id = ? AND NULLIF(LTRIM(RTRIM(c.c_overlap)), '') IS NOT NULL
+                    UNION SELECT o.dc_expense_budget_type_id FROM sp_tor_contract c CROSS APPLY (SELECT TOP 1 x.dc_expense_budget_type_id FROM NMU_EIS..bg_overlap_hdr x WHERE x.c_code = LTRIM(RTRIM(c.c_overlap2)) AND x.dc_expense_budget_type_id IS NOT NULL ORDER BY CASE WHEN x.i_enable = 1 THEN 0 ELSE 1 END, x.bg_overlap_hdr_id DESC) o WHERE c.sp_tor_id = ? AND NULLIF(LTRIM(RTRIM(c.c_overlap2)), '') IS NOT NULL",
+                    array($fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor));
+                while ($fg_row = $db->Fetch($fg_stmt)) {
+                    if (intval($fg_row["f"]) > 0) $fg_funds[] = intval($fg_row["f"]);
+                }
+            }
+            if (count($fg_funds) > 0 && !in_array($fg_sel, $fg_funds, true)) {
+                $fg_names = array();
+                foreach (array_unique($fg_funds) as $fg_id) {
+                    $fg_names[] = $db->GetDataBySQL("SELECT TOP 1 c_name FROM " . DB_CENTER . "dc_expense_budget_type WHERE dc_expense_budget_type_id = ?", array($fg_id));
+                }
+                $fg_sel_name = $db->GetDataBySQL("SELECT TOP 1 c_name FROM " . DB_CENTER . "dc_expense_budget_type WHERE dc_expense_budget_type_id = ?", array($fg_sel));
+                echo json_encode(array(
+                    "reval" => 2,
+                    "success" => false,
+                    "fund_mismatch" => true,
+                    "msg" => "แหล่งเงินที่เลือก \"" . $fg_sel_name . "\" ไม่ตรงกับแหล่งเงินของ PR/การจองเงิน (" . implode(", ", $fg_names) . ")",
+                ));
+                exit;
+            }
+        }
         $data = array();
         $msg = "";
         // ============== //
@@ -6870,6 +6942,45 @@ switch ($mode) {
         unset($data);
         unset($arrValue);
         // ============== //
+
+        // [FUND-GUARD] หน้าจอที่ส่ง check_fund=1 จะถูกตรวจว่าแหล่งเงินของงวดตรงกับแหล่งเงินของ PR/รายการ/สัญญา/การจองเงินหรือไม่
+        // ถ้าไม่ตรงและยังไม่ได้ยืนยัน (confirm_fund_mismatch=1) จะไม่บันทึก แล้วตอบ fund_mismatch=true ให้หน้าจอถามยืนยัน
+        // (เหตุ: งวดที่ตั้งแหล่งเงินผิดจะถูกคัดลอกต่อไปยังใบตรวจรับ/ใบเบิก/PDF จึงเตือนที่ต้นทาง)
+        if (($_REQUEST["check_fund"] ?? "") == "1" && ($_REQUEST["confirm_fund_mismatch"] ?? "") != "1" && intval($_REQUEST["dc_bg_budget_type_id"] ?? 0) > 0) {
+            $fg_tor = intval($_REQUEST["sp_tor_id"] ?? 0);
+            $fg_sel = intval($_REQUEST["dc_bg_budget_type_id"]);
+            $fg_funds = array();
+            $fg_stmt = $db->QueryParam("
+                SELECT dc_expense_budget_type_id AS f FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type_id IS NOT NULL
+                UNION SELECT dc_expense_budget_type2_id FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type2_id IS NOT NULL
+                UNION SELECT dc_expense_budget_type3_id FROM sp_tor WHERE tor_id = ? AND dc_expense_budget_type3_id IS NOT NULL
+                UNION SELECT dc_expense_budget_type_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type_id IS NOT NULL
+                UNION SELECT dc_expense_budget_type2_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type2_id IS NOT NULL
+                UNION SELECT dc_expense_budget_type3_id FROM sp_tor_contract WHERE sp_tor_id = ? AND dc_expense_budget_type3_id IS NOT NULL
+                UNION SELECT dc_budget_type_id FROM NMU_EIS..bg_reserve_money WHERE pr_id = ? AND i_sys = 1 AND i_enable = 1 AND dc_budget_type_id IS NOT NULL
+                UNION SELECT o.dc_expense_budget_type_id FROM sp_tor_contract c CROSS APPLY (SELECT TOP 1 x.dc_expense_budget_type_id FROM NMU_EIS..bg_overlap_hdr x WHERE x.c_code = LTRIM(RTRIM(c.c_overlap)) AND x.dc_expense_budget_type_id IS NOT NULL ORDER BY CASE WHEN x.i_enable = 1 THEN 0 ELSE 1 END, x.bg_overlap_hdr_id DESC) o WHERE c.sp_tor_id = ? AND NULLIF(LTRIM(RTRIM(c.c_overlap)), '') IS NOT NULL
+                UNION SELECT o.dc_expense_budget_type_id FROM sp_tor_contract c CROSS APPLY (SELECT TOP 1 x.dc_expense_budget_type_id FROM NMU_EIS..bg_overlap_hdr x WHERE x.c_code = LTRIM(RTRIM(c.c_overlap2)) AND x.dc_expense_budget_type_id IS NOT NULL ORDER BY CASE WHEN x.i_enable = 1 THEN 0 ELSE 1 END, x.bg_overlap_hdr_id DESC) o WHERE c.sp_tor_id = ? AND NULLIF(LTRIM(RTRIM(c.c_overlap2)), '') IS NOT NULL",
+                array($fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor, $fg_tor));
+            while ($fg_row = $db->Fetch($fg_stmt)) {
+                if (intval($fg_row["f"]) > 0) $fg_funds[] = intval($fg_row["f"]);
+            }
+            // ไม่มีข้อมูลเทียบ (เช่น ตรวจไม่ได้) = ไม่เตือน ไม่ขวางการทำงาน
+            if (count($fg_funds) > 0 && !in_array($fg_sel, $fg_funds, true)) {
+                $fg_names = array();
+                foreach (array_unique($fg_funds) as $fg_id) {
+                    $fg_names[] = $db->GetDataBySQL("SELECT TOP 1 c_name FROM " . DB_CENTER . "dc_expense_budget_type WHERE dc_expense_budget_type_id = ?", array($fg_id));
+                }
+                $fg_sel_name = $db->GetDataBySQL("SELECT TOP 1 c_name FROM " . DB_CENTER . "dc_expense_budget_type WHERE dc_expense_budget_type_id = ?", array($fg_sel));
+                $db->RollBackTran();
+                echo json_encode(array(
+                    "reval" => 2,
+                    "success" => false,
+                    "fund_mismatch" => true,
+                    "msg" => "แหล่งเงินที่เลือก \"" . $fg_sel_name . "\" ไม่ตรงกับแหล่งเงินของ PR/การจองเงิน (" . implode(", ", $fg_names) . ")",
+                ));
+                exit;
+            }
+        }
 
         $data["sp_tor_id"] = $_REQUEST["sp_tor_id"];
         $data["sp_tor_hdr_period_id"] = $_REQUEST["sp_tor_hdr_period_id"];

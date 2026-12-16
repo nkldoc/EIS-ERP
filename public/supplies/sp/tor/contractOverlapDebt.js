@@ -1,4 +1,45 @@
 /* global Ext, user_right_add, user_right_edit, user_right_delete */
+// [FUND-GUARD] ฟอร์มงวด (mode UP_SP_TOR_HDR_PERIOD / _NEW / UP_SP_TOR_HDR_DTL_PERIOD ของ contractNew.js) ส่งด้วย form.submit: ให้เซิร์ฟเวอร์ตรวจแหล่งเงิน ถ้าไม่ตรงให้ถามยืนยันแล้วส่งซ้ำ
+if (!Ext.fundGuardForm) {
+    Ext.fundGuardForm = true;
+    (function () {
+        var origDoAction = Ext.form.BasicForm.prototype.doAction;
+        Ext.form.BasicForm.prototype.doAction = function (action, options) {
+            var self = this;
+            var mf = self.findField ? self.findField("mode") : null;
+            var mode = mf ? mf.getValue() : null;
+            if (action === "submit" && (mode === "UP_SP_TOR_HDR_PERIOD" || mode === "UP_SP_TOR_HDR_PERIOD_NEW" || mode === "UP_SP_TOR_HDR_DTL_PERIOD")) {
+                options = Ext.apply({}, options);
+                var confirmed = options.params && options.params.confirm_fund_mismatch;
+                var origFail = options.failure;
+                options.params = Ext.apply({}, options.params, {check_fund: 1});
+                if (!confirmed) {
+                    options.failure = function (f, a) {
+                        if (a && a.failureType === Ext.form.Action.SERVER_INVALID && a.result && a.result.fund_mismatch === true) {
+                            Ext.Msg.show({
+                                title: "ยืนยันแหล่งเงิน",
+                                msg: a.result.msg + "<br><br>ต้องการบันทึกด้วยแหล่งเงินที่เลือกต่อหรือไม่?",
+                                buttons: Ext.Msg.YESNO,
+                                icon: Ext.Msg.WARNING,
+                                fn: function (btn) {
+                                    if (btn === "yes") {
+                                        var o = Ext.apply({}, options);
+                                        o.params = Ext.apply({}, options.params, {confirm_fund_mismatch: 1});
+                                        o.failure = origFail;
+                                        origDoAction.call(self, "submit", o);
+                                    }
+                                },
+                            });
+                            return;
+                        }
+                        if (origFail) origFail.apply(options.scope || this, arguments);
+                    };
+                }
+            }
+            return origDoAction.call(this, action, options);
+        };
+    })();
+}
 // rec.get('i_purchase')==1 line 4682   
 // var ip
     Ext.storeBank = new Ext.data.JsonStore({

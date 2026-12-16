@@ -2135,6 +2135,87 @@ const saveDtl = function (mode) {
   }
 };
 
+// [FUND-GUARD] บันทึกงวดด้วย mode UP_SP_TOR_DTL_PERIOD_NEW แล้วให้เซิร์ฟเวอร์ตรวจว่าแหล่งเงินตรงกับ PR/การจองเงินหรือไม่
+// ถ้าไม่ตรง จะถามยืนยันก่อนบันทึก (ส่ง confirm_fund_mismatch=1 ซ้ำ) เพื่อกันเลือกแหล่งเงินผิดตั้งแต่ต้นทาง
+// [FUND-GUARD] ฟอร์มงวด (mode UP_SP_TOR_HDR_PERIOD / _NEW / UP_SP_TOR_HDR_DTL_PERIOD ของ contractNew.js) ส่งด้วย form.submit: ให้เซิร์ฟเวอร์ตรวจแหล่งเงิน ถ้าไม่ตรงให้ถามยืนยันแล้วส่งซ้ำ
+if (!Ext.fundGuardForm) {
+    Ext.fundGuardForm = true;
+    (function () {
+        var origDoAction = Ext.form.BasicForm.prototype.doAction;
+        Ext.form.BasicForm.prototype.doAction = function (action, options) {
+            var self = this;
+            var mf = self.findField ? self.findField("mode") : null;
+            var mode = mf ? mf.getValue() : null;
+            if (action === "submit" && (mode === "UP_SP_TOR_HDR_PERIOD" || mode === "UP_SP_TOR_HDR_PERIOD_NEW" || mode === "UP_SP_TOR_HDR_DTL_PERIOD")) {
+                options = Ext.apply({}, options);
+                var confirmed = options.params && options.params.confirm_fund_mismatch;
+                var origFail = options.failure;
+                options.params = Ext.apply({}, options.params, {check_fund: 1});
+                if (!confirmed) {
+                    options.failure = function (f, a) {
+                        if (a && a.failureType === Ext.form.Action.SERVER_INVALID && a.result && a.result.fund_mismatch === true) {
+                            Ext.Msg.show({
+                                title: "ยืนยันแหล่งเงิน",
+                                msg: a.result.msg + "<br><br>ต้องการบันทึกด้วยแหล่งเงินที่เลือกต่อหรือไม่?",
+                                buttons: Ext.Msg.YESNO,
+                                icon: Ext.Msg.WARNING,
+                                fn: function (btn) {
+                                    if (btn === "yes") {
+                                        var o = Ext.apply({}, options);
+                                        o.params = Ext.apply({}, options.params, {confirm_fund_mismatch: 1});
+                                        o.failure = origFail;
+                                        origDoAction.call(self, "submit", o);
+                                    }
+                                },
+                            });
+                            return;
+                        }
+                        if (origFail) origFail.apply(options.scope || this, arguments);
+                    };
+                }
+            }
+            return origDoAction.call(this, action, options);
+        };
+    })();
+}
+if (!Ext.fundGuardSend) {
+    Ext.fundGuardSend = function (cfg) {
+        cfg.params = cfg.params || {};
+        cfg.params.check_fund = 1;
+        var origSuccess = cfg.success;
+        cfg.success = function (result, request) {
+            var json = null;
+            try {
+                json = Ext.util.JSON.decode(result.responseText);
+            } catch (e) {
+                json = null;
+            }
+            if (json && json.fund_mismatch === true) {
+                Ext.Msg.show({
+                    title: "ยืนยันแหล่งเงิน",
+                    msg: "<span style='white-space: nowrap;'>" + json.msg + "<br><br>ต้องการบันทึกด้วยแหล่งเงินที่เลือกต่อหรือไม่?</span>",
+                    buttons: Ext.Msg.YESNO,
+                    icon: Ext.Msg.WARNING,
+                    fn: function (btn) {
+                        if (btn === "yes") {
+                            cfg.params.confirm_fund_mismatch = 1;
+                            cfg.success = origSuccess;
+                            Ext.Ajax.request(cfg);
+                        } else if (typeof cfg.onCancel === "function") {
+                            cfg.onCancel();
+                        }
+                    },
+                });
+                return;
+            }
+            if (typeof origSuccess === "function") {
+                origSuccess.call(this, result, request);
+            }
+        };
+        Ext.Ajax.request(cfg);
+    };
+}
+
 const savePerid = function () {
   var i_purchase = Ext.selectRow.get("i_purchase"); // ซื้อ/จ้าง/เช่า
   var i_hire_type = Ext.getCmp("period_i_hire_type").getValue().inputValue; // ได้มาเป็นของ
@@ -2165,7 +2246,7 @@ const savePerid = function () {
   let jsonArr = [];
 
   if (msg == "") {
-    Ext.Ajax.request({
+    Ext.fundGuardSend({
       url: "tor/api/mnTorController.php",
       method: "POST",
       params: {

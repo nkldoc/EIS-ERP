@@ -1,3 +1,100 @@
+// [FUND-GUARD] ฟอร์มงวด (mode UP_SP_TOR_HDR_PERIOD / _NEW / UP_SP_TOR_HDR_DTL_PERIOD ของ contractNew.js) ส่งด้วย form.submit: ให้เซิร์ฟเวอร์ตรวจแหล่งเงิน ถ้าไม่ตรงให้ถามยืนยันแล้วส่งซ้ำ
+if (!Ext.fundGuardForm) {
+    Ext.fundGuardForm = true;
+    (function () {
+        var origDoAction = Ext.form.BasicForm.prototype.doAction;
+        Ext.form.BasicForm.prototype.doAction = function (action, options) {
+            var self = this;
+            var mf = self.findField ? self.findField("mode") : null;
+            var mode = mf ? mf.getValue() : null;
+            if (action === "submit" && (mode === "UP_SP_TOR_HDR_PERIOD" || mode === "UP_SP_TOR_HDR_PERIOD_NEW" || mode === "UP_SP_TOR_HDR_DTL_PERIOD")) {
+                options = Ext.apply({}, options);
+                var confirmed = options.params && options.params.confirm_fund_mismatch;
+                var origFail = options.failure;
+                options.params = Ext.apply({}, options.params, {check_fund: 1});
+                if (!confirmed) {
+                    options.failure = function (f, a) {
+                        if (a && a.failureType === Ext.form.Action.SERVER_INVALID && a.result && a.result.fund_mismatch === true) {
+                            Ext.Msg.show({
+                                title: "ยืนยันแหล่งเงิน",
+                                msg: a.result.msg + "<br><br>ต้องการบันทึกด้วยแหล่งเงินที่เลือกต่อหรือไม่?",
+                                buttons: Ext.Msg.YESNO,
+                                icon: Ext.Msg.WARNING,
+                                fn: function (btn) {
+                                    if (btn === "yes") {
+                                        var o = Ext.apply({}, options);
+                                        o.params = Ext.apply({}, options.params, {confirm_fund_mismatch: 1});
+                                        o.failure = origFail;
+                                        origDoAction.call(self, "submit", o);
+                                    }
+                                },
+                            });
+                            return;
+                        }
+                        if (origFail) origFail.apply(options.scope || this, arguments);
+                    };
+                }
+            }
+            return origDoAction.call(this, action, options);
+        };
+    })();
+}
+// [FUND-AUTO] แหล่งเงินของงวด: เติมตามใบกัน (ถ้ามี) ไม่งั้นตามหัว PR และล็อกช่องไว้ (เปลี่ยนได้เฉพาะ admin หรือ PR ที่มีหลายแหล่ง)
+// force=true: ปุ่ม "ดึงแหล่งเงินตาม PR/ใบกัน" / โหมดเพิ่ม -> ตั้งค่าที่แนะนำเสมอ ; force=false: โหลดงวดเดิมมาแก้ -> คงค่าเดิมไว้
+if (!Ext.periodFundApply) {
+    Ext.periodFundApply = function (rec, force, notify) {
+        var cb = Ext.getCmp("dc_expense_budget_type_idPerTxtID");
+        var cid = rec && rec.get ? rec.get("sp_tor_contract_id") : null;
+        if (!cb || !cid) return;
+        Ext.Ajax.request({
+            url: "tor/api/periodFundSuggest.php",
+            params: {sp_tor_contract_id: cid},
+            success: function (resp) {
+                var j = null;
+                try {
+                    j = Ext.decode(resp.responseText);
+                } catch (e) {
+                    return;
+                }
+                if (!j || !j.success || !Ext.getCmp("dc_expense_budget_type_idPerTxtID")) return;
+                var st = cb.getStore();
+                var ids = [];
+                Ext.each(j.allowed || [], function (a) {
+                    ids.push(String(a.id));
+                    if (st.findExact("id", String(a.id)) < 0) {
+                        st.add(new st.recordType({id: String(a.id), c_name: a.c_name}, String(a.id)));
+                    }
+                });
+                if (!j.can_override && ids.length > 0) {
+                    // ผู้ใช้ทั่วไปเลือกได้เฉพาะแหล่งเงินของ PR/ใบกัน
+                    var drop = [];
+                    st.each(function (r) {
+                        if (ids.indexOf(String(r.get("id"))) < 0) drop.push(r);
+                    });
+                    Ext.each(drop, function (r) {
+                        st.remove(r);
+                    });
+                }
+                if (force && j.suggested_id) {
+                    cb.setValue(j.suggested_id);
+                    var pt = Ext.getCmp("i_pr_type2ID");
+                    if (pt) pt.setValue(j.suggested_id == 4 || j.suggested_id == 5 ? 2 : 1);
+                    if (notify) {
+                        var nm = "";
+                        Ext.each(j.allowed || [], function (a) {
+                            if (String(a.id) === String(j.suggested_id)) nm = a.c_name;
+                        });
+                        Ext.example.msg("แหล่งเงิน", "ตั้งเป็น \"" + nm + "\" ตาม" + (j.source === "overlap" ? "ใบกัน " + j.overlap_code : " PR"), 1);
+                    }
+                } else if (cb.getValue() !== "" && cb.getValue() !== null) {
+                    cb.setValue(cb.getValue()); // แสดงชื่อหลังเติมรายการใบกันลง store
+                }
+                var lock = !j.can_override && ids.length <= 1;
+                if (cb.setReadOnly) cb.setReadOnly(lock);
+            },
+        });
+    };
+}
 const Uiedit_contractNew = function (rec) {
   // store วิธีการค้ำประกัน (บางหน้าเช่น ST0009 ไม่ได้โหลด contract.js ที่ประกาศตัวนี้ไว้)
   if (!Ext.guarantee) {
@@ -3224,10 +3321,13 @@ const Uiedit_contractNew = function (rec) {
                           },
                         ],
                       },
+                      {
+                        xtype: "compositefield",
+                        fieldLabel: "แหล่งเงินที่ ",
+                        items: [
                       new Ext.form.ComboBox({
                         mode: "local",
                         store: Ext.dc_expense_budget_type2,
-                        fieldLabel: "แหล่งเงินที่ ",
                         width: 350,
                         value: Ext.selectRow.get("dtl_dc_expense_budget_type_id"),
                         submitValue: true,
@@ -3247,6 +3347,8 @@ const Uiedit_contractNew = function (rec) {
                             tooltip_ComboBox(combo, "c_name");
                           },
                           afterrender: function () {
+                            Ext.periodFundRec = rec;
+                            Ext.periodFundApply(rec, true, false);
                             this.fn = function () {
                               // alert(this.getValue());
                             };
@@ -3276,6 +3378,17 @@ const Uiedit_contractNew = function (rec) {
                           },
                         },
                       }),
+                      {
+                        xtype: "button",
+                        id: "btnPeriodFundFromPrID",
+                        text: "ดึงแหล่งเงินตาม PR/ใบกัน",
+                        tooltip: "ตั้งแหล่งเงินของงวดตามใบกัน (ถ้ามี) หรือตามแหล่งเงินของ PR",
+                        handler: function () {
+                          Ext.periodFundApply(rec, true, true);
+                        },
+                      },
+                        ],
+                      },
                       new Ext.form.ComboBox({
                         mode: "local",
                         store: Ext.po_expense,
@@ -3968,6 +4081,7 @@ const Uiedit_contractNew = function (rec) {
                 if ([9999, 9998, 9997].includes(Ext.SelectStore.data.no)) {
                     Ext.getCmp("i_type_editID").setValue(1);
                     Ext.getCmp("i_type_edit2ID").hide();
+                    Ext.periodFundApply(Ext.periodFundRec, true, false);
                     Ext.getCmp("button_add_per").setText("เพิ่มข้อมูลรายการ");
                     Ext.getCmp("button_add_per").setIconClass("icon-add");
                     Ext.getCmp("sp_check_period").setValue("");
@@ -4035,6 +4149,7 @@ const Uiedit_contractNew = function (rec) {
                         Ext.getCmp("i_alertID").setValue(RecSet.i_alert);
                         Ext.getCmp("sp_tor_hdr_period_idID").setValue(RecSet.id);
                         Ext.getCmp("dc_expense_budget_type_idPerTxtID").setValue(RecSet.dc_expense_budget_type_id);
+                        Ext.periodFundApply(Ext.periodFundRec, false, false);
                         Ext.getCmp("period_po_expense_id").setValue(RecSet.po_expense_per_dtl_id);
                         Ext.getCmp("dc_cost2_idID").setValue(RecSet.dc_cost2_id);
                         Ext.getCmp("f_total_amtPerID").setValue(RecSet.f_total_amt);
