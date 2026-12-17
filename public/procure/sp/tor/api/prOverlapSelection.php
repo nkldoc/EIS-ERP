@@ -6,7 +6,7 @@ function prOverlapIsAdmin($session) {
 function prOverlapHasLegacyCost($session) {
     return ((int)($session['user_id'] ?? 0) === 61629 || (int)($session['dc_center_user'] ?? 0) === 61587) && (int)($session['dc_cost_id'] ?? 0) === 135;
 }
-function prOverlapQuery($session, $id = 0) {
+function prOverlapQuery($session, $id = 0, $ownPrId = 0) {
     $where = "a.d_end_date >= CONVERT(date, GETDATE())";
     $params = array();
     if (!prOverlapIsAdmin($session)) {
@@ -18,10 +18,20 @@ function prOverlapQuery($session, $id = 0) {
         }
     }
     if ($id > 0) { $where .= " AND a.bg_budget_dtl_overlap_id = ?"; $params[] = $id; }
+    // Display availability for an existing PR without subtracting its own active
+    // PR-stage reservation. Do not credit later PO/checking stages or other systems.
+    $ownReservationFilter = '';
+    if ((int)$ownPrId > 0) {
+        $ownReservationFilter = " AND NOT (ISNULL(p.pr_id,0)=? AND ISNULL(p.i_sys,0)=? AND EXISTS (
+            SELECT 1 FROM dbo.sp_tor ownPr WHERE ownPr.tor_id=p.pr_id AND ownPr.i_enabled=1
+            AND (?=1 OR ownPr.dc_cost2_id=?)))";
+        $params = array_merge(array((int)$ownPrId, (int)I_SYS, prOverlapIsAdmin($session) ? 1 : 0,
+            (int)($session['dc_cost_id'] ?? 0)), $params);
+    }
     $sql = "SELECT a.bg_budget_dtl_overlap_id AS id, a.c_code_ref, a.i_year, a.dc_cost_id,
         ISNULL(a.f_total,0)
         - ISNULL((SELECT SUM(ISNULL(p.f_amt,0)) FROM " . DB_NMU_EIS . "bg_reserve_overlap p
-            WHERE p.c_code_overlap=a.c_code_ref AND p.i_year=a.i_year AND p.i_reserve=1 AND p.i_enable=1
+            WHERE p.c_code_overlap=a.c_code_ref AND p.i_year=a.i_year AND p.i_reserve=1 AND p.i_enable=1{$ownReservationFilter}
             AND NOT EXISTS (SELECT 1 FROM " . DB_NMU_EIS . "bg_reserve_overlap nextStep
                 WHERE nextStep.pr_id=p.pr_id AND nextStep.i_sys=p.i_sys AND nextStep.i_enable=1
                 AND nextStep.c_code_overlap=p.c_code_overlap AND nextStep.i_reserve IN (2,3))),0)

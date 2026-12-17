@@ -8,7 +8,7 @@ try {
     $mode=(string)($_REQUEST['mode'] ?? '');
     if ($mode==='LIST') {
         $db=new PrOverlapDatabase();
-        list($sql,$params)=prOverlapQuery($_SESSION);
+        list($sql,$params)=prOverlapQuery($_SESSION, 0, max(0, (int)($_REQUEST['own_pr_id'] ?? 0)));
         $stmt=$db->QueryParam($sql,$params);$rows=array();
         while ($row=$db->Fetch($stmt)) $rows[]=$row;
         $db->FreeSTMT($stmt);

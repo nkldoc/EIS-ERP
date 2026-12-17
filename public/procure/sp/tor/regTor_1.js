@@ -2596,7 +2596,7 @@ Ext.AppUx = function (app, menu) {
                                 c.setVisible(active); c.setDisabled(!active); c.allowBlank = !active;
                                 if (!active) return;
                                 c.clearValue();
-                                c.getStore().load({callback: function(rows, options, ok) {
+                                c.getStore().load({params: {own_pr_id: Number(Ext.getCmp("torHdrID").getValue()) || Number(Ext.selectRow && Ext.selectRow.get("id")) || 0}, callback: function(rows, options, ok) {
                                   if (!ok) return;
                                   var saved = Ext.selectRow ? Ext.selectRow.get("pr_overlap_code") : null;
                                   rows.forEach(function(r) {

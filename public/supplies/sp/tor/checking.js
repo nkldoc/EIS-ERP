@@ -11532,14 +11532,6 @@ var updateMissingWithdrawEmp = function (grid, record, button) {
                 Ext.Msg.alert("แจ้งเตือน", "กรุณาเลือกรายการตรวจรับที่ต้องการอัปเดต");
                 return;
         }
-        if (String(record.get("withdraw_name") || "").replace(/\s/g, "")) {
-                Ext.Msg.alert("แจ้งเตือน", "รายการนี้มีชื่อพนักงานเบิกอยู่แล้ว");
-                return;
-        }
-        if (!String(record.get("emp_name") || "").replace(/\s/g, "")) {
-                Ext.Msg.alert("แจ้งเตือน", "ไม่พบชื่อพนักงานสายงานสำหรับรายการนี้");
-                return;
-        }
         button.disable();
         Ext.Ajax.request({
                 url: "tor/api/mnCheckingController.php",

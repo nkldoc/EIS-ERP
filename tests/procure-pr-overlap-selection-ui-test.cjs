@@ -8,7 +8,7 @@ let config; let type='4',owner=99,admin=false;
 let scopedRows=()=>admin?rows:rows.filter(r=>r.get('dc_cost_id')===38);
 const record=(id,unit,amount)=>({id,data:{id,dc_cost_id:unit,f_remain:amount,c_code_ref:'DOC'+id,i_year:2026},get(k){return this.data[k]},set(k,v){this.data[k]=v}});
 const rows=[record(1,38,50),record(2,40,0)];
-const store={reader:{},load(o){this.rows=scopedRows().slice();o.callback(this.rows,null,true)},clearFilter(){this.rows=scopedRows().slice()},filterBy(fn){this.rows=this.rows.filter(fn)},each(fn){this.rows.forEach(fn)},getById(id){return this.rows.find(r=>r.id===id)}};
+const store={reader:{},load(o){assert.equal(o.params.own_pr_id,owner);this.rows=scopedRows().slice();o.callback(this.rows,null,true)},clearFilter(){this.rows=scopedRows().slice()},filterBy(fn){this.rows=this.rows.filter(fn)},each(fn){this.rows.forEach(fn)},getById(id){return this.rows.find(r=>r.id===id)}};
 const Ext={form:{ComboBox:function(c){config=c}},data:{JsonStore:function(){return store}},selectRow:{get:()=> 'DOC1'},getCmp:id=>({getValue:()=>id==='i_type_bgID'?type:owner,on(){}}),util:{Format:{number:n=>n.toFixed(2)}}};
 vm.runInNewContext(component,{Ext});
 const field={...config,getStore:()=>store,setVisible(v){this.visible=v},setDisabled(v){this.disabled=v},clearValue(){this.value=null},setValue(v){this.value=v},getValue(){return this.value},onLoad(){this.loaded=true}};

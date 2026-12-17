@@ -42,3 +42,18 @@ $legacyRow['f_remain']=0;
 try { prOverlapValidate($legacyRow,135,false,$legacySession); throw new RuntimeException('Empty balance accepted'); }
 catch (DomainException $e) {}
 echo "PASS: unit scope, admin visibility, document ownership, positive/zero/negative balances and missing selection\n";
+
+// Own-reservation availability is opt-in for LIST; booking keeps the real balance.
+if (!defined('I_SYS')) define('I_SYS', 3);
+list($sql,$params)=prOverlapQuery(array('user_id'=>20,'dc_cost_id'=>108),0,2094);
+verifyPrOverlap($params===array(2094,3,0,108,108));
+verifyPrOverlap(strpos($sql,'AND NOT (ISNULL(p.pr_id,0)=? AND ISNULL(p.i_sys,0)=? AND EXISTS')!==false);
+verifyPrOverlap(strpos($sql,'ownPr.dc_cost2_id=?')!==false);
+verifyPrOverlap(strpos($sql,'nextStep.i_reserve IN (2,3)')!==false);
+verifyPrOverlap(strpos($sql,'p.i_year=a.i_year')!==false);
+list($sql,$params)=prOverlapQuery(array('user_id'=>1),15,2094);
+verifyPrOverlap($params===array(2094,3,1,0,15));
+list($sql,$params)=prOverlapQuery(array('user_id'=>20,'dc_cost_id'=>108));
+verifyPrOverlap($params===array(108));
+verifyPrOverlap(strpos($sql,'ownPr')===false);
+echo "PASS: selector credits only its scoped PR-stage reservation; reserve calls retain actual balance\n";
