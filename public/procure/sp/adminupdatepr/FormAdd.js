@@ -4327,7 +4327,7 @@ formAdd = function (args) {
                     id: "c_text",
                     name: "c_text",
                     readOnly: true,
-                    value: "อัพเดทได้แค่ (ชื่อรายการ,ผู้ดำเนินการ,สายงาน,เมนู,วันที่เริ่มสัญญา,วันที่เข้าพื้นที,วันที่สิ้นสุดสัญญา)",
+                    value: "บันทึก PR Master เฉพาะ sp_tor (ชื่อรายการ,ผู้ดำเนินการ,สายงาน)",
                     width: 300,
                   },
                   {
@@ -5291,7 +5291,7 @@ formAdd = function (args) {
         buttonAlign: "left",
         buttons: [
           {
-            text: "&nbsp;" + Ext.GLOBAL_BU_SAVE_TH + "&nbsp;",
+            text: "บันทึก PR Master",
             id: "saveHdr",
             iconCls: "icon-save",
             disabled: Ext.butt == "add" || Ext.butt == "edit" ? false : true,

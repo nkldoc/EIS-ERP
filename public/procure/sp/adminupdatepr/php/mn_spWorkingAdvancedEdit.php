@@ -71,6 +71,10 @@ switch ($mode) {
         $data["sp_emp_id"] = $_REQUEST["sp_emp_id"];
         $data["dc_department_id"] = $_REQUEST["dc_department_id"];
         $data["c_name"] = $_REQUEST["c_name"];
+        $data['dc_user_update_id'] = $info[1];
+        $data['dc_user_update_cost_id'] = $info[2];
+        $data['d_update'] = $info[3];
+
 
         foreach ($data as $fld => $value) {
             $arrValue[] = ($value != "") ? $value : null;
@@ -81,119 +85,8 @@ switch ($mode) {
         $sql = "UPDATE sp_tor SET " . substr($addField, 1) . " WHERE tor_id = ?;";
         $para = $db->QueryParam($sql, $arrValue);
 
-        /* ========================== sp_tor_dtl ========================== */
-        // ============== //
-        $addField = null;
-        $addValue = null;
-        unset($data);
-        unset($arrValue);
-        // ============== //
-
-        $data["c_name"] = $_REQUEST["c_name"];
-        // $data["i_budget_year"]                        = $_REQUEST["i_budget_year"];
-        // $data["i_budget_year_overlap"]                = $_REQUEST["i_budget_year_overlap"];
-        // $data["dc_expense_budget_type_id"]            = $_REQUEST["dc_expense_budget_type_id"];
-        // $data["bg_expense_id"]                        = $_REQUEST["bg_expense_id"];
-        // $data["dc_cost_id"]                           = $_REQUEST["dc_cost_id"];
-        // $data["po_creditor_id"]                       = $_REQUEST["po_creditor_id"];
-        // $data["po_creditor_transfer_id"]              = $_REQUEST["po_creditor_transfer_id"];
-        // $data["c_qty"]                                = $_REQUEST["c_qty"];
-        // $data["f_total"]                              = $_REQUEST["f_total"];
-        // $data["d_audit_date"]                         = $_REQUEST["d_audit_date"];
-        // $data["po_emp_id"]                            = $_REQUEST["po_emp_id"];
-        // $data["d_doc_date"]                           = $_REQUEST["d_doc_date"];
-        // $data["dc_approve_id"]                        = $_REQUEST["dc_approve_id"];
-        // $data["d_inv_date"]                           = $_REQUEST["d_inv_date"];
-        // $data["c_approve"]                            = $_REQUEST["c_approve"];
-        // $data["d_approve_date"]                       = $_REQUEST["d_approve_date"];
-        // $data["c_booking"]                            = $_REQUEST["c_booking"];
-        // $data["i_protest"]                            = $_REQUEST["i_protest"] == 0 ? null : $_REQUEST["i_protest"];
-
-        foreach ($data as $fld => $value) {
-            $arrValue[] = ($value != "") ? $value : null;
-            $addField .= ", {$fld} = ?";
-        }
-
-        $arrValue[] = $_REQUEST["sp_tor_dtl_id"];
-        $sql = "UPDATE sp_tor_dtl SET " . substr($addField, 1) . " WHERE sp_tor_dtl_id = ?;";
-        $para = $db->QueryParam($sql, $arrValue);
-
-        // $id		= $_REQUEST["id"];
-        // ============== //
-        $addField = null;
-        $addValue = null;
-        unset($data);
-        unset($arrValue);
-        // ============== //
-
-        /* ========================== sp_tor_contract ========================== */
-        // ============== //
-        $addField = null;
-        $addValue = null;
-        unset($data);
-        unset($arrValue);
-        // ============== //
-        $data['d_doc_date'] = !empty($_REQUEST['d_doc_date']) ? $date->bc_to_ad($_REQUEST['d_doc_date']) : null;
-        $data['d_start_date'] = !empty($_REQUEST['d_start_date']) ? $date->bc_to_ad($_REQUEST['d_start_date']) : null;
-        $data['d_due_date'] = !empty($_REQUEST['d_due_date']) ? $date->bc_to_ad($_REQUEST['d_due_date']) : null;
-        $data["sp_emp_id"] = $_REQUEST["sp_emp_id"];
-
-        // $data["i_budget_year"]                        = $_REQUEST["i_budget_year"];
-        // $data["i_budget_year_overlap"]                = $_REQUEST["i_budget_year_overlap"];
-        // $data["dc_expense_budget_type_id"]            = $_REQUEST["dc_expense_budget_type_id"];
-        // $data["bg_expense_id"]                        = $_REQUEST["bg_expense_id"];
-        // $data["dc_cost_id"]                           = $_REQUEST["dc_cost_id"];
-        // $data["po_creditor_id"]                       = $_REQUEST["po_creditor_id"];
-        // $data["po_creditor_transfer_id"]              = $_REQUEST["po_creditor_transfer_id"];
-        // $data["c_qty"]                                = $_REQUEST["c_qty"];
-        // $data["f_total"]                              = $_REQUEST["f_total"];
-        // $data["d_audit_date"]                         = $_REQUEST["d_audit_date"];
-        // $data["po_emp_id"]                            = $_REQUEST["po_emp_id"];
-        // $data["d_doc_date"]                           = $_REQUEST["d_doc_date"];
-        // $data["dc_approve_id"]                        = $_REQUEST["dc_approve_id"];
-        // $data["d_inv_date"]                           = $_REQUEST["d_inv_date"];
-        // $data["c_approve"]                            = $_REQUEST["c_approve"];
-        // $data["d_approve_date"]                       = $_REQUEST["d_approve_date"];
-        // $data["c_booking"]                            = $_REQUEST["c_booking"];
-        // $data["i_protest"]                            = $_REQUEST["i_protest"] == 0 ? null : $_REQUEST["i_protest"];
-
-        foreach ($data as $fld => $value) {
-            $arrValue[] = ($value != "") ? $value : null;
-            $addField .= ", {$fld} = ?";
-        }
-
-        $arrValue[] = $_REQUEST["sp_tor_contract_id"];
-        $sql = "UPDATE sp_tor_contract  SET " . substr($addField, 1) . " WHERE sp_tor_contract_id = ?;";
-        $para = $db->QueryParam($sql, $arrValue);
-
-        // ============== //
-        $addField = null;
-        $addValue = null;
-        unset($data);
-        unset($arrValue);
-        // ============== //
-
-        /* ========================== sp_mn_contract_hdr ========================== */
-        // ============== //
-        $addField = null;
-        $addValue = null;
-        unset($data);
-        unset($arrValue);
-        // ============== //
-        // $data['d_doc_date'] 							= !empty($_REQUEST['d_doc_date']) ? $date->bc_to_ad($_REQUEST['d_doc_date']) : null;
-        // $data['d_start_date'] 							= !empty($_REQUEST['d_start_date']) ? $date->bc_to_ad($_REQUEST['d_start_date']) : null;
-        // $data['d_due_date'] 							= !empty($_REQUEST['d_due_date']) ? $date->bc_to_ad($_REQUEST['d_due_date']) : null;
-        $data["sp_emp_id"] = $_REQUEST["sp_emp_mn_id"];
-
-        foreach ($data as $fld => $value) {
-            $arrValue[] = ($value != "") ? $value : null;
-            $addField .= ", {$fld} = ?";
-        }
-
-        $arrValue[] = $_REQUEST["sp_mn_contract_hdr_id"];
-        $sql = "UPDATE sp_mn_contract_hdr  SET " . substr($addField, 1) . " WHERE sp_mn_contract_hdr_id = ?;";
-        $para = $db->QueryParam($sql, $arrValue);
-
+        // PR Master saves affect the PR header only. Related documents retain
+        // their independently maintained descriptions, employees and dates.
         $id = $_REQUEST["id"];
 
         // ============== //
