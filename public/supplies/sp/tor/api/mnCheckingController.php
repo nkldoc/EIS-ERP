@@ -1853,9 +1853,9 @@ switch ($mode) {
       --  , (select top 1  po_expense_id from sp_tor where tor_id = b.sp_tor_id) as po_expense_id
       , f.po_expense_id
       , bb.po_expense_id as pr_expense_id
-        , (select top 1  c_code from  nmu..bg_expense cc where bb.po_expense_id = cc.bg_expense_id)
+        , (select top 1  c_code from " . DB_NMU_EIS . "bg_expense cc where bb.po_expense_id = cc.bg_expense_id)
 		+' : '
-        + (select top 1  c_name from nmu..bg_expense ee where bb.po_expense_id = ee.bg_expense_id ) as expense_name
+        + (select top 1  c_name from " . DB_NMU_EIS . "bg_expense ee where bb.po_expense_id = ee.bg_expense_id ) as expense_name
         , (select top 1  c_name from dc_expense_budget_type eee where bb.dc_expense_budget_type_id = eee.dc_expense_budget_type_id ) as budget_type
         , f.dc_bg_budget_type_id as dc_expense_budget_type_id
         , d.i_is_last
@@ -3245,9 +3245,20 @@ switch ($mode) {
         $checkingDate = new DateTimeImmutable($date->bc_to_ad($data['d_checking_date']));
         $checkingYear = (int) $checkingDate->format('Y') + ((int) $checkingDate->format('n') >= 10 ? 1 : 0);
         $data['i_budget_year'] = $checkingYear;
-        $data['i_yyyy_overlap'] = $checkingYear;
         $_REQUEST['i_budget_year'] = $checkingYear;
-        $_REQUEST['i_yyyy_overlap'] = $checkingYear;
+        // ใช้ใบกันเหลื่อม (เงินปีก่อน) ได้: ถ้าเลือกใบกันไว้แล้ว ปีที่ใช้เงินต้องเป็นปีของใบกัน ห้ามทับด้วยปีของวันที่ตรวจรับ
+        $overlapChosen = trim((string) ($data['c_booking'] ?? '')) !== '' && trim((string) ($data['c_booking'] ?? '')) !== '0';
+        if (!$overlapChosen) {
+            $existingOverlap = $db->GetDataBySQL(
+                "SELECT TOP 1 c_overlap FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
+                array($data['id'] ?? 0)
+            );
+            $overlapChosen = !empty($existingOverlap['c_overlap']);
+        }
+        if (!$overlapChosen || empty($data['i_yyyy_overlap'])) {
+            $data['i_yyyy_overlap'] = $checkingYear;
+            $_REQUEST['i_yyyy_overlap'] = $checkingYear;
+        }
 
         $ret_id = $data["id"];
 

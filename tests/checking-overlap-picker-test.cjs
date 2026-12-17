@@ -1,8 +1,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-// procure: วันที่ตรวจรับกำหนดปีงบประมาณ แต่ต้องไม่ซ่อนช่องเลือกใบกัน และไม่ทับปีใช้เงินที่เลือกใบกันเหลื่อมไว้
-const source = fs.readFileSync('public/procure/sp/tor/checking.js', 'utf8');
+// supplies + procure: วันที่ตรวจรับกำหนดปีงบประมาณ แต่ต้องไม่ซ่อนช่องเลือกใบกัน และไม่ทับปีใช้เงินที่เลือกใบกันเหลื่อมไว้
+for (const workspace of ['supplies','procure']) {
+const source = fs.readFileSync(`public/${workspace}/sp/tor/checking.js`, 'utf8');
 let value, bookingValue = '';
 const fields = {
     d_checking_dateID: {getValue() {return value;}},
@@ -36,4 +37,5 @@ assert.equal(fields.i_yyyy_overlapID.value, 2026);
 for (const id of ['c_booking_radiogroup','use_contract_overlap2ID','btnConfirmBookingID']) assert(!fields[id].hidden);
 // ฟอร์มต้องไม่ล็อกซ่อนช่องใบกันถาวร
 assert(!/c_booking_radiogroup[sS]{0,200}beforeshow: function () { return false; }/.test(source));
-console.log('PASS: procure keeps carryover (ใบกัน) selectors visible and does not override the chosen use-year');
+}
+console.log('PASS: supplies and procure keep carryover (ใบกัน) selectors visible and does not override the chosen use-year');
