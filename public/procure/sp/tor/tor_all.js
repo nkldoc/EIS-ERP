@@ -1872,6 +1872,16 @@ Ext.AppUx = function (app, menu) {
                         },
                     }),
                     {
+                        header: "ดูรายละเอียดทั้งหมด",
+                        id: "contract_detailsID",
+                        width: 120,
+                        align: "center",
+                        sortable: false,
+                        renderer: function () {
+                            return '<span style="cursor:pointer;color:#15428b"><img src="../images/icons/book_magnify.png" alt=""> ดูรายละเอียด</span>';
+                        }
+                    },
+                    {
                         header: "id",
                         sortable: false,
                         align: "left",
@@ -2066,6 +2076,12 @@ Ext.AppUx = function (app, menu) {
                             Ext.formPanelMain(Ext.selectObj());
                         },
                         cellclick: function (grid, rowIndex, columnIndex, e) {
+                            if (columnIndex === grid.getColumnModel().getIndexById("contract_detailsID")) {
+                                var overviewRow = grid.getStore().getAt(rowIndex);
+                                Ext.showContractDetails(overviewRow, {sp_tor_id: Number(overviewRow.get('id')), maximized: true});
+                                return;
+                            }
+
                             let record = grid.getStore().getAt(rowIndex), jsStatusMenu = getScript(record.get('c_code_status'));
                             let columnModel = grid.getColumnModel(); // Get column model 
                             Ext.dataIndex = columnModel.getDataIndex(columnIndex);

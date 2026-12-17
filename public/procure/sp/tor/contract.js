@@ -4912,6 +4912,11 @@ Ext.AppUx = function (app, menu) {
         }
     }
     function cellClick(grid, rowIndex, columnIndex, e) {
+        if (columnIndex === grid.getColumnModel().getIndexById("contract_detailsID")) {
+            Ext.showContractDetails(grid.getStore().getAt(rowIndex), {maximized: true});
+            return;
+        }
+
         Ext.selectRow = this.selModel.selection.record;
         Ext.isPerioid = Ext.selectRow.get("i_last_period");
         Ext.TOR_ID = Ext.selectRow.data.sp_tor_id;
@@ -9147,6 +9152,17 @@ Ext.AppUx = function (app, menu) {
                         },
                     }),
                     {
+                        header: "ดูรายละเอียดทั้งหมด",
+                        id: "contract_detailsID",
+                        width: 120,
+                        align: "center",
+                        sortable: false,
+                        renderer: function () {
+                            return '<span style="cursor:pointer;color:#15428b"><img src="../images/icons/book_magnify.png" alt=""> ดูรายละเอียด</span>';
+                        }
+                    },
+                    {
+
                         header: "ลำดับ",
                         sortable: false,
                         align: "left",

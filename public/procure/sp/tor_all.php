@@ -204,7 +204,8 @@ $js = $pg->get_js() . ".js?__dc=" . __VPRODUCT_;
         <script type="text/javascript" src="./uiData/configStoreUi.js"></script>
         <script type="text/javascript" src="./tor/torUiAll.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <!-- controller file.js ingrid js/funcAll-->
-        <script type="text/javascript" src="./tor/tor_all.js?_dc=<?= __VPRODUCT_; ?>"></script>
+        <script type="text/javascript" src="./tor/contractDetails.js?_dc=<?= filemtime(__DIR__ . "/tor/contractDetails.js"); ?>"></script>
+        <script type="text/javascript" src="./tor/tor_all.js?_dc=<?= filemtime(__DIR__ . "/tor/tor_all.js"); ?>"></script>
         <script type="text/javascript" id="dynamicScript" src="scripts/tor_all_menu.js?_dc=<?= __VPRODUCT_; ?>"></script>
         <script type="text/javascript" src="./tor/pageStatusAll.js?_dc=<?= __VPRODUCT_; ?>"></script>
     </head>

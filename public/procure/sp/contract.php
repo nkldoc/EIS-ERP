@@ -129,7 +129,8 @@ class clsPageStatus
 
 $pg = new clsPageStatus($db, $_GET["st"] ?? $_SESSION["st"] ?? null);
 $_SESSION["st"] = $_GET["st"] ?? $_SESSION["st"] ?? null;
-$js = $pg->get_js() . ".js?__dc=" . __VPRODUCT_;
+$contractScriptFile = __DIR__ . "/tor/" . $pg->get_js() . ".js";
+$js = $pg->get_js() . ".js?__dc=" . (is_file($contractScriptFile) ? filemtime($contractScriptFile) : __VPRODUCT_);
 ?> 
 <html xmlns="http://www.w3.org/1999/xhtml"> 
     <head>
@@ -266,6 +267,7 @@ $js = $pg->get_js() . ".js?__dc=" . __VPRODUCT_;
     <script type="text/javascript" src="../js/config_function.js?dc=<?= __VPRODUCT_ ?>"></script>
     <script type="text/javascript" src="./uiData/configStoreUi.js?_dc=<?= __VPRODUCT_; ?>"></script>
     <script type="text/javascript" src="./tor/torUi.js?_dc=<?= __VPRODUCT_; ?>"></script>
+    <script type="text/javascript" src="./tor/contractDetails.js?_dc=<?= filemtime(__DIR__ . "/tor/contractDetails.js"); ?>"></script>
     <script type="text/javascript" src="./tor/<?PHP echo $js; ?>"></script>
     <script type="text/javascript" src="./tor/pageStatus.js?_dc=<?= __VPRODUCT_; ?>"></script>
 </head>
