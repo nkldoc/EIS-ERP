@@ -15,6 +15,38 @@ Ext.syncCheckingYears = function () {
     var usingOverlap = booking && booking.getValue() || (useYear && Number(useYear.getValue()) && Number(useYear.getValue()) < year);
     if (useYear && !usingOverlap) useYear.setValue(year);
 };
+// หลังกด "ยืนยันกันเหลื่อมก่อหนี้" สำเร็จ: เติมเลขที่ใบกันที่เลือกลงฟอร์มตรวจรับที่เปิดอยู่ทันที (ไม่ต้องปิดเปิดฟอร์มใหม่)
+Ext.applyConfirmedOverlap = function (code, year) {
+    try {
+        code = String(code || '').trim(); year = Number(year) || 0;
+        var combo = Ext.getCmp('c_bookingID'), yearField = Ext.getCmp('i_yyyy_overlapID');
+        if (!code || !year || !combo || !yearField) return;
+        if (Ext.selectRow && Ext.selectRow.set) {
+            Ext.selectRow.set('c_overlap', code);
+            Ext.selectRow.set('i_yyyy_overlap', year);
+            Ext.selectRow.set('c_booking', code);
+            // สัญญาถูกยืนยันกันเหลื่อมก่อหนี้แล้ว (i_overlap=3): แถวที่เปิดอยู่ยังเป็นค่าเก่า (ใช้เงินปีงบปัจจุบัน) ทำให้ปุ่มบันทึกข้ามขั้นจองใบกัน
+            Ext.selectRow.set('i_overlap', 3);
+            Ext.selectRow.set('i_chk_bg', 2);
+            Ext.selectRow.set('i_chk_bgTxt', 'ใช้เงินกันเหลื่อมก่อหนี้แล้ว');
+            var usageTxt = Ext.getCmp('i_chk_bgTxtID');
+            if (usageTxt) usageTxt.setValue('ใช้เงินกันเหลื่อมก่อหนี้แล้ว');
+        }
+        yearField.setValue(year);
+        var group = Ext.getCmp('c_booking_radiogroup');
+        if (group) group.show();
+        combo.setReadOnly(false);
+        Ext.booking_store.load({
+            params: { dc_cost_id: Ext.bookingCostId(), i_yyyy_overlap: year, c_booking: code },
+            callback: function () {
+                var index = Ext.booking_store.findExact('c_booking', code);
+                if (index < 0) return;
+                combo.setValue(Ext.booking_store.getAt(index).get('id'));
+                combo.lastSelectionText = code;
+            }
+        });
+    } catch (e) { if (window.console) console.log('applyConfirmedOverlap', e); }
+};
 Ext.checkingBudgetYearError = function (selectedYear, activeYear, bookingId) {
     function year(value) {
         var n = Number(value);
@@ -281,6 +313,9 @@ const edit_bg = function (data) {
                                                                 waitMsg: "Uploading...",
                                                                 success: function (form, action) {
                                                                         const res = Ext.decode(action.response.responseText); // ✅ ใช้ responseText แทน result
+                                                                        var pickedOverlap = Ext.getCmp("c_overlap_select_hidden"), pickedYear = Ext.getCmp("i_yyyy_overlap_select_hidden");
+                                                                        var pickedCode = pickedOverlap ? pickedOverlap.getValue() : "", pickedYr = pickedYear ? pickedYear.getValue() : 0;
+                                                                        Ext.pendingOverlapApply = { code: pickedCode, year: pickedYr };
 
                                                                         Ext.Msg.alert("สำเร็จ", res.msg || "บันทึกเรียบร้อย");
                                                                         Ext.getCmp("MessageBox_re").hide();
@@ -288,6 +323,7 @@ const edit_bg = function (data) {
                                                                         Ext.getCmp("win-pop").hide();
                                                                         Ext.storeDtl.load();
                                                                         Ext.getCmp("win-pop").destroy();
+                                                                        if (Ext.pendingOverlapApply) { Ext.applyConfirmedOverlap(Ext.pendingOverlapApply.code, Ext.pendingOverlapApply.year); Ext.pendingOverlapApply = null; }
                                                                 },
                                                                 failure: function () {
                                                                         Ext.Msg.alert("ล้มเหลว", "ไม่สามารถอัปโหลดไฟล์ได้");
