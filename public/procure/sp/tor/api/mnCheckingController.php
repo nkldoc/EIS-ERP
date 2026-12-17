@@ -2322,6 +2322,16 @@ switch ($mode) {
                         ,a.f_inv_vat
                         ,isnull(a.i_type_transfer,1) as  i_type_transfer
                         ,a.i_doc_duo
+                        ,CASE WHEN c.i_parent=1 AND ISNULL(c.parent_id,0)>0 AND EXISTS (
+                            SELECT 1 FROM dbo.sp_tor_contract sibling
+                            INNER JOIN dbo.sp_tor_hdr_period sibling_period
+                                ON sibling_period.sp_tor_contract_id=sibling.sp_tor_contract_id
+                            WHERE sibling.i_parent=1 AND sibling.parent_id=c.parent_id
+                              AND ISNULL(sibling.i_enabled,1)=1 AND ISNULL(sibling_period.i_enabled,1)=1
+                              AND (ISNULL(sibling_period.i_period_contract,0)<>ISNULL(f.i_period_contract,0)
+                                   OR ISNULL(sibling_period.i_period,0)<>ISNULL(f.i_period,0))
+                        ) THEN 1 ELSE 0 END AS i_doc_duo_default
+
                         ,(select c_name from " . DB_NMU . "dc_creditor where dc_creditor_id = a.dc_creditor_id) as dc_creditor_name
                         ,a.dc_creditor_id
                         ,isnull((select c_name from " . DB_NMU . "dc_creditor where dc_creditor_id = a.dc_creditor_transfer_id)
@@ -2376,7 +2386,10 @@ switch ($mode) {
                 "check_pdf" => intval($row["check_pdf"]),
                 "i_overlapcheck" => intval($row["i_overlapcheck"]),
                 "i_type_transfer" => intval($row["i_type_transfer"]),
-                "i_doc_duo" => intval($row["i_doc_duo"]),
+                // Apply the default only before issuance; retain saved choices on issued documents.
+                "i_doc_duo" => trim((string)($row['c_checking_code'] ?? '')) === ''
+                    ? max(intval($row['i_doc_duo']), intval($row['i_doc_duo_default']))
+                    : intval($row['i_doc_duo']),
                 "i_transfer_of_rights" => intval($row["i_transfer_of_rights"]),
                 "i_reserve_pay" => intval($row["i_reserve_pay"]),
                 "dc_creditor_transfer_id" => intval($row["dc_creditor_transfer_id"]),
