@@ -1889,9 +1889,9 @@ switch ($mode) {
         , bb.i_type_bg
       --  , (select top 1  po_expense_id from sp_tor where tor_id = b.sp_tor_id) as po_expense_id
       , f.po_expense_id
-        , (select top 1  c_code from  nmu..bg_expense cc where bb.po_expense_id = cc.bg_expense_id)
+        , (select top 1  c_code from " . DB_NMU_EIS . "bg_expense cc where bb.po_expense_id = cc.bg_expense_id)
 		+' : '
-        + (select top 1  c_name from nmu..bg_expense ee where bb.po_expense_id = ee.bg_expense_id ) as expense_name
+        + (select top 1  c_name from " . DB_NMU_EIS . "bg_expense ee where bb.po_expense_id = ee.bg_expense_id ) as expense_name
         , (select top 1  c_name from dc_expense_budget_type eee where bb.dc_expense_budget_type_id = eee.dc_expense_budget_type_id ) as budget_type
         , f.dc_bg_budget_type_id as dc_expense_budget_type_id
         , d.i_is_last
