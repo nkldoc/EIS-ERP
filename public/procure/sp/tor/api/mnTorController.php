@@ -543,51 +543,26 @@ switch ($mode) {
         $stmt = $db->QueryParam($sql, $arrParam);
         break;
     case "EDIT_UPDATE_OVERLAP":
-        // print_r($_SESSION);
-        $arrParam[] = $_SESSION["user_id"];
-        $arrParam[] = $_SESSION["dc_cost_id"];
-        $arrParam[] = date("Y-m-d H:i:s");
-        $arrParam[] = $data["i_is_overlap"];
-        $arrParam[] = $data["i_type_bg"];
-        $arrParam[] = $data["confirm_overlap"];
-        // เลขใบกันที่เลือกในหน้ายืนยันกันเหลื่อม (เหมือน supplies) -> เก็บที่สัญญา c_overlap / i_yyyy_overlap
-        $overlapCode = trim((string) ($_REQUEST["c_overlap_select"] ?? ""));
-        $overlapYear = intval($_REQUEST["i_yyyy_overlap_select"] ?? 0);
-        $contractOverlapSql = "";
-        if ($overlapCode !== "" && $overlapYear > 0) {
-            $contractOverlapSql = ", c_overlap = ?, i_yyyy_overlap = ?";
+        $overlapCode = trim((string) ($_REQUEST['c_overlap_select'] ?? ''));
+        $overlapYear = intval($_REQUEST['i_yyyy_overlap_select'] ?? 0);
+        $overlapSlot = intval($_REQUEST['overlap_slot'] ?? 1);
+        $arrParam = array($_SESSION['user_id'], $_SESSION['dc_cost_id'], date('Y-m-d H:i:s'),
+            $data['i_is_overlap'], $data['i_type_bg'], $data['confirm_overlap'], $data['id'],
+            $_SESSION['user_id'], $_SESSION['dc_cost_id'], date('Y-m-d H:i:s'), $data['i_overlap']);
+        $contractOverlapSql = '';
+        if ($overlapCode !== '' && $overlapYear > 0) {
+            $contractOverlapSql = $overlapSlot === 2
+                ? ', c_overlap2 = ?, i_yyyy_overlap2 = ?'
+                : ', c_overlap = ?, i_yyyy_overlap = ?';
             $arrParam[] = $overlapCode;
-            $arrParam[] = (string) $overlapYear;
+            $arrParam[] = (string)$overlapYear;
         }
-        $arrParam[] = $data["id"];
-
-        $arrParam[] = $_SESSION["user_id"];
-        $arrParam[] = $_SESSION["dc_cost_id"];
-        $arrParam[] = date("Y-m-d H:i:s");
-        $arrParam[] = $data["i_overlap"];
-        $arrParam[] = $data["sp_tor_contract_id"];
-
-        $sql = "UPDATE {$table}
-                    SET
-                        dc_user_update_id = ?
-                        , dc_user_update_cost_id = ?
-                        , d_update = ?
-                        , i_is_overlap = ?
-                        , i_type_bg =  ?
-                        , confirm_overlap = ?{$contractOverlapSql}
-                    WHERE {$keyName} = ?
-
-                UPDATE sp_tor_contract
-                    SET
-                        dc_user_update_id = ?
-                        , dc_user_update_cost_id = ?
-                        , d_update = ?
-                        , i_overlap = ?
-                    WHERE sp_tor_contract_id = ?
-                    ";
-        $arrParam[] = $data["id"];
+        $arrParam[] = $data['sp_tor_contract_id'];
+        $sql = "UPDATE {$table} SET dc_user_update_id=?, dc_user_update_cost_id=?, d_update=?,
+                    i_is_overlap=?, i_type_bg=?, confirm_overlap=? WHERE {$keyName}=?;
+                UPDATE dbo.sp_tor_contract SET dc_user_update_id=?, dc_user_update_cost_id=?, d_update=?,
+                    i_overlap=? {$contractOverlapSql} WHERE sp_tor_contract_id=?";
         $stmt = $db->QueryParam($sql, $arrParam);
-
         break;
     case "UPDATE_OVERLAP2":
         $arrParam[] = $data["c_name"] ?? NULL;

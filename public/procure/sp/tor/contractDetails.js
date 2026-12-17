@@ -484,6 +484,10 @@
                     if (!contractPanel.overviewData.can_admin_edit) return;
                     var contractId = String(button.getAttribute('data-contract-id') || '');
                     var contract = children(contractPanel.overviewData.contracts, 'sp_tor_contract_id', contractId)[0] || {};
+                    if (typeof options.editContract === 'function') {
+                        options.editContract(contract, function () { win.close(); });
+                        return;
+                    }
                     var check = children(contractPanel.overviewData.checks, 'linked_contract_id', contractId)[0] || contractPanel.overviewData.checks[0] || {};
                     if (typeof win_edir_alldata !== 'function' || !check.sp_check_period_hdr_id) {
                         Ext.Msg.alert('แก้ไขข้อมูล', 'ไม่พบเครื่องมือแก้ไขสัญญา/งวดสำหรับรายการนี้');

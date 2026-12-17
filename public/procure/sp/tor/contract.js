@@ -106,7 +106,7 @@ const edit_bg = function (data) {
 };
 const win_request_edit_bg = function (rec, i_type_bg) {
     new Ext.Window({
-        title: "ยืนยันกันเหลื่อมก่อหนี้แล้ว",
+        title: Number(i_type_bg) === 2 ? "ยืนยันกันเหลื่อมก่อหนี้แล้ว" : "ยืนยันกันเหลื่อมที่ยังไม่ก่อหนี้",
         id: "win-pop",
         layout: "fit",
         modal: true,
@@ -248,7 +248,7 @@ const win_request_edit_bg = function (rec, i_type_bg) {
                                         submitValue: true,
                                         allowBlank: false,
                                         id: "i_budget_year_edit_bg",
-                                        hiddenName: "i_budget_year",
+                                        hiddenName: "i_year",
                                         name: "i_budget_yearTxt",
                                         store: Ext.store_year,
                                         valueField: "id",
@@ -4913,7 +4913,24 @@ Ext.AppUx = function (app, menu) {
     }
     function cellClick(grid, rowIndex, columnIndex, e) {
         if (columnIndex === grid.getColumnModel().getIndexById("contract_detailsID")) {
-            Ext.showContractDetails(grid.getStore().getAt(rowIndex), {maximized: true});
+            Ext.showContractDetails(grid.getStore().getAt(rowIndex), {
+                maximized: true,
+                editContract: function (contract, closeOverview) {
+                    var store = grid.getStore();
+                    var index = store.findBy(function (row) {
+                        return Number(row.get('sp_tor_contract_id')) === Number(contract.sp_tor_contract_id || contract.id);
+                    });
+                    if (index < 0) return;
+                    var row = store.getAt(index);
+                    Ext.selectRow = row;
+                    Ext.isPerioid = row.get('i_last_period');
+                    Ext.TOR_ID = row.get('sp_tor_id');
+                    Ext.SP_TOR_CONTRACT_ID = row.get('sp_tor_contract_id');
+                    Ext.I_IS_PO = row.get('i_is_po');
+                    closeOverview();
+                    Ext.loadStore('edit', true);
+                }
+            });
             return;
         }
 
@@ -9952,7 +9969,7 @@ Ext.AppUx = function (app, menu) {
                                     },
                                     {
                                         text: "ยืนยันกันเหลื่อมที่ยังไม่ก่อหนี้",
-                                        hidden: Ext.selectRow.data.i_type_bg != 1 ? true : false,
+                                        hidden: [1, 4].indexOf(Number(Ext.selectRow.data.i_type_bg)) === -1,
                                         icon: "../images/icons/book_tabs.png",
                                         scope: this,
                                         handler: function (e) {
@@ -9961,7 +9978,7 @@ Ext.AppUx = function (app, menu) {
                                     },
                                     {
                                         text: "ยืนยันกันเหลื่อมก่อหนี้แล้ว",
-                                        hidden: Ext.selectRow.data.i_type_bg != 1 ? true : false,
+                                        hidden: [1, 4].indexOf(Number(Ext.selectRow.data.i_type_bg)) === -1,
                                         icon: "../images/icons/book_edit.png",
                                         scope: this,
                                         handler: function (e) {

@@ -1893,6 +1893,9 @@ Ext.AppUx = function (app, menu) {
                         sortable: false,
                         align: "left",
                         dataIndex: "c_code",
+                        renderer: function (value) {
+                            return '<span style="cursor:pointer;color:#15428b;text-decoration:underline">' + Ext.util.Format.htmlEncode(String(value || '')) + '</span>';
+                        },
                         width: 120,
                     }, {
                         header: "สถานะการดำเนินงาน",
@@ -2076,7 +2079,8 @@ Ext.AppUx = function (app, menu) {
                             Ext.formPanelMain(Ext.selectObj());
                         },
                         cellclick: function (grid, rowIndex, columnIndex, e) {
-                            if (columnIndex === grid.getColumnModel().getIndexById("contract_detailsID")) {
+                            if (columnIndex === grid.getColumnModel().getIndexById("contract_detailsID")
+                                    || grid.getColumnModel().getDataIndex(columnIndex) === "c_code") {
                                 var overviewRow = grid.getStore().getAt(rowIndex);
                                 Ext.showContractDetails(overviewRow, {sp_tor_id: Number(overviewRow.get('id')), maximized: true});
                                 return;
