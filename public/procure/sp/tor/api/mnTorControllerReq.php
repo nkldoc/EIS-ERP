@@ -1531,7 +1531,7 @@ switch ($mode) {
 
         if ($ret_id == $ref_id) {
 
-            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = {$_REQUEST['i_yyyy']}  WHERE {$keyName} = ?";
+            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = {$_REQUEST['i_yyyy']}  WHERE {$keyName} = ? AND NULLIF(LTRIM(RTRIM(c_code)), '') IS NULL";
             $arrParam3 = array($c_code, $ret_id);
             $stmt3 = $db->QueryParam($sql3, $arrParam3);
         }
@@ -1567,7 +1567,7 @@ switch ($mode) {
 
         if ($ret_id == $ref_id) {
 
-            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = {$_REQUEST['i_yyyy']}  WHERE {$keyName} = ?";
+            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = {$_REQUEST['i_yyyy']}  WHERE {$keyName} = ? AND NULLIF(LTRIM(RTRIM(c_code)), '') IS NULL";
             $arrParam3 = array($c_code, $ret_id);
             $stmt3 = $db->QueryParam($sql3, $arrParam3);
         }

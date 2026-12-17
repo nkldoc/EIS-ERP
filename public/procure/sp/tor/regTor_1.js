@@ -4067,7 +4067,8 @@ Ext.AppUx = function (app, menu) {
                             var newTorId = !Ext.selectRow && action.result ? parseInt(action.result.id, 10) : 0;
                             var isNewPR = newTorId > 0;
                             var runAfterSave = function () {
-                            var isGenPR = isNewPR || Ext.getCmp("GENCODEPRID").getValue() == true;
+                            var hasIssuedPR = Ext.selectRow && String(Ext.selectRow.get("c_code") || "").replace(/^\s+|\s+$/g, "") !== "";
+                            var isGenPR = !hasIssuedPR && (isNewPR || Ext.getCmp("GENCODEPRID").getValue() == true);
                             var API_STATUS = [];
                             var Moneyready = 0;
                             Promise.all([])
