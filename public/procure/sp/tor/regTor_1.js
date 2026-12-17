@@ -4131,7 +4131,7 @@ Ext.AppUx = function (app, menu) {
                                 }
                               })
                               .then((CheckMoney) => {
-                                if (["2","4",2,4].includes(i_type_bg)) {
+                                if (isGenPR && ["2","4",2,4].includes(i_type_bg)) {
                                   return Ext.Ajax.request({
                                     url: "tor/api/mnTorControllerReq.php",
                                     method: "POST", //POST
@@ -4197,7 +4197,7 @@ Ext.AppUx = function (app, menu) {
                               .then((CheckMoney) => {
                                 // console.log(Ext.selectRow);
                                 // return
-                                if (Moneyready == 0) {
+                                if (!isGenPR || Moneyready == 0) {
                                   return Ext.storeDtl.reload({
                                     callback: function (record, operation, success) {
                                       Ext.getCmp(Ext.poFormID).getEl().unmask();

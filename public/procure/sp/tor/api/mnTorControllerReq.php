@@ -129,6 +129,21 @@ if (in_array($mode, array('ADD', 'UPDATE'), true) && !$overlapBooked && (int)($d
     }
 }
 
+// Saving an issued PR must never replace its number, even if a stale client
+// sends GENCODE again. The database is authoritative for issuance state.
+if ($mode === 'GENCODE') {
+    $issuedPr = $db->GetDataBySQL(
+        "SELECT tor_id,c_code FROM dbo.sp_tor WITH (UPDLOCK,HOLDLOCK) WHERE tor_id=?",
+        array((int)($data['id'] ?? 0))
+    );
+    if ($issuedPr && trim((string)($issuedPr['c_code'] ?? '')) !== '') {
+        $db->CommitTran();
+        echo json_encode(array('reval'=>0,'success'=>'Success','msg'=>'PR already issued',
+            'id'=>(int)$issuedPr['tor_id'],'c_code'=>$issuedPr['c_code']));
+        exit;
+    }
+}
+
 switch ($mode) {
     case "UPDATEFORMSPEMP":
         $arrParam[] = $data["sp_emp_id"];
