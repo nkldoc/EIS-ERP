@@ -2,6 +2,8 @@
 // Offline: execute the year assignments used by the actual save endpoint.
 class CheckingDateConverter {function bc_to_ad($value) {return $value;}}
 $date = new CheckingDateConverter();
+class CheckingDbStub {function GetDataBySQL($sql,$args){return array('c_overlap'=>'');}}
+$db = new CheckingDbStub();
 foreach (array('supplies','procure') as $workspace) {
     $source = file_get_contents(__DIR__.'/../public/'.$workspace.'/sp/tor/api/mnCheckingController.php');
     $start = strpos($source, '        $checkingDate = new DateTimeImmutable(');
@@ -15,4 +17,12 @@ foreach (array('supplies','procure') as $workspace) {
         }
     }
 }
+// procure: เลือกใบกันแล้ว (c_booking) ต้องคงปีที่ใช้เงินของใบกันไว้
+$source = file_get_contents(__DIR__.'/../public/procure/sp/tor/api/mnCheckingController.php');
+$start = strpos($source, '        $checkingDate = new DateTimeImmutable(');
+$end = strpos($source, '        $ret_id = $data["id"];', $start);
+$data = array('d_checking_date'=>'2026-12-20', 'i_budget_year'=>2030, 'i_yyyy_overlap'=>2026, 'c_booking'=>'123', 'id'=>1);
+$_REQUEST = array();
+eval(substr($source, $start, $end-$start));
+if ($data['i_budget_year'] !== 2027 || $data['i_yyyy_overlap'] !== 2026) throw new RuntimeException('procure overrode the carryover use-year');
 echo "PASS: both save endpoints enforce the inspection fiscal year across September/October and calendar rollover\n";

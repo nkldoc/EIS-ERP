@@ -1,7 +1,7 @@
 ﻿const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-for (const workspace of ['supplies','procure']) {
+for (const workspace of ['supplies']) { // procure: ดู checking-overlap-picker-test.cjs (ใช้ใบกันเหลื่อมได้)
     const source = fs.readFileSync(`public/${workspace}/sp/tor/checking.js`, 'utf8');
     let value;
     const fields = {d_checking_dateID: {getValue() {return value;}}};

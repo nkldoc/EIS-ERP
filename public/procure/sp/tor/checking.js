@@ -6,14 +6,14 @@ Ext.syncCheckingYears = function () {
     var dateField = Ext.getCmp('d_checking_dateID');
     var year = Ext.checkingYearFromDate(dateField && dateField.getValue());
     if (year === null) return;
-    ['i_budget_year', 'i_yyyy_overlapID'].forEach(function (id) {
-        var field = Ext.getCmp(id);
-        if (field) { field.setValue(year); field.setReadOnly(true); }
-    });
-    ['c_booking_radiogroup', 'use_contract_overlap2ID', 'btnConfirmBookingID'].forEach(function (id) {
-        var field = Ext.getCmp(id);
-        if (field) field.hide();
-    });
+    // ปีงบประมาณของการตรวจรับ = ปีของวันที่ตรวจรับ (ล็อกช่อง)
+    var budgetYear = Ext.getCmp('i_budget_year');
+    if (budgetYear) { budgetYear.setValue(year); budgetYear.setReadOnly(true); }
+    // ปีที่ใช้เงิน: ตั้งเท่าปีของวันที่ เว้นแต่ผู้ใช้เลือกใช้เงินปีก่อน (ใบกันเหลื่อม) ไว้แล้ว ห้ามทับ ไม่ซ่อนช่องเลือกใบกัน
+    var useYear = Ext.getCmp('i_yyyy_overlapID');
+    var booking = Ext.getCmp('c_bookingID');
+    var usingOverlap = booking && booking.getValue() || (useYear && Number(useYear.getValue()) && Number(useYear.getValue()) < year);
+    if (useYear && !usingOverlap) useYear.setValue(year);
 };
 Ext.checkingBudgetYearError = function (selectedYear, activeYear, bookingId) {
     function year(value) {
@@ -14950,14 +14950,13 @@ Ext.AppUx = function (app, menu) {
                                                                                         {
                                                                                                 xtype: "checkbox",
                                                                                                 id: "use_contract_overlap2ID",
-                                                                                                hidden: true,
                                                                                                 fieldLabel: "ตัวเลือกใบกัน",
                                                                                                 boxLabel: "สัญญาใช้ใบกันใบที่ 2",
                                                                                                 checked: false,
                                                                                                 submitValue: false,
+                                                                                                hidden: false,
                                                                                                 listeners: {
                                                                                                         afterrender: function () {
-                                                                                                                this.on('beforeshow', function () { return false; });
                                                                                                                 Ext.useContractOverlap2 = false;
                                                                                                         },
                                                                                                         check: function (checkbox, checked) {
@@ -15035,11 +15034,10 @@ Ext.AppUx = function (app, menu) {
                                                                                         {
                                                                                                 xtype: "button",
                                                                                                 id: "btnConfirmBookingID",
-                                                                                                hidden: true,
                                                                                                 fieldLabel: "ยืนยันใบกัน",
                                                                                                 text: "ยืนยันกันเหลื่อมก่อหนี้ (เปิดหน้ายืนยันใบกัน)",
                                                                                                 icon: "../images/icons/book_edit.png",
-                                                                                                listeners: { beforeshow: function () { return false; } },
+                                                                                                hidden: Number(Ext.selectRow.data.i_type_bg) !== 1,
                                                                                                 handler: function () {
                                                                                                         win_request_edit_bg(Ext.selectRow);
                                                                                                 },
@@ -15047,15 +15045,14 @@ Ext.AppUx = function (app, menu) {
                                                                                         {
                                                                                                 fieldLabel: "เลขที่ใบกันเงินเหลื่อมปี",
                                                                                                 id: "c_booking_radiogroup",
-                                                                                                hidden: true,
                                                                                                 xtype: "radiogroup",
                                                                                                 columns: [0, 80],
-                                                                                                listeners: { beforeshow: function () { return false; } },
+                                                                                                listeners: {},
                                                                                                 items: [
                                                                                                         new Ext.form.ComboBox({
                                                                                                                 mode: "local",
                                                                                                                 store: Ext.booking_store,
-                                                                                                                allowBlank: true,
+                                                                                                                allowBlank: false,
                                                                                                                 valueField: "id",
                                                                                                                 displayField: "c_booking",
                                                                                                                 width: 181,
