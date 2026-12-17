@@ -13,8 +13,12 @@ $con = null;
 
 if ($_REQUEST["type"] == "am_mode_acc") {
 
-    $includeCheckingDefault = !empty($_REQUEST['include_checking_default']) ? ' OR am_mode_id = 35' : '';
-    $sqlMain = "SELECT am_mode_id,c_code ,c_acc_name, c_name FROM dbo.am_mode_acc WHERE (i_enabled = ?{$includeCheckingDefault}) ORDER BY c_code";
+    // Checking saves resolve categories/accounts through DB_CENTER. Use the same
+    // master here; EIS_PROCURE's local copy does not contain holding category 9999.
+    $checkingCategories = !empty($_REQUEST['include_checking_default']);
+    $categoryTable = $checkingCategories ? DB_CENTER . 'am_mode_acc' : 'dbo.am_mode_acc';
+    $includeCheckingDefault = $checkingCategories ? " OR c_code = '9999'" : '';
+    $sqlMain = "SELECT am_mode_id,c_code ,c_acc_name, c_name FROM {$categoryTable} WHERE (i_enabled = ?{$includeCheckingDefault}) ORDER BY c_code";
     $arrParam = array(STATUS_ENABLE);
     $stmt = $db->QueryParam($sqlMain, $arrParam);
     if ($stmt) {

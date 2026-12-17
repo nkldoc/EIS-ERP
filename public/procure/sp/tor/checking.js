@@ -13509,11 +13509,11 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 inv_mode_id: Ext.getCmp("inv_mode_idID").getValue() == "" ? 0 : Ext.getCmp("inv_mode_idID").getValue(),
                                                                                                                 // inv_mode_id : Ext.getCmp("inv_mode_idID").getValue(),
                                                                                                                 c_name: Ext.getCmp("c_nameID").getValue(),
-                                                                                                                i_workin_process: Ext.getCmp("workin_processID").getValue().inputValue, // งานระหว่างดำเนินการ
+                                                                                                                i_workin_process: Number(Ext.getCmp("i_working_typeID").getValue()) === 8 ? 0 : Ext.getCmp("workin_processID").getValue().inputValue, // งานระหว่างดำเนินการ
                                                                                                                 i_qty: Ext.getCmp("i_qty3ID").getValue(),
                                                                                                                 i_workin_process2: Ext.getCmp("workin_process2ID").getValue().inputValue, // เข้าเกณฑ์
                                                                                                                 i_is_work_cost: Ext.getCmp("i_is_work_costID").getValue() == true ? 1 : 0,
-                                                                                                                workin_process: Ext.getCmp("workin_processID").getValue().inputValue,
+                                                                                                                workin_process: Number(Ext.getCmp("i_working_typeID").getValue()) === 8 ? 0 : Ext.getCmp("workin_processID").getValue().inputValue,
                                                                                                                 f_net_total_price: Ext.getCmp("f_net_total_priceID").getValue(),
                                                                                                                 f_wip_total_price: Ext.getCmp("f_wip_total_priceID").getValue(),
                                                                                                                 f_under_total_price: Ext.getCmp("f_under_total_priceID").getValue(),
