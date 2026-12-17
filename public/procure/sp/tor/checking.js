@@ -98,6 +98,7 @@ Ext.setCheckingAssetMode = function (record) {
                 store.clearFilter();
                 if (rule === 'holding') {
                         field.show();
+                        field.setWidth(400);
                         field.setReadOnly(true);
                         field.hideTrigger = true;
                         if (field.trigger) { field.trigger.hide(); }
@@ -108,6 +109,7 @@ Ext.setCheckingAssetMode = function (record) {
                         else { field.clearValue(); }
                 } else if (rule === 'asset') {
                         field.show();
+                        field.setWidth(400);
                         field.setReadOnly(false);
                         field.hideTrigger = false;
                         if (field.trigger) { field.trigger.show(); }

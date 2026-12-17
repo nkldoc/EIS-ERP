@@ -51,6 +51,7 @@ Ext.setCheckingAssetMode = function (record) {
                 store.clearFilter();
                 if (rule === 'holding') {
                         field.show();
+                        field.setWidth(400);
                         field.setReadOnly(true);
                         field.hideTrigger = true;
                         if (field.trigger) { field.trigger.hide(); }
@@ -61,6 +62,7 @@ Ext.setCheckingAssetMode = function (record) {
                         else { field.clearValue(); }
                 } else if (rule === 'asset') {
                         field.show();
+                        field.setWidth(400);
                         field.setReadOnly(false);
                         field.hideTrigger = false;
                         if (field.trigger) { field.trigger.show(); }
@@ -14237,7 +14239,7 @@ Ext.AppUx = function (app, menu) {
                                                                                 mode: "local",
                                                                                 store: Ext.am_mode_acc,
                                                                                 fieldLabel: "หมวดค่าสินทรัพย์",
-                                                                                anchor: "98%",
+                                                                                width: 400,
                                                                                 id: "am_mode_idID",
                                                                                 hidden: true,
                                                                                 submitValue: true,
