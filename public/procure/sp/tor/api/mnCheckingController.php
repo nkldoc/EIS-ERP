@@ -215,7 +215,7 @@ function checkingAssetAccountingContext($db, $checkHeaderId) {
         }
     }
 
-    $rule = 'asset';
+    $rule = 'holding';
     if ($installmentCount > 1) {
         $rule = 'wip';
     } else if ($periodRowCount > 1 || $budgetYearCount > 1 || $fundingSourceCount > 1) {
@@ -3158,13 +3158,30 @@ switch ($mode) {
     case "GENCHECKINGCODE":
         require_once __DIR__.'/checkingPeriodGuard.php';
         try {
-            $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), checkingClosedPeriod($db));
+            $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), null);
             if ($periodError !== '') throw new DomainException($periodError);
         } catch (Throwable $error) {
             $db->RollBackTran();
             echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE);
             exit;
         }
+
+        // Preserve the issued number when changing VAT or other inspection fields.
+        $existingChecking = $db->GetDataBySQL(
+            "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
+            array($data['id'] ?? 0)
+        );
+        if (!empty($existingChecking['c_checking_code'])) {
+            $data['submode'] = 'modeEditAp';
+        }
+
+        // The inspection date determines both the inspection and budget debit year.
+        $checkingDate = new DateTimeImmutable($date->bc_to_ad($data['d_checking_date']));
+        $checkingYear = (int) $checkingDate->format('Y') + ((int) $checkingDate->format('n') >= 10 ? 1 : 0);
+        $data['i_budget_year'] = $checkingYear;
+        $data['i_yyyy_overlap'] = $checkingYear;
+        $_REQUEST['i_budget_year'] = $checkingYear;
+        $_REQUEST['i_yyyy_overlap'] = $checkingYear;
 
         $ret_id = $data["id"];
         $data["dc_user_update_id"] = $_SESSION["user_id"] ?? 0;

@@ -14,7 +14,8 @@ for (const system of ['supplies', 'procure']) {
     assert(validate(2571, 2570, 'future'));
     assert(validate('', 2570, 'booking'));
     assert(validate(2570, null, ''));
-    assert(source.includes('Ext.bg_budget_year.load({'));
+    assert(source.includes('Ext.syncCheckingYears();'));
+    assert(source.includes('Ext.checkingYearFromDate(Ext.getCmp("d_checking_dateID").getValue())'));
     assert(!source.includes('Ext.selectRow.get("c_yyyy") != i_year'));
 }
 console.log('PASS: both systems: current funds, carryover, AD/BE years, missing booking/year, future year');

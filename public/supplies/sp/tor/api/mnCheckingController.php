@@ -216,7 +216,7 @@ function checkingAssetAccountingContext($db, $checkHeaderId) {
         }
     }
 
-    $rule = 'asset';
+    $rule = 'holding';
     if ($installmentCount > 1) {
         $rule = 'wip';
     } else if ($periodRowCount > 1 || $budgetYearCount > 1 || $fundingSourceCount > 1) {
@@ -3202,24 +3202,29 @@ switch ($mode) {
             echo json_encode(array('success'=>false,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE); exit;
         }
         require_once __DIR__.'/checkingPeriodGuard.php';
-        // Use persisted issuance state; client edit flags cannot bypass the period check.
+        // Keep persisted issuance state so edits preserve the existing inspection number.
         $existingChecking = $db->GetDataBySQL(
             // GetDataBySQL returns a scalar for one column; select the ID as well to retain an associative row.
             "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
             array($data['id'] ?? 0)
         );
-        try {
-            if (empty($childPlan['is_child']) && checkingNeedsClosedPeriodValidation($existingChecking)) {
-                $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), checkingClosedPeriod($db));
-                if ($periodError !== '') throw new DomainException($periodError);
-            }
-        } catch (Throwable $error) {
+        // Closed accounting months/years do not block inspection saves or VAT edits.
+        $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), null);
+        if ($periodError !== '') {
             $db->RollBackTran();
-            echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$error->getMessage()),JSON_UNESCAPED_UNICODE);
+            echo json_encode(array('success'=>false,'reval'=>1,'msg'=>$periodError),JSON_UNESCAPED_UNICODE);
             exit;
         }
 
 
+
+        // The inspection date determines both the inspection and budget debit year.
+        $checkingDate = new DateTimeImmutable($date->bc_to_ad($data['d_checking_date']));
+        $checkingYear = (int) $checkingDate->format('Y') + ((int) $checkingDate->format('n') >= 10 ? 1 : 0);
+        $data['i_budget_year'] = $checkingYear;
+        $data['i_yyyy_overlap'] = $checkingYear;
+        $_REQUEST['i_budget_year'] = $checkingYear;
+        $_REQUEST['i_yyyy_overlap'] = $checkingYear;
 
         $ret_id = $data["id"];
 
