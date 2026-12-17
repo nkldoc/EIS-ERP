@@ -3,8 +3,9 @@
 function checkingNeedsClosedPeriodValidation($record) {
     return trim((string)($record['c_checking_code'] ?? '')) === '';
 }
+// รอบปิดล่าสุด = เดือนที่ปิดแล้วและอยู่ก่อนเดือนที่เปิดอยู่เดือนแรก (ไม่นับเดือนของปีถัดไปที่ระบบสร้างไว้ล่วงหน้าเป็นสถานะปิด)
 function checkingClosedPeriod($db) {
-    $stmt = $db->QueryParam("SELECT TOP 1 c_mm,c_yyyy FROM " . DB_NMU . "gl_dc_period WHERE i_system='4' AND i_status=2 AND i_last_period=1 ORDER BY TRY_CONVERT(int,c_yyyy) DESC,TRY_CONVERT(int,c_mm) DESC", array());
+    $stmt = $db->QueryParam("SELECT TOP 1 c_mm,c_yyyy FROM " . DB_NMU . "gl_dc_period WHERE i_system='4' AND i_status=2 AND i_last_period=1 AND TRY_CONVERT(int,c_yyyy)*100+TRY_CONVERT(int,c_mm) < ISNULL((SELECT MIN(TRY_CONVERT(int,o.c_yyyy)*100+TRY_CONVERT(int,o.c_mm)) FROM " . DB_NMU . "gl_dc_period o WHERE o.i_system='4' AND o.i_status=1 AND o.i_last_period=1),999999) ORDER BY TRY_CONVERT(int,c_yyyy) DESC,TRY_CONVERT(int,c_mm) DESC", array());
     if (!$stmt) throw new RuntimeException('ไม่สามารถตรวจสอบรอบปิดเดือน กรุณาลองใหม่');
     $row = $db->Fetch($stmt);
     if (!$row) return null;
