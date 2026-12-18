@@ -31,6 +31,7 @@ $ret_id = null; // return identifier from operations
 $stmt = true;  // make sure defined for rollback check
 $stmt2 = true;
 $stmt3 = true;
+require_once __DIR__ . '/checkingLoanRepayment.php';
 $BudgetYear = (date('m') > 9) ? date('Y') + 1 : date('Y');
 
 function upItemsStatus($data, $arr, $db) {
@@ -1682,6 +1683,7 @@ switch ($mode) {
         exit;
         break;
     case "LIST_SUB_PERIOD_HDR":
+        $loanRepaymentColumn = checkingHasLoanRepaymentColumn($db) ? 'ISNULL(c.i_loan_repayment,0)' : 'CAST(0 AS bit)';
         $mode = @$_REQUEST["mode"];
         $filter = @$_REQUEST["filter"];
         $value = @$_REQUEST["value"];
@@ -1931,6 +1933,7 @@ switch ($mode) {
                  )
               ) AS matching_period_count
             , ISNULL(c.i_doc_duo,0) AS i_doc_duo
+            , {$loanRepaymentColumn} AS i_loan_repayment
 
             , CASE
                 WHEN ISNULL(a.i_is_po,0) = 0
@@ -2279,6 +2282,7 @@ switch ($mode) {
                 "sp_tor_hdr_period_id" => intVal($row["sp_tor_hdr_period_id"]),
                 "i_period" => $row["i_period"],
                 "matching_period_count" => intval($row["matching_period_count"] ?? 0),
+                "i_loan_repayment" => intval($row["i_loan_repayment"] ?? 0),
                 "i_doc_duo" => intval($row["i_doc_duo"] ?? 0),
                 "c_yyyy" => intVal($row["c_yyyy"] + 543),
                 "use_yyyy" => intVal(date('Y') + 543),
@@ -2311,6 +2315,7 @@ switch ($mode) {
         exit;
         break;
     case "LIST_PERIOD_SUB_HDR":
+        $loanRepaymentColumn = checkingHasLoanRepaymentColumn($db) ? 'a.i_loan_repayment' : 'CAST(0 AS bit)';
 //
 ###########################################
         $root = "data";
@@ -2389,6 +2394,7 @@ switch ($mode) {
                         ,a.i_tax_personal
                         ,a.i_transfer_of_rights
                         ,a.i_reserve_pay
+                        ,{$loanRepaymentColumn} AS i_loan_repayment
                         ,a.i_rate
                         ,a.i_vat_amt
                         ,a.f_rate_vat
@@ -2472,6 +2478,7 @@ switch ($mode) {
                     : intval($row['i_doc_duo']),
                 "i_transfer_of_rights" => intval($row["i_transfer_of_rights"]),
                 "i_reserve_pay" => intval($row["i_reserve_pay"]),
+                "i_loan_repayment" => intval($row["i_loan_repayment"] ?? 0),
                 "dc_creditor_transfer_id" => intval($row["dc_creditor_transfer_id"]),
                 "dc_bank_acc_creditor_id" => intval($row["dc_bank_acc_creditor_id"]),
                 "bg_reserve_overlap_id" => intval($row["bg_reserve_overlap_id"]),
@@ -3261,9 +3268,20 @@ switch ($mode) {
         $stmt = $db->QueryParam($sql, $arrParam);
         break;
     case "GENCHECKINGCODE":
+        $hasLoanRepaymentColumn = checkingHasLoanRepaymentColumn($db);
+        if (!empty($data['i_loan_repayment']) && !$hasLoanRepaymentColumn) {
+            $db->RollBackTran();
+            echo json_encode(array('success'=>false, 'msg'=>'กรุณาติดตั้ง migration ชดใช้เงินยืมก่อนบันทึก'), JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         require_once __DIR__.'/checkingPeriodGuard.php';
+        $existingChecking = $db->GetDataBySQL(
+            "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
+            array($data['id'] ?? 0)
+        );
         try {
-            $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), null);
+            $boundary = checkingNeedsClosedPeriodValidation($existingChecking) ? checkingClosedPeriod($db) : null;
+            $periodError = checkingPeriodDateError($date->bc_to_ad($data['d_checking_date'] ?? ''), $boundary);
             if ($periodError !== '') throw new DomainException($periodError);
         } catch (Throwable $error) {
             $db->RollBackTran();
@@ -3272,10 +3290,6 @@ switch ($mode) {
         }
 
         // Preserve the issued number when changing VAT or other inspection fields.
-        $existingChecking = $db->GetDataBySQL(
-            "SELECT TOP 1 sp_check_period_hdr_id, c_checking_code FROM dbo.sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
-            array($data['id'] ?? 0)
-        );
         if (!empty($existingChecking['c_checking_code'])) {
             $data['submode'] = 'modeEditAp';
         }
@@ -3379,6 +3393,7 @@ switch ($mode) {
         $arrParam[] = $data["i_doc_duo"] ?? null;
         $arrParam[] = $data["i_transfer_of_rights"] ?? null;
         $arrParam[] = $data["i_reserve_pay"] ?? null;
+        if ($hasLoanRepaymentColumn) $arrParam[] = !empty($data["i_loan_repayment"]) ? 1 : 0;
         $arrParam[] = $data["dc_creditor_transfer_id"];
         $arrParam[] = $data["dc_bank_acc_creditor_id"];
 //-------------------------------------
@@ -3438,6 +3453,7 @@ switch ($mode) {
                 . " , i_doc_duo = ?"
                 . " , i_transfer_of_rights = ?"
                 . " , i_reserve_pay = ?"
+                . ($hasLoanRepaymentColumn ? " , i_loan_repayment = ?" : "")
                 . " , dc_creditor_transfer_id = ?"
                 . " , dc_bank_acc_creditor_id = ?"
                 //   . " , sp_tor_hdr_period_id = ?"  // link to period (allows updating the join value)

@@ -112,7 +112,8 @@ function analyzeCheckingPreflight($check, $contract, $period, $debts, $currentYe
 function loadCheckingPreflight($db,$check,$contract,$period,$debts) {
     $read=function($sql,$params=array())use($db){$stmt=@sqlsrv_query($db->conn,$sql,$params);if(!$stmt)return null;$rows=array();while($row=sqlsrv_fetch_array($stmt,SQLSRV_FETCH_ASSOC))$rows[]=$row;return $rows;};
     $years=$read('SELECT TOP 1 i_year_ad FROM '.DB_NMU_EIS.'bg_budget_year WHERE i_enable=1 AND i_status=1 ORDER BY i_year_ad DESC');
-    $closed=$read("SELECT TOP 1 c_mm,c_yyyy FROM ".DB_NMU."gl_dc_period WHERE i_system='4' AND i_status=2 AND i_last_period=1 ORDER BY TRY_CONVERT(int,c_yyyy) DESC,TRY_CONVERT(int,c_mm) DESC");
+    require_once __DIR__.'/checkingPeriodGuard.php';
+    try { $closed=checkingClosedPeriodRows($db); } catch (Throwable $error) { $closed=null; }
     $billing=$read('SELECT c_code FROM dbo.sp_check_billing_items WHERE sp_check_period_hdr_id=?',array($check['sp_check_period_hdr_id']));
     $result=analyzeCheckingPreflight($check,$contract,$period,$debts,checkingPreflightYear($years[0]['i_year_ad']??null),$closed[0]??null,$billing);
     $result['check_code']=$check['c_code'];$result['payment_period']=$check['payment_period'];

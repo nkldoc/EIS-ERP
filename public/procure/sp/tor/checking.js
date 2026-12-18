@@ -10750,6 +10750,40 @@ Ext.showCheckingProtestDetails = function (record, mainGrid) {
         protestStore.load();
 };
 
+var showCheckingDisbursementConditions = function () {
+        var existing = Ext.getCmp("checkingDisbursementConditionsWindow");
+        if (existing) {
+                existing.show();
+                existing.toFront();
+                return;
+        }
+        var viewport = Ext.getBody().getViewSize();
+        new Ext.Window({
+                id: "checkingDisbursementConditionsWindow",
+                title: "เงื่อนไขในการส่งเบิก",
+                width: Math.min(1050, viewport.width - 24),
+                height: Math.min(720, viewport.height - 32),
+                layout: "fit",
+                constrainHeader: true,
+                maximizable: true,
+                items: [{
+                        xtype: "box",
+                        autoEl: {
+                                tag: "iframe",
+                                title: "เงื่อนไขในการส่งเบิก",
+                                src: "tor/manuals/eis-checking-disbursement-guide.pdf#view=FitH",
+                                frameborder: "0",
+                                style: "width:100%;height:100%;border:0;background:#fff;"
+                        }
+                }],
+                buttons: [
+                        {text: "เปิด PDF ในแท็บใหม่", handler: function () {
+                                window.open("tor/manuals/eis-checking-disbursement-guide.pdf", "_blank", "noopener");
+                        }},
+                        {text: "ปิด", handler: function (button) { button.ownerCt.ownerCt.close(); }}
+                ]
+        }).show();
+};
 var copyMatchingPeriodTable = function (html, plain) {
         var field = document.createElement("textarea");
         field.value = plain;
@@ -11198,6 +11232,9 @@ Ext.AppUx = function (app, menu) {
                                 name: "matching_period_count", type: "int",
                         },
                         {
+                                name: "i_loan_repayment", type: "int",
+                        },
+                        {
                                 name: "i_doc_duo", type: "int",
                         },
                         {
@@ -11568,6 +11605,7 @@ Ext.AppUx = function (app, menu) {
                         { name: "i_doc_duo" },
                         { name: "i_transfer_of_rights" },
                         { name: "i_reserve_pay" },
+                        { name: "i_loan_repayment", type: "int" },
                         { name: "dc_creditor_transfer_id" },
                         { name: "dc_bank_acc_creditor_id" },
                         { name: "f_tax_personal" },
@@ -11802,6 +11840,9 @@ Ext.AppUx = function (app, menu) {
                                         renderer: function (value, metaData, record, rowIndex, colIndex, store) {
                                                 if (!value)
                                                         return '';
+                                                var isLoanRepayment = Number(record.get("i_loan_repayment")) === 1;
+                                                var loanSuffix = "/ชดใช้เงินยืม";
+                                                if (isLoanRepayment) value += loanSuffix;
                                                 if (parseInt(record.get("i_status_chk"), 10) === 7 && parseInt(record.get("protest_count") || 0, 10) > 0) {
                                                         var protestCount = parseInt(record.get("protest_count") || 0, 10);
                                                         metaData.attr = "style='cursor:pointer;text-align:center;' ext:qtip='คลิกเพื่อเปิดรายละเอียดคำทักท้วง'";
@@ -11810,7 +11851,9 @@ Ext.AppUx = function (app, menu) {
                                                 // 1. จัดการฟอร์แมตข้อความเพื่อใช้ใน Tooltip และตอนคลิก (แปลง \n เป็น <br/>)
                                                 var fullMessageHtml = Ext.util.Format.htmlEncode(value).replace(/\n/g, '<br/>');
                                                 // 2. ทำให้คำว่า "ติดต่อแอดมิน" เป็นสีแดง (ไม่ว่าจะพิมพ์ภาษาไทยหรืออังกฤษ)
-                                                var displayValue = value;
+                                                var displayValue = isLoanRepayment
+                                                        ? value.slice(0, -loanSuffix.length) + '<span style="display:inline-block;margin-left:4px;padding:1px 6px;border:1px solid #a7d7c5;border-radius:9px;background:#e8f5ee;color:#16634a;font-size:11px;font-weight:bold;line-height:15px;white-space:nowrap;">/ชดใช้เงินยืม</span>'
+                                                        : value;
                                                 if (displayValue.indexOf('ติดต่อแอดมิน') !== - 1) {
                                                         displayValue = displayValue.replace(/ติดต่อแอดมิน/g, '<span style="color: red; font-weight: bold;">ติดต่อแอดมิน</span>');
                                                 }
@@ -11844,11 +11887,10 @@ Ext.AppUx = function (app, menu) {
                                                 var safeParam = encodeURIComponent(record.get('c_name') + '\n' + record.get('budget_type') + '\n' + record.get('expense_name') + '\n' + record.get('c_yyyy'));
                                                 // 5. ส่งกลับกล่องข้อความที่ใส่สไตล์ และผูกอีเวนต์ onclick เมื่อกดคลิก
                                                 return '<div onclick="window.showGridError(\'' + safeParam + '\')" style="' +
-                                                        ' white-space: nowrap;' +
-                                                        ' overflow: hidden;' +
-                                                        ' text-overflow: ellipsis;' +
+                                                        ' display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle;' +
+                                                        ' white-space: normal; overflow-wrap: break-word; line-height: 20px;' +
                                                         ' border: 1px solid #ffccc7;' + // เปลี่ยนขอบให้โทนแดงอ่อน ๆ ดูเป็นกล่อง Error
-                                                        ' padding: 4px 8px;' +
+                                                        ' padding: 2px 6px;' +
                                                         ' border-radius: 4px;' +
                                                         ' background: #fff5f5;' + // พื้นหลังแดงจาง ๆ
                                                         ' cursor: pointer;' + // เปลี่ยนเมาส์เป็นรูปมือ ให้ผู้ใช้รู้ว่ากดคลิกได้
@@ -13260,6 +13302,12 @@ Ext.AppUx = function (app, menu) {
                                         displayMsg: "Displaying topics {0} - {1} of {2}",
                                         items: [
                                                 "-",
+                                                {
+                                                        id: "gridMainDisbursementConditionsID",
+                                                        iconCls: "icon-application-view-list",
+                                                        text: 'เงื่อนไขในการส่งเบิก <span style="color:red;font-weight:bold;">new</span>',
+                                                        handler: showCheckingDisbursementConditions
+                                                },
                                                 {
                                                         id: "gridMainValidationCaseID",
                                                         iconCls: "icon-application-view-list",
@@ -14848,6 +14896,11 @@ Ext.AppUx = function (app, menu) {
                                                                                         //                                            },
                                                                                         {
                                                                                                 fieldLabel: "วันที่บันทึกการตรวจรับ",
+                                                                                                xtype: "compositefield",
+                                                                                                anchor: "100%",
+                                                                                                height: 30,
+                                                                                                items: [{
+                                                                                                width: 110,
                                                                                                 xtype: "datefield",
                                                                                                 name: "d_checking_date",
                                                                                                 id: "d_checking_dateID",
@@ -14870,6 +14923,25 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 }
                                                                                                         },
                                                                                                 },
+                                                                                        },
+                                                                                                {
+                                                                                                    xtype: "button",
+                                                                                                    id: "checkingClosedPeriodButton",
+                                                                                                    text: 'ปิดเดือน/ปีล่าสุด <span style="color:red;">new</span>',
+                                                                                                    width: 180,
+                                                                                                    margins: "0 8 0 8",
+                                                                                                    handler: Ext.showCheckingClosedPeriods
+                                                                                                },
+                                                                                                {
+                                                                                                    xtype: "box",
+                                                                                                    id: "checkingClosedPeriodSummary",
+                                                                                                    width: 150,
+                                                                                                    autoEl: {tag:"div", style:"padding-top:3px;line-height:18px;white-space:normal;"},
+                                                                                                    listeners: {afterrender:function () {
+                                                                                                        var field = Ext.getCmp("d_checking_dateID");
+                                                                                                        if (field) Ext.updateCheckingClosedPeriodSummary(field);
+                                                                                                    }}
+                                                                                                }]
                                                                                         },
                                                                                         {
                                                                                                 xtype: "compositefield",
@@ -15311,7 +15383,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 id: "i_doc_duo",
                                                                                                                 width: 120,
                                                                                                                 margins: "0 8 0 0",
-                                                                                                                boxLabel: "<b style='color: blue; font-size: 12px;'>ใบเบิกแบบคู่</b>",
+                                                                                                                boxLabel: "<b style='color: blue; font-size: 12px;'>ใบเบิกแบบคู่</b> <b style='color:red;font-size:11px;'>new</b>",
                                                                                                                 // hidden: Ext.INSIDE_COST == 1 ? false : true,
                                                                                                                 inputValue: 1,
                                                                                                                 checked: false,
@@ -15324,7 +15396,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                         periodField.setValue(newValue ? (Ext.selectRow && Ext.selectRow.get("i_period") ? Ext.selectRow.get("i_period") : 1) : "");
                                                                                                                                 }
                                                                                                                                 if (savePeriodButton) {
-                                                                                                                                        savePeriodButton.setText("ยืนยันเลขงวดที่ " + (newValue && periodField ? periodField.getValue() : ""));
+                                                                                                                                        savePeriodButton.setText("ยืนยันงวด " + (newValue && periodField ? periodField.getValue() : ""));
                                                                                                                                         savePeriodButton.setVisible(newValue);
                                                                                                                                         if (savePeriodButton.ownerCt && savePeriodButton.ownerCt.rendered) {
                                                                                                                                                 savePeriodButton.ownerCt.doLayout();
@@ -15348,8 +15420,9 @@ Ext.AppUx = function (app, menu) {
                                                                                                         {
                                                                                                                 xtype: "button",
                                                                                                                 id: "saveDuoPeriodID",
-                                                                                                                text: "ยืนยันเลขงวดที่",
-                                                                                                                width: 170,
+                                                                                                                text: "ยืนยันงวด",
+                                                                                                                autoWidth: true,
+                                                                                                                minWidth: 130,
                                                                                                                 margins: "0 12 0 8",
                                                                                                                 hidden: true,
                                                                                                                 handler: function () {
@@ -15371,7 +15444,11 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                                 return;
                                                                                                                                         }
                                                                                                                                         periodField.setValue(period);
-                                                                                                                                        Ext.getCmp("saveDuoPeriodID").setText("ยืนยันเลขงวดที่ " + period);
+                                                                                                                                        var savePeriodButton = Ext.getCmp("saveDuoPeriodID");
+                                                                                                                                        savePeriodButton.setText("ยืนยันงวด " + period);
+                                                                                                                                        if (savePeriodButton.ownerCt && savePeriodButton.ownerCt.rendered) {
+                                                                                                                                                savePeriodButton.ownerCt.doLayout();
+                                                                                                                                        }
                                                                                                                                 Ext.Ajax.request({
                                                                                                                                         url: "tor/api/mnCheckingController.php",
                                                                                                                                         method: "POST",
@@ -15433,6 +15510,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 xtype: "checkbox",
                                                                                                                 id: "i_reserve_pay",
                                                                                                                 width: 125,
+                                                                                                                margins: "0 8 0 0",
                                                                                                                 boxLabel: "<b style='color: purple ; font-size: 12px;'>ผู้ทดรองจ่าย</b>",
                                                                                                                 inputValue: 1,
                                                                                                                 // disabled: Ext.selectRow.data.c_checking_code != null ? true : false,
@@ -15440,6 +15518,15 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 listeners: {
                                                                                                                         check: function (combo, newValue) { },
                                                                                                                 },
+                                                                                                        },
+                                                                                                        {
+                                                                                                                xtype: "checkbox",
+                                                                                                                id: "i_loan_repayment",
+                                                                                                                name: "i_loan_repayment",
+                                                                                                                width: 165,
+                                                                                                                boxLabel: "<b style='color:#0b6b45;font-size:12px;'>เบิกชดใช้เงินยืม</b> <b style='color:red;font-size:11px;'>new</b>",
+                                                                                                                inputValue: 1,
+                                                                                                                checked: false
                                                                                                         },
                                                                                                 ],
                                                                                         },
@@ -17833,6 +17920,12 @@ Ext.AppUx = function (app, menu) {
                                                 handler: function () {
                                                         Ext.getCmp("winChequeID").setActiveTab(0);
                                                 },
+                                        },
+                                        {
+                                                id: "detailDisbursementConditionsID",
+                                                iconCls: "icon-application-view-list",
+                                                text: 'เงื่อนไขในการส่งเบิก <span style="color:red;font-weight:bold;">new</span>',
+                                                handler: showCheckingDisbursementConditions
                                         },
                                 ],
                         });

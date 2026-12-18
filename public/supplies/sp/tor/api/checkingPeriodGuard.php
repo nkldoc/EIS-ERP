@@ -1,15 +1,26 @@
 <?php
-// Use the accounting database configured for the current workspace.
+// Each workspace reads its own accounting period database.
 function checkingNeedsClosedPeriodValidation($record) {
     return trim((string)($record['c_checking_code'] ?? '')) === '';
 }
-// รอบปิดล่าสุด = เดือนที่ปิดแล้วและอยู่ก่อนเดือนที่เปิดอยู่เดือนแรก (ไม่นับเดือนของปีถัดไปที่ระบบสร้างไว้ล่วงหน้าเป็นสถานะปิด)
-function checkingClosedPeriod($db) {
-    $stmt = $db->QueryParam("SELECT TOP 1 c_mm,c_yyyy FROM " . DB_NMU . "gl_dc_period WHERE i_system='4' AND i_status=2 AND i_last_period=1 AND TRY_CONVERT(int,c_yyyy)*100+TRY_CONVERT(int,c_mm) < ISNULL((SELECT MIN(TRY_CONVERT(int,o.c_yyyy)*100+TRY_CONVERT(int,o.c_mm)) FROM " . DB_NMU . "gl_dc_period o WHERE o.i_system='4' AND o.i_status=1 AND o.i_last_period=1),999999) ORDER BY TRY_CONVERT(int,c_yyyy) DESC,TRY_CONVERT(int,c_mm) DESC", array());
+function checkingClosedPeriodRows($db, $limit = 1) {
+    $limit = max(1, min(12, intval($limit)));
+    $table = DB_NMU_EIS . 'gl_dc_period';
+    // Reopened old months must not hide newer closures; exclude future placeholders.
+    $currentPeriod = intval((new DateTimeImmutable('now', new DateTimeZone('Asia/Bangkok')))->format('Ym'));
+    $yearSql = "(CASE WHEN TRY_CONVERT(int,c_yyyy)>=2400 THEN TRY_CONVERT(int,c_yyyy)-543 ELSE TRY_CONVERT(int,c_yyyy) END)";
+    $stmt = $db->QueryParam("SELECT TOP " . $limit . " c_mm,c_yyyy FROM " . $table . "
+        WHERE i_system='4' AND i_status=2 AND i_last_period=1
+          AND " . $yearSql . "*100+TRY_CONVERT(int,c_mm) <= ?
+        ORDER BY " . $yearSql . " DESC,TRY_CONVERT(int,c_mm) DESC", array($currentPeriod));
     if (!$stmt) throw new RuntimeException('ไม่สามารถตรวจสอบรอบปิดเดือน กรุณาลองใหม่');
-    $row = $db->Fetch($stmt);
-    if (!$row) return null;
-    return checkingClosedPeriodBoundary($row);
+    $rows = array();
+    while ($row = $db->Fetch($stmt)) $rows[] = $row;
+    return $rows;
+}
+function checkingClosedPeriod($db) {
+    $rows = checkingClosedPeriodRows($db);
+    return $rows ? checkingClosedPeriodBoundary($rows[0]) : null;
 }
 function checkingClosedPeriodBoundary($row) {
     $year = intval($row['c_yyyy']);
@@ -20,6 +31,7 @@ function checkingClosedPeriodBoundary($row) {
     }
     $start = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
     return array('closed_month'=>sprintf('%02d/%04d', $month, $year+543),
+        'closed_date'=>$start->modify('last day of this month')->format('Y-m-d'),
         'min_date'=>$start->modify('first day of next month')->format('Y-m-d'));
 }
 function checkingPeriodDateError($dateText, $boundary) {

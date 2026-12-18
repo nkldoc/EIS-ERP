@@ -10,7 +10,9 @@ if (empty($_SESSION['user_id'])) {
 }
 try {
     $db = new DatabaseServer();
-    echo json_encode(array('success'=>true,'data'=>checkingClosedPeriod($db)), JSON_UNESCAPED_UNICODE);
+    $periods = array_map('checkingClosedPeriodBoundary', checkingClosedPeriodRows($db, 12));
+    echo json_encode(array('success'=>true,'data'=>$periods ? $periods[0] : null,
+        'periods'=>$periods, 'workspace'=>'procure'), JSON_UNESCAPED_UNICODE);
 } catch (Throwable $error) {
     echo json_encode(array('success'=>false,'msg'=>$error->getMessage()), JSON_UNESCAPED_UNICODE);
 }
