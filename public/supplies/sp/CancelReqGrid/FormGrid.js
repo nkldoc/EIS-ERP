@@ -2,7 +2,7 @@
 // แสดงคำขอยกเลิก PR จากหน้าตรวจสอบเอกสาร พร้อมสาเหตุ -> อนุมัติ (ยกเลิก PR + คืนเงินจองทันที) / ไม่อนุมัติ
 Ext.onReady(function () {
     var API = "tor/api/mnTorCancelReq.php";
-    var isApprover = parseInt(Ext.session && Ext.session.user_id, 10) === 60104;
+    var isApprover = parseInt(Ext.session && Ext.session.user_id, 10) === 60104 || parseInt(Ext.session && Ext.session.i_level, 10) === 1; // 60104 = จัดสรรงบประมาณพัสดุ, i_level 1 = ผู้ดูแลระบบ
     var curStatus = 1;
 
     var store = new Ext.data.JsonStore({

@@ -7,6 +7,11 @@ $db = new DatabaseServer();
 
 const CANCEL_APPROVER_ID = 60104;
 
+// ผู้อนุมัติ/กู้คืนคำขอยกเลิก PR: ผู้ใช้ "จัดสรรงบประมาณพัสดุ" (60104) หรือผู้ดูแลระบบ (i_level = 1)
+function isCancelApprover($userId) {
+    return intval($userId) === CANCEL_APPROVER_ID || intval($_SESSION['i_level'] ?? 0) === 1;
+}
+
 function out($arr) {
     echo json_encode($arr);
     exit;
@@ -107,7 +112,7 @@ if ($mode === 'LIST') {
 }
 
 if ($mode === 'APPROVE' || $mode === 'REJECT') {
-    if (intval($userId) !== CANCEL_APPROVER_ID) {
+    if (!isCancelApprover($userId)) {
         out(['success' => false, 'msg' => 'เฉพาะผู้ใช้ "จัดสรรงบประมาณพัสดุ" เท่านั้นที่อนุมัติได้']);
     }
     $reqId = intval($_REQUEST['id'] ?? 0);
@@ -241,7 +246,7 @@ if ($mode === 'DETAIL') {
 
 // กู้คืน PR ที่ถูกยกเลิก (อนุมัติไปแล้ว) เผื่อกดผิด : เปิด PR + เปิดการจองเงินเดิมที่ปิดตอนอนุมัติ + ถอดแถวประวัติยกเลิก (สำรองใน sp_tor_delete_restore_log)
 if ($mode === 'RESTORE') {
-    if (intval($userId) !== CANCEL_APPROVER_ID) {
+    if (!isCancelApprover($userId)) {
         out(['success' => false, 'msg' => 'เฉพาะผู้ใช้ "จัดสรรงบประมาณพัสดุ" เท่านั้นที่กู้คืนได้']);
     }
     $reqId = intval($_REQUEST['id'] ?? 0);

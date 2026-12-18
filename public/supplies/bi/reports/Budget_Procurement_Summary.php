@@ -19,7 +19,6 @@ if (!defined('__VPRODUCT_')) define('__VPRODUCT_', time());
 	<div class="ps-title">
 		<span>📊 แดชบอร์ดสรุปภาพรวมและประสิทธิภาพการจัดซื้อจัดจ้าง ประจำปีงบประมาณ <span id="psYearLabel">-</span></span>
 		<span id="psPlanBar" class="ps-fundbar"></span>
-		<a href="Budget_Plan_Import.php" class="ps-import" title="นำเข้าไฟล์ Excel ทะเบียนคุมการใช้จ่าย เพื่อให้แดชบอร์ดตรงกับ Excel" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#fff;font-size:13px;font-weight:400;text-decoration:underline">📥 นำเข้าไฟล์แผน (Excel)</a>
 		<select id="psYear" class="ps-year"></select>
 	</div>
 

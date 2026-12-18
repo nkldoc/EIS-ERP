@@ -32,10 +32,13 @@ if ($watchApi) { $watch = true; }
 $root = dirname(__DIR__, 2);
 $cfg = array();
 $cfgFile = $root . '/storage/secrets/plan05-sheet-sync.json';
+foreach ($argv as $a) { if (strpos($a, '--config=') === 0) { $cfgFile = substr($a, 9); } } // เช่น --config=storage/secrets/plan06-sheet-sync.json สำหรับชีตแผน 06
 if (is_file($cfgFile)) {
     $cfg = json_decode((string) file_get_contents($cfgFile), true) ?: array();
 }
-$cfg += array('year_th' => 2570, 'year_en' => 2027, 'verify_ssl' => true, 'watch_interval' => 5);
+$cfg += array('year_th' => 2570, 'year_en' => 2027, 'verify_ssl' => true, 'watch_interval' => 5, 'plan_prefix' => '05-', 'not_received_text' => 'ยังไม่ได้เรื่อง');
+$planPrefix = ($cfg['plan_prefix'] === '06-') ? '06-' : '05-'; // 05- เดิม / 06- ชีตแผน 06
+$planNo = substr($planPrefix, 0, 2);
 $webApp = getenv('PLAN05_SHEET_URL') ?: ($cfg['web_app_url'] ?? '');
 $secret = getenv('PLAN05_SHEET_SECRET') ?: ($cfg['secret'] ?? '');
 $apiUrl = getenv('PLAN05_API_URL') ?: ($cfg['api_url'] ?? '');
@@ -74,21 +77,23 @@ function http_json($url, $payload = null, $verify = true)
 
 function logline($root, $msg)
 {
+    global $planNo;
     $dir = $root . '/storage/logs';
     if (!is_dir($dir)) { @mkdir($dir, 0777, true); }
-    @file_put_contents($dir . '/plan05-sheet-sync.log', date('Y-m-d H:i:s') . ' ' . $msg . PHP_EOL, FILE_APPEND);
+    @file_put_contents($dir . '/plan' . ($planNo ?: '05') . '-sheet-sync.log', date('Y-m-d H:i:s') . ' ' . $msg . PHP_EOL, FILE_APPEND);
 }
 
 // เทียบสถานะระบบกับชีต แล้วเขียนเฉพาะแถวที่ต่าง (ถ้า $apply) คืนจำนวนแถวที่ต่าง
 function sync_once($apply, $webApp, $secret, $apiUrl, $cfg, $verify, $root, $quiet = false, &$sheetCache = null, $useCache = false)
 {
+    global $planPrefix, $planNo;
     $say = function ($s) use ($quiet) { if (!$quiet) { echo $s; } };
     // 1) สถานะจากระบบ (ใช้ API เดียวกับแดชบอร์ด เพื่อให้ตัวเลขตรงกัน)
-    $sys = http_json($apiUrl . '?fn=List_ByAsset&year_th=' . intval($cfg['year_th']) . '&year_en=' . intval($cfg['year_en']) . '&plan_prefix=05-', null, $verify);
+    $sys = http_json($apiUrl . '?fn=List_ByAsset&year_th=' . intval($cfg['year_th']) . '&year_en=' . intval($cfg['year_en']) . '&plan_prefix=' . $planPrefix, null, $verify);
     $plans = array();
     foreach (($sys['data'] ?? array()) as $r) {
         $code = (string) ($r['plan_code'] ?? '');
-        if (strpos($code, '05-') !== 0) { continue; }
+        if (strpos($code, $planPrefix) !== 0) { continue; }
         // แผนที่แตกหลายแหล่งเงินมีหลายแถว สถานะเหมือนกัน เก็บแถวแรก
         if (!isset($plans[$code])) { $plans[$code] = $r; }
     }
@@ -109,7 +114,7 @@ function sync_once($apply, $webApp, $secret, $apiUrl, $cfg, $verify, $root, $qui
             $notReceivedSpelling = $r['status']; // ใช้ตัวสะกดเดียวกับที่ชีตใช้อยู่ (ชีตเดิมพิมพ์ "ยังไม่ได้เรื่อง")
         }
     }
-    if ($notReceivedSpelling === null) { $notReceivedSpelling = 'ยังไม่ได้เรื่อง'; }
+    if ($notReceivedSpelling === null) { $notReceivedSpelling = $cfg['not_received_text']; }
     $received = 'ได้รับเรื่องแล้ว';
 
     // 3) เทียบ
@@ -129,7 +134,7 @@ function sync_once($apply, $webApp, $secret, $apiUrl, $cfg, $verify, $root, $qui
         }
     }
 
-    $say('แผน 05 ในระบบ ' . count($plans) . ' แผน / ในชีต ' . count($sheetRows) . " แถว\n");
+    $say('แผน ' . $planNo . ' ในระบบ ' . count($plans) . ' แผน / ในชีต ' . count($sheetRows) . " แถว\n");
     if (!$updates) {
         $say("ชีตตรงกับระบบแล้ว ไม่มีอะไรต้องแก้\n");
         return 0;
@@ -185,7 +190,7 @@ if (!$watch) {
 // ---- โหมดเฝ้าดู ----
 if ($watchApi) {
     // ลายนิ้วมือจาก server ผ่าน API เบา (ค่าเริ่มต้น: โฟลเดอร์เดียวกับ api_url)
-    $fpUrl = $cfg['fingerprint_url'] ?? (substr($apiUrl, 0, strrpos($apiUrl, '/') + 1) . 'List_Plan05Fingerprint');
+    $fpUrl = $cfg['fingerprint_url'] ?? (substr($apiUrl, 0, strrpos($apiUrl, '/') + 1) . 'List_Plan05Fingerprint') . '?plan_prefix=' . $planPrefix;
     $getFp = function () use ($fpUrl, $verify) {
         $j = http_json($fpUrl, null, $verify);
         if (empty($j['success']) || !isset($j['fp'])) { throw new RuntimeException('ลายนิ้วมือจาก API ไม่สำเร็จ: ' . $fpUrl); }
