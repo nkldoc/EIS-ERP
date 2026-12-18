@@ -36,9 +36,8 @@ function List_ByAsset()
 	$hasSplit = intval($db->GetDataBySQL("select case when col_length('NMU_ERP.dbo.sp_plan_budget', 'c_fund_split') is not null then 1 else 0 end", array())) === 1;
 	$remarkSel .= $hasSplit ? ", b.c_fund_split AS fund_split_json" : ", CAST(NULL AS nvarchar(max)) AS fund_split_json";
 	// plan_prefix=05- ใช้ให้ตัวซิงก์ชีตเรียกเร็ว (ดึงเฉพาะแผน 05) ค่าอื่นหรือไม่ส่ง = ทั้ง 05 และ 06 เหมือนเดิม
-	$onePrefix = in_array(($_REQUEST['plan_prefix'] ?? ''), array('05-', '06-'), true) ? $_REQUEST['plan_prefix'] : null;
-	$xPlanFilter = $onePrefix !== null ? "p.plan_code LIKE '{$onePrefix}%'" : "1 = 1";
-		$planFilter = $onePrefix !== null ? "b.plan_code LIKE '{$onePrefix}%'" : "(b.plan_code LIKE '05-%' OR b.plan_code LIKE '06-%')";
+	$xPlanFilter = (($_REQUEST['plan_prefix'] ?? '') === '05-') ? "p.plan_code LIKE '05-%'" : "1 = 1";
+		$planFilter = (($_REQUEST['plan_prefix'] ?? '') === '05-') ? "b.plan_code LIKE '05-%'" : "(b.plan_code LIKE '05-%' OR b.plan_code LIKE '06-%')";
 	$sql = "SET NOCOUNT ON
 -- PR ที่มีรหัส 05/06 เท่านั้น (ย่อจากตาราง sp_tor ทั้งหมดเพื่อให้ subquery ด้าน CHARINDEX เร็วขึ้น)
 SELECT tor_id, c_code, plan_code, i_enabled INTO #tor_pc FROM NMU_ERP..sp_tor WHERE plan_code LIKE '%05-%' OR plan_code LIKE '%06-%';
@@ -150,15 +149,10 @@ ORDER BY b.sp_plan_budget_id";
 				$excelCode = 4;
 			}
 			// [ผู้ใช้ยืนยัน 2569-12-02] ระบบมีผลก่อนชีต: PR ที่ใช้งานอยู่ 1 ใบ ผูกรหัสแผนและจองเงินแล้ว = รับเรื่องแล้ว (ชีตต้องปรับตาม)
-			// [ผู้ใช้สั่ง 2569-12-18] แผน 06 ที่สถานะในตารางแผนเป็น "อยู่ระหว่างดำเนินการ" ให้คงรอดำเนินการ แม้จอง PR แล้ว (จองแล้วไม่ได้แปลว่ารับเรื่องเสร็จ)
-			$sysReceived = $hasPr && $hasReserve && $nPr === 1 && !(strpos((string) $row["plan_code"], "06-") === 0 && $excelCode === 3);
+			$sysReceived = $hasPr && $hasReserve && $nPr === 1;
 			if ($sysReceived) {
 				$status = 1;
-			} elseif (strpos((string) $row["plan_code"], "06-") === 0 && !$hasPr && $hasCancel) {
-				// [ผู้ใช้สั่ง 2569-12-18] แผน 06 ไม่มี PR ใช้งานเหลือ และมี PR ที่ถูกยกเลิกผูกรหัสแผนนี้ = ยกเลิก (ระบบมีผลก่อนสถานะเดิมในตาราง
-				// ไม่เช่นนั้นแผนที่ PR ถูกยกเลิกหมดจะยังขึ้น "ได้รับเรื่องแล้ว"/"ยังไม่ได้รับเรื่อง" ตามข้อมูลเก่า)
-				$status = 4;
-			} elseif ((strpos((string) $row["plan_code"], "05-") === 0 || strpos((string) $row["plan_code"], "06-") === 0) && $hasPr && !$hasReserve && $excelCode !== 3 && $excelCode !== 4) {
+			} elseif (strpos((string) $row["plan_code"], "05-") === 0 && $hasPr && !$hasReserve && $excelCode !== 3 && $excelCode !== 4) {
 				// [ผู้ใช้ขอ 2569-12-14 เพื่อทดสอบ] แผน 05 ที่มี PR ใช้งานอยู่แต่ไม่มีการจองเงิน (เช่น ยกเลิกการจอง) = ยังไม่ได้รับเรื่อง (รับเรื่อง = จองเงินแล้ว)
 				// ยกเว้นชีตเป็น "อยู่ระหว่างดำเนินการ" (รอเงินเพื่อจอง) ให้คงเป็นรอดำเนินการ
 				$status = 2;
@@ -188,10 +182,6 @@ ORDER BY b.sp_plan_budget_id";
 				$mmPr = array();
 				preg_match_all('/PR\d{8,}/', (string) ($row["xl_pr_code"] ?? ""), $mmPr);
 				$prCodeOut = !empty($mmPr[0]) ? implode(", ", $mmPr[0]) : null;
-				// [ผู้ใช้สั่ง 2569-12-18] แผน 06 ไม่นำเข้า Excel แล้ว ข้อมูลจริงอยู่ในระบบ: ถ้าไม่มีเลข PR จาก Excel ให้ใช้ PR ที่ระบบผูกกับแผนนี้
-				if ($prCodeOut === null && strpos((string) $row["plan_code"], "06-") === 0 && $hasPr) {
-					$prCodeOut = $row["pr_code"];
-				}
 			}
 			$rows[] = array(
 				"_xl"        => $excelCode > 0 ? 1 : 0,
@@ -458,9 +448,7 @@ GROUP BY LTRIM(RTRIM(t.c_code)), r.dc_budget_type_id", array());
 					}
 				}
 				$c["fund_split"] = count($parts);
-				// นับเฉพาะแหล่งเงินจริง (ไม่นับแถว "คงเหลือยังไม่ได้จอง" ที่ fid = 0)
-				$nRealFunds = count($parts) - (isset($parts[0]) ? 1 : 0);
-				$c["fund_note"] = $nRealFunds >= 2 ? "* แบ่ง " . $nRealFunds . " แหล่งเงิน" : "";
+				$c["fund_note"] = count($parts) >= 2 ? "* แบ่ง " . count($parts) . " แหล่งเงิน" : "";
 				$rowsOut[] = $c;
 			}
 			continue;
@@ -545,9 +533,7 @@ GROUP BY LTRIM(RTRIM(t.c_code))", array());
 		preg_match_all('/PR\d{8,}/', (string) $r["pr_code"], $mmI);
 		$prs = array_values(array_unique($mmI[0]));
 		// แถวที่แยกแหล่งเงินแสดงแถวย่อยแม้เหลือใบเดียว ถ้าทั้งแผนมีหลายใบ
-		// [ผู้ใช้สั่ง 2569-12-18] แผนรอดำเนินการที่ยังมียอดคงเหลือ แสดงแถวย่อยแม้มี PR ใบเดียว (จะเห็นยอดที่ยังรออยู่ ไม่ใช่แค่เลข PR)
-			$wipRemain = (count($prs) === 1 && intval($r["status"]) === 3 && $r["remain"] > 0.005);
-			if (count($prs) >= 2 || (count($prs) === 1 && $r["fund_split"] > 1 && $r["n_pr"] >= 2) || $wipRemain) {
+		if (count($prs) >= 2 || (count($prs) === 1 && $r["fund_split"] > 1 && $r["n_pr"] >= 2)) {
 			$multiPr[$i] = $prs;
 			foreach ($prs as $p) {
 				$needPr[$p] = 1;
