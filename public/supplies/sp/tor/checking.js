@@ -11632,7 +11632,112 @@ Ext.syncOverlapFromWithdrawal = function (row, onDone) {
                 },
         });
 };
+var copyMatchingPeriodTable = function (html, plain) {
+        var field = document.createElement("textarea");
+        field.value = plain;
+        field.style.cssText = "position:fixed;left:-9999px;top:0;";
+        var focused = document.activeElement;
+        var selection = window.getSelection();
+        var ranges = [];
+        if (selection) {
+                for (var i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i));
+        }
+        var onCopy = function (event) {
+                if (!event.clipboardData) return;
+                event.clipboardData.setData("text/html", html);
+                event.clipboardData.setData("text/plain", plain);
+                event.preventDefault();
+        };
+        document.body.appendChild(field);
+        document.addEventListener("copy", onCopy, true);
+        var copied = false;
+        try {
+                field.select();
+                copied = document.execCommand("copy");
+        } catch (error) {
+                copied = false;
+        } finally {
+                document.removeEventListener("copy", onCopy, true);
+                document.body.removeChild(field);
+                if (focused && focused.focus) focused.focus();
+                if (selection) {
+                        selection.removeAllRanges();
+                        for (var j = 0; j < ranges.length; j++) selection.addRange(ranges[j]);
+                }
+        }
+        Ext.Msg.alert("คัดลอกตาราง", copied ? "คัดลอกแล้ว สามารถวางใน Excel หรือเอกสารได้" : "คัดลอกไม่สำเร็จ กรุณาลากเลือกตารางแล้วกด Ctrl+C");
+};
+var showMatchingContractPeriod = function (record) {
+        var id = record && record.get("sp_check_period_hdr_id");
+        if (!id) return Ext.Msg.alert("งวดในสัญญา", "ไม่พบใบตรวจรับ");
+        Ext.Ajax.request({
+                url: "tor/api/checkingMatchingPeriod.php",
+                method: "GET",
+                params: {sp_check_period_hdr_id: id},
+                success: function (response) {
+                        var result;
+                        try { result = Ext.decode(response.responseText); } catch (error) {
+                                return Ext.Msg.alert("งวดในสัญญา", "รูปแบบข้อมูลไม่ถูกต้อง");
+                        }
+                        if (!result.success) return Ext.Msg.alert("งวดในสัญญา", result.msg);
+                        var encode = Ext.util.Format.htmlEncode;
+                        var columns = [
+                                ["เลขสัญญา", "contract_code"], ["งวด", "i_period"], ["ปีงบประมาณ", "i_yyyy"],
+                                ["เลขรับของ", "c_arrive_code"], ["เลขที่ตรวจรับ", "c_checking_code"], ["เลขใบเบิก", "ap_code"]
+                        ];
+                        var html = '<table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font:13px Tahoma,sans-serif;color:#24344b;border-color:#cbd5e1;user-select:text;"><thead><tr>';
+                        var plain = [];
+                        var headings = [];
+                        Ext.each(columns, function (column) {
+                                html += '<th style="background:#e8eff9;text-align:left;white-space:nowrap;">' + encode(column[0]) + '</th>';
+                                headings.push(column[0]);
+                        });
+                        plain.push(headings.join("\t"));
+                        html += '</tr></thead><tbody>';
+                        Ext.each(result.data, function (row, index) {
+                                html += '<tr style="background:' + (index % 2 ? '#f5f8fc' : '#fff') + ';">';
+                                var values = [];
+                                Ext.each(columns, function (column) {
+                                        var value = row[column[1]] == null ? "" : String(row[column[1]]);
+                                        html += '<td style="white-space:nowrap;">' + encode(value) + '</td>';
+                                        values.push(value.replace(/[\t\r\n]+/g, " "));
+                                });
+                                plain.push(values.join("\t"));
+                                html += '</tr>';
+                        });
+                        html += '</tbody></table>';
+                        var tableHtml = html;
+                        if (!result.data.length) html += '<p style="padding:16px;text-align:center;color:#64748b;">ไม่พบงวดที่ตรงกัน</p>';
+                        new Ext.Window({
+                                title: "สัญญา " + encode(result.contract_base) + " — งวดที่ " + result.i_period + " (" + result.data.length + " รายการ)",
+                                width: Math.min(960, Ext.getBody().getViewSize().width - 40),
+                                height: 400, modal: true, layout: "fit",
+                                items: [{
+                                        xtype: "panel", border: false, autoScroll: true,
+                                        bodyCssClass: "x-selectable",
+                                        bodyStyle: "padding:12px;background:#fff;user-select:text;-webkit-user-select:text;",
+                                        html: html
+                                }],
+                                buttons: [
+                                        {text: "คัดลอกตาราง HTML", disabled: !result.data.length, handler: function () {
+                                                copyMatchingPeriodTable(tableHtml, plain.join("\r\n"));
+                                        }},
+                                        {text: "คัดลอกโค้ด HTML", disabled: !result.data.length, handler: function () {
+                                                copyMatchingPeriodTable('<pre>' + encode(tableHtml) + '</pre>', tableHtml);
+                                        }},
+                                        {text: "ปิด", handler: function (button) { button.ownerCt.ownerCt.close(); }}
+                                ]
+                        }).show();
+                },
+                failure: function () { Ext.Msg.alert("งวดในสัญญา", "ไม่สามารถค้นหางวดในสัญญาได้"); }
+        });
+};
 var cellClick = function (grid, rowIndex, columnIndex, e) {
+        if (grid.getColumnModel().getDataIndex(columnIndex) === "i_period") {
+                e.stopEvent();
+                showMatchingContractPeriod(grid.getStore().getAt(rowIndex));
+                return;
+        }
         if (e.getTarget("button.check-overlap-user")) {
                 e.stopEvent();
                 var ovRow = grid.getStore().getAt(rowIndex);
@@ -11992,6 +12097,12 @@ Ext.AppUx = function (app, menu) {
                         },
                         {
                                 name: "i_period",
+                        },
+                        {
+                                name: "matching_period_count", type: "int",
+                        },
+                        {
+                                name: "i_doc_duo", type: "int",
                         },
                         {
                                 name: "d_arrive_date",
@@ -12604,7 +12715,7 @@ Ext.AppUx = function (app, menu) {
                                         header: "เลขสัญญา",
                                         sortable: true,
                                         dataIndex: "c_code",
-                                        width: 130,
+                                        width: 145,
                                         renderer: function (value, metaData, record, rowIndex, colIndex, store) {
                                                 if (false) {
                                                         metaData.attr = "style='font-weight:bold;color:blue'; align='right'";
@@ -12612,6 +12723,23 @@ Ext.AppUx = function (app, menu) {
                                                         metaData.attr = "";
                                                 }
                                                 return value; //DategetShortDateMonthName(value);
+                                        },
+                                },
+                                {
+                                        header: "เลขงวด(ใบเบิกคู่)",
+                                        sortable: false,
+                                        align: "center",
+                                        dataIndex: "i_period",
+                                        width: 125,
+                                        fixed: true,
+                                        renderer: function (value, metaData, record) {
+                                                var count = Number(record.get("matching_period_count")) || 0;
+                                                var multiple = count > 1;
+                                                var style = multiple ? "color:blue;font-weight:bold;" : "color:inherit;font-weight:normal;";
+                                                var text = String(value == null ? "" : value);
+                                                if (text && multiple) text += "(" + count + ")";
+                                                if (text && Number(record.get("i_doc_duo")) === 1) text += "/ใบเบิกคู่";
+                                                return '<span style="' + style + 'text-decoration:underline;cursor:pointer;" ext:qtip="คลิกดูงวดเดียวกันในสัญญาข้ามปี">' + Ext.util.Format.htmlEncode(text) + '</span>';
                                         },
                                 },
                                 {
@@ -12652,14 +12780,14 @@ Ext.AppUx = function (app, menu) {
                                         sortable: false,
                                         align: "center",
                                         dataIndex: "c_arrive_code",
-                                        width: 120,
+                                        width: 125,
                                 },
                                 {
                                         header: "เลขที่ตรวจรับ",
                                         sortable: true,
                                         align: "left",
                                         dataIndex: "c_contract_code",
-                                        width: 150,
+                                        width: 135,
                                         renderer: function (value, metaData, record, row, col, store, gridView) {
                                                 return value;
                                         },
@@ -12669,7 +12797,7 @@ Ext.AppUx = function (app, menu) {
                                         sortable: false,
                                         align: "center",
                                         dataIndex: "c_code_billing",
-                                        width: 120,
+                                        width: 125,
                                 },
                                 {
                                         header: "เลขที่ใบเบิก",
@@ -12713,7 +12841,7 @@ Ext.AppUx = function (app, menu) {
                                         sortable: false,
                                         align: "center",
                                         dataIndex: "f_net_total_price",
-                                        width: 110,
+                                        width: 125,
                                         renderer: function (value, metaData, record, rowIndex, colIndex, store) {
                                                 metaData.attr = "style='color:blue;text-align: right;'";
                                                 return floatRenderer(value);
@@ -12724,7 +12852,7 @@ Ext.AppUx = function (app, menu) {
                                         sortable: false,
                                         align: "center",
                                         dataIndex: "c_overlap",
-                                        width: 170,
+                                        width: 140,
                                         renderer: function (value, metaData, record, rowIndex, colIndex, store) {
                                                 // ใบเบิกหักใบกันไปแล้วแต่ตรวจรับยังไม่บันทึก -> แสดงเลขใบกันของใบเบิกพร้อมเครื่องหมายเตือน (คลิกแถวเพื่อปรับให้ตรง)
                                                 if (Number(record.get("wd_pending")) === 1 && record.get("wd_booking")) {
@@ -12743,7 +12871,7 @@ Ext.AppUx = function (app, menu) {
                                         sortable: false,
                                         align: "center",
                                         dataIndex: "i_chk_bgTxt",
-                                        width: 170,
+                                        width: 180,
                                         renderer: function (value, metaData, record) {
                                                 if (Number(record.get("wd_pending")) === 1) {
                                                         return '<span style="color:#c60;font-weight:bold;">ใช้เงินกันเหลื่อม (ใบเบิก ' + Ext.util.Format.htmlEncode(record.get("wd_code") || "") + " หักแล้ว)</span>";
@@ -12761,14 +12889,7 @@ Ext.AppUx = function (app, menu) {
                                         sortable: false,
                                         align: "center",
                                         dataIndex: "i_product_typeTxt",
-                                        width: 170,
-                                },
-                                {
-                                        header: "งวด",
-                                        sortable: false,
-                                        align: "center",
-                                        dataIndex: "i_period",
-                                        width: 50,
+                                        width: 100,
                                 },
                                 {
                                         header: "แก้ไขตรวจรับ",
@@ -13015,6 +13136,7 @@ Ext.AppUx = function (app, menu) {
                                 layout: "fit",
                                 clicksToEdit: 2,
                                 viewConfig: {
+                                        forceFit: false,
                                         emptyText: "ไม่มีข้อมูล..",
                                         deferEmptyText: true,
                                         getRowClass: function (record, index, rowParams) {
@@ -15700,7 +15822,9 @@ Ext.AppUx = function (app, menu) {
                                                                                         },
                                                                                         {
                                                                                                 xtype: "compositefield",
-                                                                                                fieldLabel: "รายกการส่งเบิก",
+                                                                                                fieldLabel: "รายการส่งเบิก",
+                                                                                                anchor: "100%",
+                                                                                                height: 28,
                                                                                                 combineErrors: false,
                                                                                                 items: [
                                                                                                         {
@@ -16032,29 +16156,101 @@ Ext.AppUx = function (app, menu) {
                                                                                                         {
                                                                                                                 xtype: "checkbox",
                                                                                                                 id: "i_doc_duo",
+                                                                                                                width: 120,
+                                                                                                                margins: "0 8 0 0",
                                                                                                                 boxLabel: "<b style='color: blue; font-size: 12px;'>ใบเบิกแบบคู่</b>",
                                                                                                                 // hidden: Ext.INSIDE_COST == 1 ? false : true,
                                                                                                                 inputValue: 1,
                                                                                                                 checked: false,
                                                                                                                 listeners: {
                                                                                                                         check: function (combo, newValue) {
-                                                                                                                                if (newValue) {
-                                                                                                                                        // Ext.dc_acc.load({
-                                                                                                                                        //   params: { bg_expense_id: Ext.getCmp("bg_expense_id").getValue() },
-                                                                                                                                        //   callback: function () {
-                                                                                                                                        //     if (Ext.dc_acc.data.length == 0) {
-                                                                                                                                        //       Ext.getCmp("i_filter_acc").setValue(false);
-                                                                                                                                        //     }
-                                                                                                                                        //   },
-                                                                                                                                        // });
+                                                                                                                                var periodField = Ext.getCmp("i_period_duo");
+                                                                                                                                var savePeriodButton = Ext.getCmp("saveDuoPeriodID");
+                                                                                                                                if (periodField) {
+                                                                                                                                        periodField.setVisible(false);
+                                                                                                                                        periodField.setValue(newValue ? (Ext.selectRow && Ext.selectRow.get("i_period") ? Ext.selectRow.get("i_period") : 1) : "");
                                                                                                                                 }
-                                                                                                                                // else Ext.dc_acc.load();
+                                                                                                                                if (savePeriodButton) {
+                                                                                                                                        savePeriodButton.setText("ยืนยันเลขงวดที่ " + (newValue && periodField ? periodField.getValue() : ""));
+                                                                                                                                        savePeriodButton.setVisible(newValue);
+                                                                                                                                        if (savePeriodButton.ownerCt && savePeriodButton.ownerCt.rendered) {
+                                                                                                                                                savePeriodButton.ownerCt.doLayout();
+                                                                                                                                        }
+                                                                                                                                }
                                                                                                                         },
+                                                                                                                        afterrender: function () {
+                                                                                                                                this.fireEvent("check", this, this.getValue());
+                                                                                                                        }
                                                                                                                 },
+                                                                                                        },
+                                                                                                        {
+                                                                                                                xtype: "hidden",
+                                                                                                                id: "i_period_duo",
+                                                                                                                name: "i_period_duo",
+                                                                                                                width: 0,
+                                                                                                                value: "",
+                                                                                                                hidden: true,
+                                                                                                                allowBlank: true
+                                                                                                        },
+                                                                                                        {
+                                                                                                                xtype: "button",
+                                                                                                                id: "saveDuoPeriodID",
+                                                                                                                text: "ยืนยันเลขงวดที่",
+                                                                                                                width: 170,
+                                                                                                                margins: "0 12 0 8",
+                                                                                                                hidden: true,
+                                                                                                                handler: function () {
+                                                                                                                        var periodField = Ext.getCmp("i_period_duo");
+                                                                                                                        Ext.Msg.show({
+                                                                                                                                title: "ยืนยันงวดและใบเบิกคู่",
+                                                                                                                                msg: "ระบุเลขงวดที่ต้องการบันทึกเป็นใบเบิกแบบคู่",
+                                                                                                                                width: 390,
+                                                                                                                                buttons: Ext.Msg.OKCANCEL,
+                                                                                                                                buttonText: {ok: "บันทึก", cancel: "ยกเลิก"},
+                                                                                                                                prompt: true,
+                                                                                                                                value: periodField ? periodField.getValue() : 1,
+                                                                                                                                fn: function (answer, value) {
+                                                                                                                                        if (answer !== "ok") return;
+                                                                                                                                        var input = String(value || "").replace(/^\s+|\s+$/g, "");
+                                                                                                                                        var period = Number(input);
+                                                                                                                                        if (!/^\d+$/.test(input) || !isFinite(period) || period < 1 || period > 2147483647) {
+                                                                                                                                                Ext.Msg.alert("แจ้งเตือน", "กรุณากรอกเลขงวดเป็นจำนวนเต็มตั้งแต่ 1 ถึง 2147483647");
+                                                                                                                                                return;
+                                                                                                                                        }
+                                                                                                                                        periodField.setValue(period);
+                                                                                                                                        Ext.getCmp("saveDuoPeriodID").setText("ยืนยันเลขงวดที่ " + period);
+                                                                                                                                Ext.Ajax.request({
+                                                                                                                                        url: "tor/api/mnCheckingController.php",
+                                                                                                                                        method: "POST",
+                                                                                                                                        params: {
+                                                                                                                                                mode: "UPDATE_PERIOD_DUO",
+                                                                                                                                                id: Ext.selectRow ? (Ext.selectRow.get("sp_check_period_hdr_id") || Ext.selectRow.get("id") || Ext.selectRow.get("i_period_hdr_id")) : null,
+                                                                                                                                                i_period_duo: period,
+                                                                                                                                                i_doc_duo: 1,
+                                                                                                                                                dc_user_update_id: Ext.session ? Ext.session.user_id : null,
+                                                                                                                                                dc_user_update_cost_id: Ext.session ? Ext.session.cost_id : null
+                                                                                                                                        },
+                                                                                                                                        success: function (response) {
+                                                                                                                                                var result = Ext.decode(response.responseText);
+                                                                                                                                                if (result.success) {
+                                                                                                                                                        Ext.Msg.alert("สำเร็จ", "บันทึกเลขงวด " + period + " และใบเบิกแบบคู่เรียบร้อยแล้ว");
+                                                                                                                                                } else {
+                                                                                                                                                        Ext.Msg.alert("แจ้งเตือน", result.msg || "ไม่สามารถบันทึกงวดได้");
+                                                                                                                                                }
+                                                                                                                                        },
+                                                                                                                                        failure: function () {
+                                                                                                                                                Ext.Msg.alert("แจ้งเตือน", "ไม่สามารถเชื่อมต่อเพื่อบันทึกงวดได้");
+                                                                                                                                        }
+                                                                                                                                });
+                                                                                                                                }
+                                                                                                                        });
+                                                                                                                }
                                                                                                         },
                                                                                                         {
                                                                                                                 xtype: "checkbox",
                                                                                                                 id: "i_transfer_of_rights",
+                                                                                                                width: 85,
+                                                                                                                margins: "0 12 0 0",
                                                                                                                 boxLabel: "<b style='color: red; font-size: 12px;'>โอนสิทธิ์</b>",
                                                                                                                 inputValue: 1,
                                                                                                                 // disabled: Ext.selectRow.data.c_checking_code != null ? true : false,
@@ -16083,6 +16279,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                         {
                                                                                                                 xtype: "checkbox",
                                                                                                                 id: "i_reserve_pay",
+                                                                                                                width: 125,
                                                                                                                 boxLabel: "<b style='color: purple ; font-size: 12px;'>ผู้ทดรองจ่าย</b>",
                                                                                                                 inputValue: 1,
                                                                                                                 // disabled: Ext.selectRow.data.c_checking_code != null ? true : false,

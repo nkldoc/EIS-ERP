@@ -337,6 +337,30 @@ function applyContractTranfAccountOverride($db, array &$arrParam2) {
 }
 
 switch ($mode) {
+    case "UPDATE_PERIOD_DUO":
+        $checkId = intval($data['id'] ?? 0);
+        $period = intval($data['i_period_duo'] ?? 0);
+        if ($checkId < 1 || $period < 1) {
+            echo json_encode(array('success' => false, 'msg' => 'กรุณาระบุเลขที่รายการตรวจรับและเลขงวด'));
+            break;
+        }
+        $db->BeginTran();
+        $okHeader = $db->QueryParam(
+            "UPDATE dbo.sp_check_period_hdr SET i_doc_duo=1, dc_user_update_id=?, dc_user_update_cost_id=?, d_update=? WHERE sp_check_period_hdr_id=?",
+            array($_SESSION['user_id'] ?? null, $data['dc_user_update_cost_id'] ?? null, date('Y-m-d H:i:s'), $checkId)
+        );
+        $okPeriod = $db->QueryParam(
+            "UPDATE p SET p.i_period=?, p.dc_user_update_id=?, p.dc_user_update_cost_id=?, p.d_update=? FROM dbo.sp_tor_hdr_period p INNER JOIN dbo.sp_check_period_hdr h ON h.sp_tor_hdr_period_id=p.sp_tor_hdr_period_id WHERE h.sp_check_period_hdr_id=?",
+            array($period, $_SESSION['user_id'] ?? null, $data['dc_user_update_cost_id'] ?? null, date('Y-m-d H:i:s'), $checkId)
+        );
+        if ($okHeader && $okPeriod && $db->CommitTran()) {
+            echo json_encode(array('success' => true, 'i_period' => $period));
+        } else {
+            $db->RollbackTran();
+            echo json_encode(array('success' => false, 'msg' => 'บันทึกงวดและใบเบิกแบบคู่ไม่สำเร็จ'));
+        }
+        break;
+
     case "UPDATE_MISSING_WITHDRAW_EMP":
         header("Content-Type: application/json; charset=utf-8");
         $checkId = filter_var($_POST['sp_check_period_hdr_id'] ?? null, FILTER_VALIDATE_INT);
@@ -1888,6 +1912,25 @@ switch ($mode) {
             , (select top 1  sp_tor_dtl_period_id from sp_tor_dtl_period aaa where sp_tor_hdr_period_id = d.sp_tor_hdr_period_id) as sp_tor_dtl_period_id
 	    , (select top 1  i_yyyy from sp_tor where tor_id = b.sp_tor_id) as i_yyyy
             , (select top 1  i_period from sp_tor_hdr_period where sp_tor_hdr_period_id = a.sp_tor_hdr_period_id) as i_period
+            , (SELECT COUNT(*)
+               FROM dbo.sp_tor_contract match_contract
+               LEFT JOIN dbo.sp_tor match_tor ON match_tor.tor_id=match_contract.sp_tor_id
+               INNER JOIN dbo.sp_tor_hdr_period match_period
+                 ON match_period.sp_tor_contract_id=match_contract.sp_tor_contract_id AND match_period.i_enabled=1
+               LEFT JOIN dbo.sp_check_period_hdr match_check
+                 ON match_check.sp_tor_hdr_period_id=match_period.sp_tor_hdr_period_id AND match_check.i_enabled=1
+               WHERE match_contract.i_enabled=1
+                 AND match_period.i_period=d.i_period AND d.i_period>0
+                 AND LTRIM(RTRIM(LEFT(b.c_code, CHARINDEX('/', b.c_code + '/') - 1)))<>''
+                 AND (
+                     (ISNULL(bb.i_type_bg,0) IN (2,3) AND ISNULL(match_tor.i_type_bg,0) IN (2,3)
+                      AND LTRIM(RTRIM(LEFT(match_contract.c_code, CHARINDEX('/', match_contract.c_code + '/') - 1)))
+                          =LTRIM(RTRIM(LEFT(b.c_code, CHARINDEX('/', b.c_code + '/') - 1))))
+                     OR (ISNULL(bb.i_type_bg,0) NOT IN (2,3)
+                         AND LTRIM(RTRIM(match_contract.c_code))=LTRIM(RTRIM(b.c_code)))
+                 )
+              ) AS matching_period_count
+            , ISNULL(c.i_doc_duo,0) AS i_doc_duo
 
             , CASE
                 WHEN ISNULL(a.i_is_po,0) = 0
@@ -2235,6 +2278,8 @@ switch ($mode) {
                 "sp_tor_id" => intVal($row["sp_tor_id"]),
                 "sp_tor_hdr_period_id" => intVal($row["sp_tor_hdr_period_id"]),
                 "i_period" => $row["i_period"],
+                "matching_period_count" => intval($row["matching_period_count"] ?? 0),
+                "i_doc_duo" => intval($row["i_doc_duo"] ?? 0),
                 "c_yyyy" => intVal($row["c_yyyy"] + 543),
                 "use_yyyy" => intVal(date('Y') + 543),
                 "i_yyyy" => intVal($row["i_yyyy"]),
@@ -3343,6 +3388,9 @@ switch ($mode) {
 //    $arrParam[] = $data["sp_tor_hdr_period_id"] ?? null; // new parameter
         $arrParam[] = $data["d_update"];
         $arrParam[] = $data["id"];
+        $arrParam[] = intval($data["i_period_duo"] ?? 0);
+        $arrParam[] = intval($data["id"] ?? 0);
+        $arrParam[] = intval($data["i_doc_duo"] ?? 0);
 //-------------------------------------
         $arrParam[] = null; //c_arrival_code
         $arrParam[] = null; // $date->bc_to_ad($data['d_arrival_date']);
@@ -3398,6 +3446,7 @@ switch ($mode) {
                 . " , d_update=?"
                 . "  WHERE sp_check_period_hdr_id = ?;
                 ";
+        $sql .= " UPDATE p SET p.i_period=? FROM dbo.sp_tor_hdr_period p INNER JOIN dbo.sp_check_period_hdr h ON h.sp_tor_hdr_period_id=p.sp_tor_hdr_period_id WHERE h.sp_check_period_hdr_id=? AND ?=1;";
 //sp_tranf_hdr
         $sql .= " UPDATE dbo.sp_tranf_hdr SET c_arrival_code=?,d_arrival_date=?,c_checking_code=?, d_checking_date=? WHERE sp_check_period_hdr_id = ?;";
 //c_name dtl
