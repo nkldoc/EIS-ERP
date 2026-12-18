@@ -301,6 +301,41 @@ function shouldUseWorkInProcessAccount($request, $db) {
     return $row && trim((string) $row['c_code']) === '9999';
 }
 
+// สัญญาที่ต้องใช้บัญชีรายการตรวจรับตายตัว (คลังท้วงให้ใบขอเบิกแสดงบัญชีนี้ทุกงวด)
+// สญ.จ.020013/2568 (contract 911, หมวด 422 เงินสำรอง) -> 50301020209 ค่าจ้างเหมาบริการ
+// ตารางจับคู่ของหมวด 422 มีหลายบัญชี ระบบหยิบบัญชีแรก (418) จึงต้องกำหนดให้ชัดเจน
+// ใช้เฉพาะเมื่อบัญชีที่ระบบหยิบมาเป็นค่าอัตโนมัติ (405/418) ไม่ทับค่าที่ผู้ใช้เลือกเอง
+function applyContractTranfAccountOverride($db, array &$arrParam2) {
+    static $contractAccCode = array(911 => '50301020209');
+    static $autoPickedAccCodes = array('10207010101', '10208010101');
+
+    $chkId = intval(isset($arrParam2['sp_check_period_hdr_id']) ? $arrParam2['sp_check_period_hdr_id'] : 0);
+    if ($chkId <= 0 || empty($arrParam2['dc_acc_id'])) {
+        return;
+    }
+    $contractId = intval($db->GetDataBySQL(
+            "SELECT TOP 1 sp_tor_contract_id FROM sp_check_period_hdr WHERE sp_check_period_hdr_id = ?",
+            array($chkId)
+    ));
+    if (!isset($contractAccCode[$contractId])) {
+        return;
+    }
+    $curCode = trim((string) $db->GetDataBySQL(
+            "SELECT TOP 1 c_code FROM " . DB_CENTER . "dc_acc WHERE dc_acc_id = ?",
+            array($arrParam2['dc_acc_id'])
+    ));
+    if (!in_array($curCode, $autoPickedAccCodes, true)) {
+        return;
+    }
+    $newId = intval($db->GetDataBySQL(
+            "SELECT TOP 1 dc_acc_id FROM " . DB_CENTER . "dc_acc WHERE c_code = ? AND i_enable = 1",
+            array($contractAccCode[$contractId])
+    ));
+    if ($newId > 0) {
+        $arrParam2['dc_acc_id'] = $newId;
+    }
+}
+
 switch ($mode) {
     case "UPDATE_MISSING_WITHDRAW_EMP":
         header("Content-Type: application/json; charset=utf-8");
@@ -2976,6 +3011,7 @@ switch ($mode) {
             // บันทึกยอดลง f_net_total_price เสมอเมื่อเพิ่มรายการตั้งหนี้ใหม่
             $canonicalNetTotalPrice = (float) $f_net_total_price != 0 ? $f_net_total_price : ((float) $f_wip_total_price != 0 ? $f_wip_total_price : $f_under_total_price);
             $arrParam2["f_net_total_price"] = $canonicalNetTotalPrice;
+            applyContractTranfAccountOverride($db, $arrParam2);
 
             foreach ($arrParam2 as $fld => $value) {
                 $arrValue[] = ($value != "") ? $value : null;
@@ -3133,6 +3169,7 @@ switch ($mode) {
                     // บันทึกยอดลง f_net_total_price เสมอเมื่อสร้างหัวรายการและรายการตั้งหนี้ใหม่
                     $canonicalNetTotalPrice = (float) $f_net_total_price != 0 ? $f_net_total_price : ((float) $f_wip_total_price != 0 ? $f_wip_total_price : $f_under_total_price);
                     $arrParam2["f_net_total_price"] = $canonicalNetTotalPrice;
+                    applyContractTranfAccountOverride($db, $arrParam2);
 
                     foreach ($arrParam2 as $fld => $value) {
                         $arrValue[] = ($value != "") ? $value : null;
