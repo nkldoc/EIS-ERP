@@ -49,7 +49,15 @@ try {
     }
     if ($action === 'load') {
         $counts = array();
-        foreach ($targets as $target) $counts[] = array('label'=>$target['label'],'count'=>count($target['rows']));
+        foreach ($targets as $target) {
+            $count = array('label'=>$target['label'],'count'=>count($target['rows']));
+            if (!empty($target['reservation'])) {
+                $count['amount'] = array_sum(array_column($target['rows'],'f_amt'));
+                $count['reservation'] = true;
+                $count['ids'] = array_column($target['rows'],'id');
+            }
+            $counts[] = $count;
+        }
         sqlsrv_rollback($db->conn); $transaction = false;
         prLifecycleReply(array('success'=>true,'state'=>$state,'counts'=>$counts,'blocked'=>$blocked,
             'fingerprint'=>$fingerprint,'csrf_token'=>$_SESSION['pr_lifecycle_csrf']));

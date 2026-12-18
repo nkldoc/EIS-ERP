@@ -21,8 +21,18 @@ Ext.openPRLifecycle = function (record, button) {
         button.setText(actionText);
         if (data.blocked) { Ext.Msg.alert('ไม่สามารถเปลี่ยนสถานะ', 'มีเอกสารเบิกจ่ายแล้ว กรุณาจัดการเอกสารเบิกจ่ายก่อน'); return; }
         var summary = '<b>' + Ext.util.Format.htmlEncode(actionText) + '</b><br>PR: ' + Ext.util.Format.htmlEncode(record.get('c_code') || String(id)) + '<br>';
-        Ext.each(data.counts, function (item) { summary += Ext.util.Format.htmlEncode(item.label) + ': ' + item.count + ' รายการ<br>'; });
+        Ext.each(data.counts, function (item) {
+            summary += Ext.util.Format.htmlEncode(item.label) + ': ' + item.count + ' รายการ';
+            if (item.reservation) {
+                summary += ' / ' + Ext.util.Format.number(Number(item.amount) || 0, '0,000.00') + ' บาท';
+                if (item.ids && item.ids.length) summary += ' (ID: ' + Ext.util.Format.htmlEncode(item.ids.join(', ')) + ')';
+            }
+            summary += '<br>';
+        });
         summary += '<br>เปลี่ยนสถานะทุกรายการใน PR นี้ รวมรายการที่เคยยกเลิกไว้ด้วยเมื่อเลือกใช้งาน';
+        summary += data.state === 2
+            ? '<br><b>ยกเลิกการจองเงินและจองใช้ใบกันที่ยังใช้งานอยู่ของ PR นี้ด้วย</b>'
+            : '<br><b>ยกเลิกการจองเงินและจองใช้ใบกันที่ยังค้างอยู่ เปิดใช้งาน PR แล้วต้องจองใหม่ตามขั้นตอน</b>';
         var reason = new Ext.form.TextArea({fieldLabel: 'เหตุผล', allowBlank: false, maxLength: 150, anchor: '98%'});
         var win = new Ext.Window({
             title: 'ช่องทางยกเลิก / ใช้งาน PR เฉพาะผู้ดูแลระบบ', modal: true, width: 500,
