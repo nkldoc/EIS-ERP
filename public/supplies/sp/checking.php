@@ -1,6 +1,7 @@
 <?php
 //Test
 require_once __DIR__ . "/../conf/config.php";
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
 require_once __DIR__ . "/../lib/database/DatabaseServer.php";
 require_once __DIR__ . "/../lib/database/apiUtil.php";
 require_once __DIR__ . "/../lib/date/i_date.class.php"; //pageStatus.class
