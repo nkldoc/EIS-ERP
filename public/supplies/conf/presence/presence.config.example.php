@@ -1,8 +1,6 @@
 <?php
-// Copy to presence.config.php in this directory on BOTH applications.
-// The directory must refer to the SAME private storage used by the Node service.
-return [
-    'enabled' => true,
-    'directory' => 'D:/EIS-Presence/storage',
-    'websocket_url' => 'wss://doc-eis.nmu.ac.th/eis-docs/presence',
-];
+// The versioned presence.config.php already supports dev and production.
+// Set EIS_APP_ENV=production|dev|local to override hostname detection.
+// EIS_PRESENCE_CONFIG can select an external config for a custom deployment.
+require_once __DIR__ . '/PresenceEnvironment.php';
+return PresenceEnvironment::defaults();

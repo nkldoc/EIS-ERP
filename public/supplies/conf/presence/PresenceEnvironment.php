@@ -24,12 +24,19 @@ final class PresenceEnvironment
             if (!is_readable($explicit)) throw new RuntimeException('EIS_PRESENCE_CONFIG is not readable');
             return (array) require $explicit;
         }
+        return is_readable($legacyFile) ? (array) require $legacyFile : self::defaults();
+    }
+
+    public static function defaults(): array
+    {
         if (self::isProduction()) {
-            return is_readable($legacyFile) ? (array) require $legacyFile : [];
+            return [
+                'enabled' => true,
+                'directory' => '//NMU-EIS-DOC/EIS-Presence$',
+                'websocket_url' => 'wss://doc-eis.nmu.ac.th/eis-docs/presence',
+            ];
         }
-        // Never load a copied production UNC share or production signing keys in dev.
-        $localFile = __DIR__ . '/presence.dev.local.php';
-        if (is_readable($localFile)) return (array) require $localFile;
+        // Development uses its own storage and never the production UNC share.
         return [
             'enabled' => true,
             'directory' => is_dir('D:/EIS-DOCS/storage/presence')

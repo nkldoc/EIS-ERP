@@ -25,7 +25,7 @@ final class ProcurePresence
         if (($config['enabled'] ?? true) === false) return false;
         $host = self::host();
         if (in_array($host, ['dev-eis.nmu.ac.th', 'localhost', '127.0.0.1'], true)) return true;
-        return in_array($host, ['eis.nmu.ac.th', 'doc-eis.nmu.ac.th'], true)
+        return PresenceEnvironment::isProduction()
             && (bool)(getenv('EIS_DOCS_PRESENCE_DIR') ?: ($config['directory'] ?? ''));
     }
     public static function sessionKey(string $system, string $uid, string $login): string
@@ -55,7 +55,7 @@ final class ProcurePresence
     private static function websocketUrl(): string
     {
         $url = getenv('EIS_PRESENCE_WS_URL') ?: (self::config()['websocket_url'] ?? '');
-        return $url !== '' ? $url : (in_array(self::host(), ['eis.nmu.ac.th', 'doc-eis.nmu.ac.th'], true)
+        return $url !== '' ? $url : (PresenceEnvironment::isProduction()
             ? 'wss://doc-eis.nmu.ac.th/eis-docs/presence' : 'wss://dev-eis.nmu.ac.th:4003/presence');
     }
     public static function script(): string
