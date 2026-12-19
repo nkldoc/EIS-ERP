@@ -53,6 +53,8 @@ unset($data["f_fund_amt_dtl"]);
 // ฟิลด์อ้างอิง sp_tor_period_bill_id ต่องวด (ใช้แค่ฝั่ง UI ตอนกดจองเงิน) ไม่ใช่คอลัมน์
 // จริงในตาราง ต้องเอาออกจาก $data ก่อน ไม่งั้นจะหลุดไปเป็นพารามิเตอร์ INSERT ที่ผิด
 unset($data["sp_tor_period_bill_id_ref"]);
+// Source is assigned on creation; edits must preserve the original value.
+unset($data["i_input_type"]);
 // ตัวเลือก "ปีต่อปี"/"กันเหลื่อม" (radio) และปีงบประมาณของใบกันเหลื่อมที่เลือกจาก
 // dropdown เป็นฟิลด์ช่วยฝั่ง UI เท่านั้น (ใช้ตอนค้นหา/เลือกใบกันเหลื่อม) ไม่ใช่คอลัมน์จริง
 // ในตาราง - สถานะจริงเก็บผ่าน c_overlap[n]/i_budget_year_overlap[n] ที่ตัวเลือกเหล่านี้

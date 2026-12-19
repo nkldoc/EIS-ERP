@@ -554,6 +554,7 @@ function winMedSupImportNew(options) {
     var parsedRows = null;   // แถวจากไฟล์ (ส่งให้ PHP) ของรอบตรวจสอบล่าสุด
     var previewRows = [];    // แถวที่แสดงในตารางก่อนบันทึก (ค่าจากไฟล์ + ผลตรวจ + _chk = ติ๊กเลือกไว้)
     var fileName = "";
+    var inputType = 2;
 
     var nameFld = new Ext.form.TextField({
         fieldLabel: "ชื่อรายการ", width: 420, allowBlank: false, emptyText: "เช่น นำเข้าสัญญา 100 รายการ",
@@ -862,6 +863,7 @@ function winMedSupImportNew(options) {
             return;
         }
         fileName = file.name;
+        inputType = 2;
         Ext.fnLoadSheetJs(function () {
             var reader = new FileReader();
             reader.onload = function (e) {
@@ -1118,6 +1120,7 @@ function winMedSupImportNew(options) {
                         prepareRows(rows, true);
                         resetPreview();
                         fileName = 'irV1-' + result.request_id + '.json';
+                        inputType = 1;
                         nameFld.setValue('API irV1 ' + result.request_id);
                         picker.destroy();
                         preview(rows);
@@ -1298,7 +1301,7 @@ function winMedSupImportNew(options) {
                 url: Ext.MEDSUP_IMPORT_URL,
                 method: "POST",
                 timeout: 300000,
-                params: {mode: "SAVE", c_import_name: nameFld.getValue(), c_file_name: fileName, rows: Ext.encode(selRows)},
+                params: {mode: "SAVE", i_input_type: inputType, c_import_name: nameFld.getValue(), c_file_name: fileName, rows: Ext.encode(selRows)},
                 success: function (response) {
                     mask.hide();
                     var res = Ext.decode(response.responseText);

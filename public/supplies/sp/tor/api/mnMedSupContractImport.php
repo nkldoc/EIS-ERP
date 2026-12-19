@@ -924,6 +924,18 @@ switch ($mode) {
             imp_json(array("success" => false, "msg" => "ยังมีข้อมูลผิดพลาด {$v["error_rows"]} แถว กรุณาแก้ไฟล์แล้วตรวจสอบใหม่"));
         }
 
+        // Import source is independent of the user-editable file/import name.
+        $inputType = (string) ($_REQUEST["i_input_type"] ?? "2");
+        if (!in_array($inputType, array("1", "2"), true)) {
+            imp_json(array("success" => false, "msg" => "Invalid import input type"));
+        }
+        $inputType = intval($inputType);
+        foreach (array("sp_tor_period_bill", "sp_tor_period_bill_receive") as $inputTable) {
+            if (intval($db->GetDataBySQL("SELECT COL_LENGTH('NMU_ERP.dbo." . $inputTable . "', 'i_input_type')", array())) <= 0) {
+                imp_json(array("success" => false, "msg" => "Please apply the i_input_type migration before importing"));
+            }
+        }
+
         $db->BeginTran();
         $ok = true;
         $stmt = $db->QueryParam(
@@ -978,6 +990,7 @@ switch ($mode) {
             foreach ($c["periods"] as $p) {
                 $data = array(
                     "sp_tor_period_bill_hdr_id" => $hdrId,
+                    "i_input_type" => $inputType,
                     "sp_tor_period_bill_import_id" => $importId,
                     "c_ap_dept_type" => $c["c_ap_dept_type"],
                     "po_expense_id" => $c["po_expense_id"],
@@ -1052,7 +1065,7 @@ switch ($mode) {
                     // draft_* ชุดเดียวกับปุ่ม "แก้ไข VAT" > บันทึกร่าง ที่หน้าส่งมอบงาน
                     // draft_f_total_vat = จำนวนเงินรับของ (ถอด VAT) ให้ medsupRowMoney ใช้ยอดที่บันทึกไว้
                     $vt = $rc["vat"];
-                    $rcParams = array($periodBillId, $rc["c_receive_code"], $rc["d_receive_date"] ?: null, $rc["c_detail"], $rc["f_amt"], $rc["c_erp_stock_code"],
+                    $rcParams = array($inputType, $periodBillId, $rc["c_receive_code"], $rc["d_receive_date"] ?: null, $rc["c_detail"], $rc["f_amt"], $rc["c_erp_stock_code"],
                         $_SESSION["user_id"] ?? null, $_SESSION["dc_cost_id"] ?? null,
                         $rc["f_amt"], $vt["b_vat"], $vt["vat_pct"], $vt["vat"],
                         $vt["b_wht"], $vt["wht_pct"], $vt["wht"],
@@ -1074,11 +1087,11 @@ switch ($mode) {
                     }
                     if (!$db->QueryParam(
                         "SET NOCOUNT ON; INSERT INTO NMU_ERP.dbo.sp_tor_period_bill_receive
-                            (sp_tor_period_bill_id, c_receive_code, d_receive_date, c_detail, f_amt, c_erp_stock_code, i_enabled, dc_user_create_id, dc_user_create_cost_id, d_create
+                            (i_input_type, sp_tor_period_bill_id, c_receive_code, d_receive_date, c_detail, f_amt, c_erp_stock_code, i_enabled, dc_user_create_id, dc_user_create_cost_id, d_create
                             , draft_f_total_vat, draft_b_vat, draft_f_vat_percent, draft_f_vat_amt
                             , draft_b_wht, draft_f_wht_percent, draft_f_wht_amt
                             , draft_f_penalty, draft_b_guarantee, draft_f_guarantee_percent, draft_f_other" . ($hasRefReceive ? ", c_ref_chk_id" : "") . ($hasEgpReceive ? ", c_egp_no" : "") . ($hasYearReceive ? ", i_budget_year" : "") . ($hasOverlapReceive ? ", c_overlap" : "") . ($hasChkDateReceive ? ", d_checking_import" : "") . ")
-                         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, GETDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?" . ($hasRefReceive ? ", ?" : "") . ($hasEgpReceive ? ", ?" : "") . ($hasYearReceive ? ", ?" : "") . ($hasOverlapReceive ? ", ?" : "") . ($hasChkDateReceive ? ", ?" : "") . ");",
+                         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, GETDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?" . ($hasRefReceive ? ", ?" : "") . ($hasEgpReceive ? ", ?" : "") . ($hasYearReceive ? ", ?" : "") . ($hasOverlapReceive ? ", ?" : "") . ($hasChkDateReceive ? ", ?" : "") . ");",
                         $rcParams
                     )) {
                         $ok = false;
