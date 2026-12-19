@@ -5,6 +5,7 @@ if (!isset($_SESSION['user_id'])) {
     echo '<script>window.top.location.href = ' . json_encode($signinUrl) . ';</script>';
     exit;
 }
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
 ?>
 
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -24,6 +25,7 @@ if (!isset($_SESSION['user_id'])) {
         <script type="text/javascript" src="../lib/right/GrantPermission.php?_dc=<?= __VPRODUCT_; ?>&f=<?php echo $permissionDir; ?>/AdminUpdatePR.php"></script>
         <!-- System ERP :: -->
         <script type="text/javascript">
+            Ext.checkingAdminCsrf = <?= json_encode(WorkspaceSecurity::csrfToken()) ?>;
             Ext.prLifecycleAvailable = <?= (intval($_SESSION['i_type_user'] ?? 0) === 2 || intval($_SESSION['dc_center_user'] ?? 0) === 1) ? 'true' : 'false'; ?>;
             if (!Ext.isEmpty(Ext.session)) {
                 console.log(Ext.session);

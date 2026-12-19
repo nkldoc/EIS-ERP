@@ -73,7 +73,7 @@ $re = [
 ];
 $stmt = $db->QueryParam($sqlMain, $arrParam);
 while ($data = $db->Fetch($stmt)) {
-    if (Presence::enabled()) {
+    { // SSO verification is mandatory, independently of Presence configuration.
         $portalCenterId = SuppliesLogin::ssoUserId($data);
         if ($portalCenterId <= 0) {
             if ($isPortalEntry) {

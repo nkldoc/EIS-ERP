@@ -945,7 +945,7 @@ function showCustomEditForm(rec) {
                                 },
                                 {
                                     xtype: "displayfield",
-                                    value: "password ** " + Ext.pOntimePass,
+                                    value: '',
                                     listeners: {
                                         afterrender: function () {
                                             console.log(Ext.session);
@@ -2287,6 +2287,7 @@ function showCustomEditForm(rec) {
                             // พารามิเตอร์ที่จะถูกแนบไปกับ URL เช่น ?action=getData&id=123
                             params: {
                                 mode: "generateOnetimeOTP",
+                                csrf_token: Ext.checkingAdminCsrf,
                                 action: "generateOnetimeOTP",
                                 id: "123",
                             },
@@ -3000,6 +3001,7 @@ Ext.gridEditMoneyfn = (rec) => {
                                                         method: "POST",
                                                         params: {
                                                             mode: "updateOnetimeRemoveChecking",
+                                csrf_token: Ext.checkingAdminCsrf,
                                                             action: "updateOnetimeRemoveChecking",
                                                             otp: otpValue.trim(),
                                                             reason: reasonText.trim(),

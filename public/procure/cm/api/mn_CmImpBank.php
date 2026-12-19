@@ -21,11 +21,18 @@ switch ( $mode ) {
 
 		$msg	= "";
 
-		$path_upload	= "../upload/";
-		$uploadfile		= $path_upload.$_FILES["dtl_import"]["name"];
-		move_uploaded_file($_FILES["dtl_import"]["tmp_name"], $uploadfile); //ย้ายไฟล์จาก Tmp มาไว้โฟรเดอร์ที่กำหนด
-		$handle = @fopen($uploadfile,"r"); //เปิดใช้ไฟล์
-		
+        require_once dirname(__DIR__, 4) . '/app/WorkspaceSecurity.php';
+        require_once dirname(__DIR__, 4) . '/app/SafeUpload.php';
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') WorkspaceSecurity::deny(405, 'POST required');
+        try {
+            $uploadfile = SafeUpload::validate($_FILES['dtl_import'] ?? [], 'csv', 10 * 1024 * 1024);
+            $handle = fopen($uploadfile, 'rb');
+        } catch (InvalidArgumentException $e) {
+            WorkspaceSecurity::deny(400, $e->getMessage());
+        } catch (RuntimeException $e) {
+            WorkspaceSecurity::deny(500, 'Cannot read CSV upload');
+        }
+
 		if($handle != "") {
 			
 			$totalCount	= 0;
@@ -34,13 +41,15 @@ switch ( $mode ) {
 			$sum_amount			= 0;
 			$sum_balance		= 0;
 			
-			while ($obj = fgetcsv($handle, 1000, ",")) {
+			while ($obj = fgetcsv($handle, 0, ",", '"', "")) {
 				foreach($obj as $key => $value) {
- 					$data_conv[$key] = iconv("tis-620", "utf-8", $obj[$key]);
+                    $data_conv[$key] = @iconv("tis-620", "utf-8", (string)$obj[$key]);
+                    if ($data_conv[$key] === false) { fclose($handle); WorkspaceSecurity::deny(400, 'Invalid CSV text encoding'); }
 //					$data_conv	= $obj;
 				}
 				
-				if($n >= 2) { //เช็คข้อมูลตั้งแต่บรรทัดที่ 2 ของไฟล์ Excel
+				if($n >= 2) {
+                    if (count($obj) < 8) { fclose($handle); WorkspaceSecurity::deny(400, 'CSV must contain 8 columns'); } //เช็คข้อมูลตั้งแต่บรรทัดที่ 2 ของไฟล์ Excel
 					
 					$temp			= array();
 
@@ -63,8 +72,8 @@ switch ( $mode ) {
 
 					${$root}[] = $temp;
 					
-					$sum_amount			+= $temp["f_amount"];
-					$sum_balance		+= $temp["f_balance"];
+					$sum_amount			+= (float)$temp["f_amount"];
+					$sum_balance		+= (float)$temp["f_balance"];
 					
 					$n++;
 					

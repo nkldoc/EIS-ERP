@@ -118,7 +118,7 @@ $_SESSION['menu'] = "{$pg->get_menu()}"; ?>';
             Ext.menu_i_config = <?PHP echo "{$pg->get_i_config()}"; ?>;
             Ext.menu_js = '<?PHP echo "{$pg->get_js()}"; ?>';
             <?php endif; ?>
-            Ext.pOntimePass = '<?PHP echo STATIC_HOURLY_TOKEN; ?>';
+            Ext.checkingAdminCsrf = <?= json_encode(WorkspaceSecurity::csrfToken()) ?>;
 
             console.log(
                     '\n\r f_under_rate =>' + Ext.f_under_rate

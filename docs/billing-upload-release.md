@@ -1,5 +1,10 @@
 # Billing PDF upload: dev validation and production release
 
+> Superseded limits (2026-12-19): the security remediation now limits billing
+> PDFs to 50 MiB, multipart requests to 51 MiB, and upload timeouts to 120 seconds.
+> See [workspace security remediation](workspace-security-remediation.md).
+> The 1 GiB settings below describe the earlier release.
+
 ## Current implementation: PHP upload endpoint
 
 The live servlet URL was verified to return IIS 404.0 even for GET with no

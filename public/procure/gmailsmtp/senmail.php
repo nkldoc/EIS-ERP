@@ -2,7 +2,11 @@
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-require 'vendor/autoload.php'; // ใช้เมื่อคุณติดตั้ง PHPMailer ผ่าน Composer
+require_once __DIR__ . '/../conf/config.php';
+require_once dirname(__DIR__, 3) . '/app/IntegrationSecrets.php';
+require_once __DIR__ . '/PHPMailer/src/Exception.php';
+require_once __DIR__ . '/PHPMailer/src/PHPMailer.php';
+require_once __DIR__ . '/PHPMailer/src/SMTP.php'; // ใช้เมื่อคุณติดตั้ง PHPMailer ผ่าน Composer
 
 $mail = new PHPMailer(true); // สร้างวัตถุ PHPMailer
 
@@ -12,7 +16,8 @@ try {
     $mail->Host       = 'smtp.gmail.com';
     $mail->SMTPAuth   = true;
     $mail->Username   = 'eis@nmu.ac.th'; // ใส่อีเมลของคุณ
-    $mail->Password   = 'nkl111111'; // ใส่รหัสผ่านของอีเมลของคุณ
+    $mail->Password = IntegrationSecrets::get('EIS_SMTP_PASSWORD');
+    if ($mail->Password === '') throw new Exception('SMTP credentials are not configured'); // ใส่รหัสผ่านของอีเมลของคุณ
     $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
     $mail->Port       = 587;
 
@@ -29,6 +34,8 @@ try {
     $mail->send();
     echo 'Message has been sent';
 } catch (Exception $e) {
-    echo "Message could not be sent. Mailer Error: {$mail->ErrorInfo}";
+    error_log('SMTP delivery failed');
+    http_response_code(503);
+    echo 'Message could not be sent';
 }
 ?>

@@ -1,9 +1,8 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header('Access-Control-Allow-Methods: *');
-header('Access-Control-Allow-Headers: Content-Type, X-Api-Key ,Origin, X-Requested-With, Accept ,Authorization , X-PINGOTHER,');
-header('Access-Control-Allow-Credentials: true');
 include("../../../conf/config.php");
+require_once dirname(__DIR__, 5) . '/app/WorkspaceSecurity.php';
+require_once dirname(__DIR__, 5) . '/app/IntegrationSecrets.php';
+WorkspaceSecurity::requireLogin();
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
@@ -15,20 +14,22 @@ function GoogleNotif($UI,$group) {
     $db = new DatabaseServer();
     $date = new i_date();
     $util = new apiUtil();
+    $token = '';
     switch($group){
         case "1" : // TEST
-            $token = "https://chat.googleapis.com/v1/spaces/AAAApG9BVEQ/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=-tdvufU_h-aGr-e1-oDDloo_Ik252Y_yVk0vyrMUpqw";
+            $token = IntegrationSecrets::get('EIS_GOOGLE_CHAT_TEST_WEBHOOK') ?: '';
         break;
         case "2" : // จัดสรรเงิน
-            $token = "https://chat.googleapis.com/v1/spaces/AAAATCpAByM/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=J5Ael6Spd9gshhspZ6166401PbQak9qd-r9zQb6JhB4";
+            $token = IntegrationSecrets::get('EIS_GOOGLE_CHAT_FINANCE_WEBHOOK') ?: '';
         break;
         case "3" : // ปัญหา
-            $token = "https://chat.googleapis.com/v1/spaces/AAAApG9BVEQ/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=-tdvufU_h-aGr-e1-oDDloo_Ik252Y_yVk0vyrMUpqw";
+            $token = IntegrationSecrets::get('EIS_GOOGLE_CHAT_ACCOUNTING_WEBHOOK') ?: '';
         break;
         case "poApprove" : // ทักท้วง
-            $token = "https://chat.googleapis.com/v1/spaces/AAQAZhaJn7A/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=I9q_-m4hytN3YzWFQw6kei9x-XQVDeFHqDEQp3BTqOc";
+            $token = IntegrationSecrets::get('EIS_GOOGLE_CHAT_PO_APPROVE_WEBHOOK') ?: '';
         break;
     }
+    if (!preg_match('~^https://chat\.googleapis\.com/v1/spaces/[^\s]+$~D', $token)) return false;
     switch($UI){
         case "1" : //
                 ###########################################
@@ -138,6 +139,8 @@ function GoogleNotif($UI,$group) {
 
 // Step 2: Initialize a cURL session
 $ch = curl_init();
+curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 
 // Step 3: Set the cURL options
 curl_setopt($ch, CURLOPT_URL, $token);  // Replace with your API endpoint
@@ -164,4 +167,4 @@ if ($response === false) {
 curl_close($ch);
 }
 
-$reMsg = GoogleNotif($_REQUEST["Ui"],$_REQUEST["group"]); 
+$reMsg = GoogleNotif($_REQUEST['Ui'] ?? '', $_REQUEST['group'] ?? '');

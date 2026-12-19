@@ -1,10 +1,12 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/CheckingAdminSecurity.php';
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
 include("../../conf/configSp.php");
+CheckingAdminSecurity::guard((string)($_REQUEST['mode'] ?? ''));
 $db = new DatabaseServer();
 $date = new i_date();
 $util = new apiUtil();
@@ -5004,14 +5006,14 @@ switch ($mode) {
             exit();
         }
 // สุ่มเลข 6 หลัก (100000 - 999999)
-        $generated_otp = strval(rand(100000, 999999));
+        $generated_otp = strval(random_int(100000, 999999));
 // บันทึกรหัส และเวลาที่หมดอายุ (บวกไปอีก 30 นาที) ลงใน Session
         $_SESSION['secure_otp_code'] = $generated_otp;
         $_SESSION['secure_otp_expire'] = date('Y-m-d H:i:s', strtotime('+5 minutes'));
 // ในทางปฏิบัติ: คุณสามารถเพิ่มโค้ดส่ง SMS หรือ Email ตรงนี้ได้ครับ
 // แต่สำหรับการทำงานเบื้องต้น เราจะส่งกลับไปให้หน้าจอแสดงผลก่อน
 // 1. ตั้งค่าตัวแปร ENV ชื่อ DATABASE_USER
-        putenv("DATABASE_USER=root_admin");
+
 
         echo json_encode(array(
             "success" => true,
@@ -5061,7 +5063,8 @@ switch ($mode) {
             }
 
             // 3. ตรวจสอบความถูกต้องของรหัส
-            if ($otp_input !== $_SESSION['secure_otp_code']) {
+            if (!hash_equals((string)$_SESSION['secure_otp_code'], $otp_input)) {
+                unset($_SESSION['secure_otp_code'], $_SESSION['secure_otp_expire']);
                 echo json_encode(array("success" => false, "msg" => "รหัส OTP ไม่ถูกต้อง"));
                 exit();
             }

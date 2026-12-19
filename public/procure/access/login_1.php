@@ -5,17 +5,8 @@ require_once __DIR__ . "/../lib/database/DatabaseServer.php";
 
 header("Content-Type: application/json; charset=utf-8");
 
-// Temporary connection diagnostics, enabled only when explicitly requested.
-if (isset($_GET['debug_config']) && $_GET['debug_config'] === '1') {
-    echo json_encode([
-    'login_file' => __FILE__,
-    'config_file' => realpath(__DIR__ . '/../conf/config.php'),
-    'db_server' => DB_SERVER,
-    'db_name' => DB_NAME,
-    'database_class' => (new ReflectionClass('DatabaseServer'))->getFileName(),
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-    exit;
-}
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
+header('Cache-Control: no-store');
 
 $jsonInput = json_decode((string) file_get_contents("php://input"), true);
 $requestUserId = $_REQUEST["ss_user_id"] ?? ($jsonInput["ss_user_id"] ?? null);
@@ -34,7 +25,7 @@ if ($requestUserId === false || $requestUserId === null) {
 }
 
 $db        = new DatabaseServer();
-$sqlMain = "select a.dc_user_id, a.dc_cost_id, b.dc_emp_id, a.c_full_name
+$sqlMain = "select a.dc_user_id, a.dc_cost_id, b.dc_emp_id, a.c_full_name, a.c_user_name
                 , isnull((select top 1 c_name from " . DB_CENTER . "dc_cost where dc_cost_id=a.dc_cost_id),'ไม่พบ') as cost_name
                 , isnull((select top 1 c_code from " . DB_CENTER . "dc_cost where dc_cost_id=a.dc_cost_id),'ไม่พบ') as cost_code
                 ,(select top 1 dc_area_id from " . DB_CENTER . "dc_cost where dc_cost_id=a.dc_cost_id) as dc_area_id
@@ -59,7 +50,7 @@ $sqlMain = "select a.dc_user_id, a.dc_cost_id, b.dc_emp_id, a.c_full_name
                 left join dbo.sp_emp c on c.dc_emp_id = b.dc_emp_id
                 left join dbo.sp_department d on d.dc_department_id = c.dc_department_id
                 left join dbo.sp_department_type e on e.dc_department_type_id = d.dc_department_type_id
-    WHERE a.dc_user_id = ?";
+    WHERE a.dc_user_id = ? AND a.i_enable=1 AND a.i_delete=2";
 $arrParam = [$requestUserId];
 $re = [
     "reval" => 1,
@@ -68,6 +59,16 @@ $re = [
 ];
 $stmt = $db->QueryParam($sqlMain, $arrParam);
 while ($data = $db->Fetch($stmt)) {
+    $adminSwitch = realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === realpath(__DIR__ . '/login_3.php');
+    if ($adminSwitch) {
+        WorkspaceSecurity::requireLogin();
+        if ((int)($_SESSION['user_id'] ?? 0) !== 1 || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+            || !WorkspaceSecurity::validCsrf($_POST['csrf_token'] ?? null)) WorkspaceSecurity::deny(403, 'Administrator and CSRF verification required');
+    } else {
+        $portalId = WorkspaceSecurity::portalUserId($data, 'i_permit_procure', $db);
+        if ($portalId <= 0) WorkspaceSecurity::deny(401, 'Valid portal login and procure permission required');
+        $data['dc_center_user'] = $portalId;
+    }
     // Do not carry any authenticated fields from the previous user.
     $_SESSION = array();
     session_regenerate_id(true);

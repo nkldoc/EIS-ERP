@@ -8,6 +8,8 @@ if (@$_SESSION['user_id'] != 1) {
     echo "<script>location.href = \"https://\" + location.host + \"/nmu_eis/\"</script>";
     exit;
 }
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
+$workspaceCsrf = WorkspaceSecurity::csrfToken();
 ?>
 
 
@@ -16,6 +18,7 @@ if (@$_SESSION['user_id'] != 1) {
 <html xmlns="http://www.w3.org/1999/xhtml">
 
 <head>
+<script>window.procureCsrf = <?= json_encode($workspaceCsrf) ?>;</script>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title>.:: Chula กำหนดมุมมอง </title>
     <!-- System ERP :: Src js  -->

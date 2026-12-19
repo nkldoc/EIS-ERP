@@ -21,6 +21,8 @@ if (!$targetUserId) {
     echo json_encode(['reval' => 1, 'success' => 'Error', 'msg' => 'Missing or invalid ss_user_id']);
     exit;
 }
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
+if (!WorkspaceSecurity::validCsrf($_POST['csrf_token'] ?? null)) WorkspaceSecurity::deny(403, 'Invalid CSRF token');
 // Reuse the portal login's user lookup and session initialization.
 $_REQUEST['ss_user_id'] = $targetUserId;
 unset($_GET['debug_config'], $_GET['portal_entry']);

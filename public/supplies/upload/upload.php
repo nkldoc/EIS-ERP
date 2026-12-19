@@ -1,4 +1,7 @@
 <?PHP require_once("../conf/config.php");
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
+WorkspaceSecurity::requireLogin();
+$uploadCsrf = WorkspaceSecurity::csrfToken();
 ?>
 <!DOCTYPE html>
 <html>
@@ -64,6 +67,7 @@
                     return false;
                 }
                 const formData = new FormData();
+                formData.append("csrf_token", <?= json_encode($uploadCsrf) ?>);
                 formData.append("myfile", file);
                 formData.append("mypr", pr);
                 formData.append("document_id", document_id);
@@ -79,7 +83,7 @@
                     }
                 });
                 xhr.onreadystatechange = function () {
-                    if (xhr.readyState === 4 && xhr.status === 200) {
+                    if (xhr.readyState === 4) {
                         const res = JSON.parse(xhr.responseText);
                         console.log(res);
 

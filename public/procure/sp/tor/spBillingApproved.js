@@ -983,8 +983,8 @@ Ext.AppUx = function (app, menu) {
                                     Ext.MessageBox.alert("อัพโหลดไม่สำเร็จ", "กรุณาเลือกไฟล์ PDF ที่มีข้อมูล");
                                     return false;
                                 }
-                                if (file.size > 1073741824) {
-                                    Ext.MessageBox.alert("อัพโหลดไม่สำเร็จ", "รองรับไฟล์ PDF ขนาดสูงสุด 1 GB (1,024 MB)");
+                                if (file.size > 52428800) {
+                                    Ext.MessageBox.alert("อัพโหลดไม่สำเร็จ", "รองรับไฟล์ PDF ขนาดสูงสุด 50 MB");
                                     return false;
                                 }
                                 const billingId = Ext.selectRow.get('id');
@@ -1016,7 +1016,7 @@ Ext.AppUx = function (app, menu) {
 //                                formData.append('c_code_inv', fileNameDoc);
                                 const xhr = new XMLHttpRequest();
                                 xhr.open('POST', '../api/billingUpload.php', true);
-                                xhr.timeout = 3600000; // Allow up to one hour for a 1 GiB upload.
+                                xhr.timeout = 120000; // Match the server upload time budget.
                                 Ext.MessageBox.show({
                                     title: 'โปรแกรมทำงานอยู่',
                                     msg: 'กำลังประมวลผล กรุณารอสักครู่...',

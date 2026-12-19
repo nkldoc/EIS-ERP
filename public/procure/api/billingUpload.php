@@ -15,8 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     billingUploadReply(405, 'POST required.');
 }
 session_write_close();
-if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 1074790400) {
-    billingUploadReply(413, 'Maximum file size is 1 GiB.');
+if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 53477376) {
+    billingUploadReply(413, 'Maximum file size is 50 MiB.');
 }
 $file = $_FILES['file'] ?? null;
 if (!$file || !is_array($file) || is_array($file['error'] ?? null)) {
@@ -24,7 +24,7 @@ if (!$file || !is_array($file) || is_array($file['error'] ?? null)) {
 }
 $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
 if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-    billingUploadReply(413, 'Maximum file size is 1 GiB.');
+    billingUploadReply(413, 'Maximum file size is 50 MiB.');
 }
 if ($error !== UPLOAD_ERR_OK) {
     billingUploadReply(400, 'Upload incomplete. Please retry.');
@@ -38,8 +38,8 @@ if (!is_uploaded_file($temp)) {
     billingUploadReply(400, 'Invalid upload.');
 }
 $size = filesize($temp);
-if ($size === false || $size === 0 || $size > 1073741824) {
-    billingUploadReply($size > 1073741824 ? 413 : 400, 'File must contain data and be at most 1 GiB.');
+if ($size === false || $size === 0 || $size > 52428800) {
+    billingUploadReply($size > 52428800 ? 413 : 400, 'File must contain data and be at most 50 MiB.');
 }
 $stream = fopen($temp, 'rb');
 $signature = $stream ? fread($stream, 5) : '';

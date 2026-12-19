@@ -48,10 +48,11 @@ Ext.onReady(function () {
     } else {
       var dc_user_id = Ext.getCmp("dc_user_id").getValue() == 0 ? 1 : Ext.getCmp("dc_user_id").getValue();
       Ext.Ajax.request({
-        url: "login_1.php",
+        url: "login_3",
         method: "POST",
         params: {
           ss_user_id: dc_user_id,
+          csrf_token: window.procureCsrf,
         },
         success: function (result, request) {
           /*** NMU_PERMISSION ***/
