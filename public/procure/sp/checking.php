@@ -56,6 +56,21 @@
         <!-- <script type="text/javascript" src="./tor/deliverWork.js?_dc=<?= __VPRODUCT_; ?>"></script> -->
         <!-- <script type="text/javascript" src="./tor/pageStatus.js?_dc=<?= __VPRODUCT_; ?>"></script> -->
         <style type="text/css">
+            .checking-disbursement-options {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 8px;
+                padding-bottom: 4px;
+            }
+            .checking-disbursement-options > * {
+                flex: 0 0 auto;
+                max-width: 100%;
+            }
+            .checking-disbursement-options .x-form-check-wrap {
+                white-space: nowrap;
+            }
+
         #i_status_checkingID input[type="radio"]:checked+label {
             font-weight: bold;
             border-bottom: 1px solid #000;

@@ -15374,9 +15374,12 @@ Ext.AppUx = function (app, menu) {
                                                                                                 ],
                                                                                         },
                                                                                         {
-                                                                                                xtype: "compositefield",
-                                                                                                fieldLabel: "รายกการส่งเบิก",
-                                                                                                combineErrors: false,
+                                                                                                xtype: "container",
+                                                                                                fieldLabel: "รายการส่งเบิก",
+                                                                                                anchor: "100%",
+                                                                                                autoHeight: true,
+                                                                                                layout: "auto",
+                                                                                                cls: "checking-disbursement-options",
                                                                                                 items: [
                                                                                                         {
                                                                                                                 xtype: "checkbox",

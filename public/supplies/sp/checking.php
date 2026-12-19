@@ -38,6 +38,21 @@ if ($adminDetailCheckId > 0) {
         <?php include __DIR__ . "/../lib/loadJs.php"; ?>
 <?php include __DIR__ . "/../lib/loadCss.php"; ?>
         <style type="text/css">
+            .checking-disbursement-options {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 8px;
+                padding-bottom: 4px;
+            }
+            .checking-disbursement-options > * {
+                flex: 0 0 auto;
+                max-width: 100%;
+            }
+            .checking-disbursement-options .x-form-check-wrap {
+                white-space: nowrap;
+            }
+
             .checking-enable-button {
                 background: #15803d !important;
                 border: 1px solid #166534 !important;
