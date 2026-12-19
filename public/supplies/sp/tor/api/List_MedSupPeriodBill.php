@@ -569,6 +569,10 @@ if ($type == "medsup_period_bill") {
     $wdCodeRefSql = intval($hasWdCols) ? "max(chk.c_code_ref)" : "cast(null as nvarchar(50))";
     $wdHdrIdSql = intval($hasWdCols) ? "max(chk.po_working_hdr_id)" : "cast(null as bigint)";
 
+    // Allow the list to load before the source-column migration is applied.
+    $inputTypeSql = intval($db->GetDataBySQL("SELECT COL_LENGTH('NMU_ERP.dbo.sp_tor_period_bill_receive', 'i_input_type')", array())) > 0
+        ? "max(isnull(r.i_input_type, 0))" : "0";
+
     $sqlTempTable = "select r.c_ir_code
                      , row_number() over (order by max(r.d_ir_issue) desc) as row
                      from NMU_ERP.dbo.sp_tor_period_bill_receive r
@@ -587,6 +591,7 @@ if ($type == "medsup_period_bill") {
                     , max(g.i_period) as i_period
                     , max(case when r.i_budget_year is not null then r.i_budget_year else g.i_budget_year end) as i_budget_year
                     , max(g.c_ap_dept_type) as c_ap_dept_type
+                    , {$inputTypeSql} as i_input_type
                     , max(case when r.i_budget_year is not null then r.c_overlap else g.c_overlap end) as c_overlap
                     , max(case when r.i_budget_year is not null then (case when r.c_overlap like '[0-9][0-9]-%' then 1957 + cast(left(r.c_overlap, 2) as int) else null end) else g.i_budget_year_overlap end) as i_budget_year_overlap
                     , max(g.c_overlap2) as c_overlap2
@@ -636,6 +641,7 @@ if ($type == "medsup_period_bill") {
             "i_budget_year" => (!empty($row["c_overlap"]) || !empty($row["c_overlap2"]) || !empty($row["c_overlap3"]) || $row["c_ap_dept_type"] === "APF") && !empty($row["d_ir_issue"])
                 ? (intval(date("Y", strtotime($row["d_ir_issue"]))) + (intval(date("n", strtotime($row["d_ir_issue"]))) >= 10 ? 1 : 0) + 543)
                 : (empty($row["i_budget_year"]) ? "" : intval($row["i_budget_year"]) + 543),
+            "i_input_type" => intval($row["i_input_type"] ?? 0),
             "c_ap_dept_type" => empty($row["c_ap_dept_type"]) ? "APMSD" : $row["c_ap_dept_type"],
             // เลขที่ใบกันเหลื่อม/ปีงบประมาณของใบกันเหลื่อม (ถ้ามี) - เอาไว้ให้ฟอร์ม
             // "รายละเอียดตรวจรับ" เปลี่ยนช่อง "ใช้เงินปีงบประมาณ" ให้ตรงกับที่บันทึกไว้

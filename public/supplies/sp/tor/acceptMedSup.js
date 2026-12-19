@@ -71,7 +71,7 @@ Ext.storeAcceptMedSupList = new Ext.data.JsonStore({
     totalProperty: "totalCount",
     fields: [
         "id", "c_ir_code", "sp_tor_period_bill_id", "c_contract_code", "c_project_name", "c_expense_name",
-        "i_period", "i_budget_year", "c_ap_dept_type", "n_lines", "c_detail", "f_total_amt", "d_receive_date_last", "d_ir_issue",
+        "i_period", "i_budget_year", "c_ap_dept_type", "i_input_type", "n_lines", "c_detail", "f_total_amt", "d_receive_date_last", "d_ir_issue",
         "c_create_name", "c_ap_code", "d_ap_issue", "i_checking_ready", "chk_id", "d_checking", "c_code_ref", "po_working_hdr_id",
         "c_overlap", "i_budget_year_overlap", "c_overlap2", "i_budget_year_overlap2", "c_overlap3", "i_budget_year_overlap3",
         // สถานะใบเบิก (D...) ใน EIS + ทักท้วง (อ่านอย่างเดียวจาก EIS)
@@ -1362,7 +1362,10 @@ Ext.AppUx = function (app, menu) {
                 },
                 {header: "เลขที่สัญญา", dataIndex: "c_contract_code", width: 110},
                 {header: "เลขรับของ (IR)", dataIndex: "c_ir_code", width: 110},
-                {header: "ประเภท", dataIndex: "c_ap_dept_type", width: 70, align: "center"},
+                {header: "ประเภท", dataIndex: "c_ap_dept_type", width: 105, align: "center", renderer: function (v, meta, rec) {
+                    var inputType = Number(rec.get("i_input_type"));
+                    return Ext.util.Format.htmlEncode(v || "") + (inputType === 1 || inputType === 2 ? " / (" + inputType + ")" : "");
+                }},
                 {
                     // เลขที่ใบกันเหลื่อมของงวดนี้ (ว่าง = ปีต่อปี) ที่บันทึกไว้ที่ ST00092
                     header: "เลขที่ใบกันเหลื่อม", dataIndex: "c_overlap", width: 150,
