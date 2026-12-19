@@ -61,12 +61,16 @@ final class Presence
     private static function websocketUrl(): string
     {
         $url = getenv('EIS_PRESENCE_WS_URL') ?: (self::config()['websocket_url'] ?? '');
-        return $url !== '' ? $url : (in_array(self::host(), ['eis.nmu.ac.th', 'doc-eis.nmu.ac.th'], true)
+        return $url !== '' ? $url : (PresenceEnvironment::isProduction()
             ? 'wss://doc-eis.nmu.ac.th/eis-docs/presence' : 'wss://dev-eis.nmu.ac.th:4003/presence');
     }
     public static function script(string $system = 'EIS-DOCS'): string
     {
-        if (!self::enabled()) return '';
+        // Keep the production launcher visible during a storage outage. Token
+        // issuance still requires enabled() and the existing session checks.
+        $config = self::config();
+        if (($config['enabled'] ?? true) === false) return '';
+        if (!PresenceEnvironment::isProduction() && !self::enabled()) return '';
         $url = $system === 'SUPPLIES' ? '/supplies/access/presence-token.php' : '/eis-docs/docMain/presence-token.php';
         $loginUrl = $system === 'SUPPLIES' ? '/NMU_permission/' : '/eis-docs/login';
         $client = $system === 'SUPPLIES' ? '/supplies/assets/js/presence-client.js' : '/eis-docs/assets/js/presence-client.js';
