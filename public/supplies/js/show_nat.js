@@ -2695,7 +2695,10 @@ Ext.onReady(function () {
                                     }
                                 }, {
                                     icon: './images/icons/cog.png',
-                                    text: 'ตั้งค่าส่วนตัว'
+                                    text: 'ตั้งค่าส่วนตัว',
+                                    handler: function () {
+                                        window.openSuppliesProfile();
+                                    }
 
                                 }, {
                                     text: 'ออกจากระบบ',
