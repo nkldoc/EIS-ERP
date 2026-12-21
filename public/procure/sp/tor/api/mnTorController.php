@@ -687,6 +687,18 @@ switch ($mode) {
         break;
     //----------------------------------------------------------------
     case "UPDATEFORMSTSATUS":
+        if (strtolower(trim((string) ($data["c_menu"] ?? ""))) === "st0004") {
+            $torTypeId = filter_var($data["tor_type_id"] ?? null, FILTER_VALIDATE_INT);
+            if ($torTypeId === false || $torTypeId === null || $torTypeId <= 0) {
+                $db->RollBackTran();
+                echo json_encode([
+                    "reval" => 1,
+                    "success" => false,
+                    "msg" => "กรุณาเลือกวิธีดำเนินงานก่อนบันทึก",
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+        }
         $tor = $db->GetDataBySQL("select tor_status_id,sp_emp_id,c_bidding,i_type_contract from dbo.sp_tor where tor_id = ?", array($data["id"])); //a.tor_status_id not in (24,25,26)
         // A hidden/unavailable contract selector must not clear the saved type.
         if (!isset($data['i_type_contract']) || $data['i_type_contract'] === '') {
@@ -1332,6 +1344,19 @@ switch ($mode) {
         //        exit();
         break;
     case "UPDATENEXTSTEP":
+        $i_entrance = intval($_REQUEST["i_entrance"] ?? 0);
+        if (in_array($i_entrance, [1, 2], true)) {
+            $torTypeId = filter_var($_REQUEST["tor_type_id"] ?? null, FILTER_VALIDATE_INT);
+            if ($torTypeId === false || $torTypeId === null || $torTypeId <= 0) {
+                $db->RollBackTran();
+                echo json_encode([
+                    "reval" => 1,
+                    "success" => false,
+                    "msg" => "กรุณาเลือกวิธีดำเนินงานก่อนผ่านรายการ",
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+        }
         // define("IPBOOK", "localhost");
         // แจ้งเตือนผ่านไลน์
         if (($_REQUEST['tor_status_id'] ?? null) == 10057) {
@@ -1457,6 +1482,15 @@ switch ($mode) {
             $arr = $db->GetDataBySQL("SELECT TOP 1 i_seq,sp_status_hdr_id FROM dbo.sp_status_hdr WHERE c_code=?", array($data["menuCode"]));
         } else {
             $arr = $db->GetDataBySQL("SELECT TOP 1 i_seq,sp_status_hdr_id FROM dbo.sp_status_hdr WHERE c_code=?", array($data["menuCode"]));
+        }
+        if (!is_array($arr) || empty($arr["sp_status_hdr_id"])) {
+            $db->RollBackTran();
+            echo json_encode([
+                "reval" => 1,
+                "success" => false,
+                "msg" => "ไม่พบสถานะที่รองรับวิธีดำเนินงานที่เลือก",
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
         }
         if ($data['i_backword'] ?? null) {
             $data["typeItems"] = 4;
