@@ -30,18 +30,26 @@ function List_QueryParam()
 	// asset_plan (05 / 06 / all): เหลือเฉพาะ PR ที่ผูกรหัสแผนนั้น (sp_tor_plan) ลงท้ายปีที่เลือก และตัดโครงการหลายปี — ตรงกับหน้า ByAsset
 	$assetPlanSql = "";
 	if (isset($_REQUEST["asset_plan"]) && in_array($_REQUEST["asset_plan"], array("05", "06", "all"), true)) {
-		$ap = $_REQUEST["asset_plan"] === "all" ? "0[56]" : $_REQUEST["asset_plan"];
 		$apYear = intval(@$_REQUEST["year_th"]);
-		$assetPlanSql = " AND EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan p INNER JOIN NMU_ERP..sp_tor t ON t.tor_id = p.tor_id
-			WHERE t.tor_id = a.pr_id AND p.i_enabled = 1 AND p.plan_code LIKE '{$ap}-%' AND p.plan_code LIKE '%-{$apYear}'
-			AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9][-–]25[0-9][0-9]%' AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9] [-–] 25[0-9][0-9]%') ";
+		$noMultiYear = "AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9][-–]25[0-9][0-9]%' AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9] [-–] 25[0-9][0-9]%'";
+		// เงื่อนไขตามรหัสแผนที่ผูกใน sp_tor_plan (ใช้กับแผน 05 / 06)
+		$planLinkSql = function ($ap) use ($apYear, $noMultiYear) {
+			return "EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan p INNER JOIN NMU_ERP..sp_tor t ON t.tor_id = p.tor_id
+				WHERE t.tor_id = a.pr_id AND p.i_enabled = 1 AND p.plan_code LIKE '{$ap}-%' AND p.plan_code LIKE '%-{$apYear}' {$noMultiYear})";
+		};
+		// เฉพาะแผน 06: PR ที่ระบุรหัสแผน 06 เป็นข้อความใน sp_tor.plan_code อย่างเดียว (ไม่มีแถวใน sp_tor_plan เช่น PR ก่อนปีงบประมาณ) ก็นับเป็น "ตามแผน" เหมือนหน้า ByAsset
+		$plan06TextSql = "EXISTS (SELECT 1 FROM NMU_ERP..sp_tor t WHERE t.tor_id = a.pr_id
+				AND REPLACE(ISNULL(CAST(t.plan_code AS varchar(500)),''), '06- ', '06-') LIKE '%06-%-{$apYear}%' {$noMultiYear})";
 		// เฉพาะหน้าแผน 06: เพิ่ม PR นอกแผน (plan_status = 2 และไม่ได้ผูกรหัสแผนใดใน sp_tor_plan) เพื่อแสดงในแถว นอกแผน ของตารางสรุป
-		if ($_REQUEST["asset_plan"] === "06") {
-			// PR ที่ระบุรหัสแผน 06 เป็นข้อความใน sp_tor.plan_code อย่างเดียว (ไม่มีแถวใน sp_tor_plan เช่น PR ก่อนปีงบประมาณ) ก็นับเป็น "ตามแผน" เหมือนหน้า ByAsset
-			$assetPlanSql = " AND (" . substr($assetPlanSql, 5) . " OR EXISTS (SELECT 1 FROM NMU_ERP..sp_tor ty WHERE ty.tor_id = a.pr_id
-				AND REPLACE(ISNULL(CAST(ty.plan_code AS varchar(500)),''), '06- ', '06-') LIKE '%06-%-{$apYear}%'
-				AND ISNULL(ty.c_name,'') NOT LIKE '%25[0-9][0-9][-–]25[0-9][0-9]%' AND ISNULL(ty.c_name,'') NOT LIKE '%25[0-9][0-9] [-–] 25[0-9][0-9]%') OR EXISTS (SELECT 1 FROM NMU_ERP..sp_tor tx WHERE tx.tor_id = a.pr_id AND tx.plan_status = 2
-				AND NOT EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan px WHERE px.tor_id = tx.tor_id AND px.i_enabled = 1))) ";
+		$plan06OutSql = "EXISTS (SELECT 1 FROM NMU_ERP..sp_tor tx WHERE tx.tor_id = a.pr_id AND tx.plan_status = 2
+				AND NOT EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan px WHERE px.tor_id = tx.tor_id AND px.i_enabled = 1))";
+		if ($_REQUEST["asset_plan"] === "05") {
+			$assetPlanSql = " AND " . $planLinkSql("05") . " ";
+		} elseif ($_REQUEST["asset_plan"] === "06") {
+			$assetPlanSql = " AND (" . $planLinkSql("06") . " OR {$plan06TextSql} OR {$plan06OutSql}) ";
+		} else {
+			// รวม 05+06: ต้องเท่ากับ 05 บวก 06 (06 นับ PR ที่ระบุรหัสแผนเป็นข้อความด้วย) รวม PR นอกแผนของ 06 (แถว นอกแผน) เหมือนหน้า 06
+			$assetPlanSql = " AND (" . $planLinkSql("05") . " OR " . $planLinkSql("06") . " OR {$plan06TextSql} OR {$plan06OutSql}) ";
 		}
 	}
 

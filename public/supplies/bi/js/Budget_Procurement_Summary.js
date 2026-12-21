@@ -133,7 +133,11 @@
   const isAllFunds = () => selectedFunds.size === 0;
   const fundMatch = (id) => isAllFunds() || selectedFunds.has(String(id));
   // นับยอดตามแผน (ยอดจองรายแผน) : แผน 05 เมื่อเลือกทุกแหล่งเงิน / แผน 06 ทั้งทุกแหล่งเงินและเมื่อเลือกแหล่งเงิน (ให้กล่อง ตาราง กราฟ ตรงกัน)
-  const planBasedBoxes = () => isSysPlan() && (isAllFunds() || ASSET_PLAN === "06");
+  const planBasedBoxes = () => ASSET_PLAN === "all" || (isSysPlan() && (isAllFunds() || ASSET_PLAN === "06"));
+  // แผน 06 นับแผนสถานะ 3 (อยู่ระหว่างดำเนินการที่จองบางส่วน) เป็นยอดใช้ด้วย / แผน 05 นับเฉพาะสถานะ 1 / รวม = 05 บวก 06 ตามกฎของแต่ละแผน
+  const is06Row = (r) => String(r.plan_code || "").indexOf("06-") === 0;
+  const wipCounts = (r) => Number(r.status) === 3 && (ASSET_PLAN === "06" || (ASSET_PLAN === "all" && is06Row(r)));
+  const usedRow = (r) => Number(r.status) === 1 || wipCounts(r);
   const parseFundParam = (v) => new Set((v || "").split(",").map((s) => s.trim()).filter((s) => s && s !== "all"));
 
   function buildFundButtons() {
@@ -182,7 +186,7 @@
 
   // แผน 06: ยังไม่นับ PR ที่ระบุว่าตามแผน แต่เลข PR ไม่อยู่ในช่องเลข PR ของแผนใดเลย (เช่น PR25691000071 รหัสแผนไม่มีจริง รอ user ยืนยัน)
   // มีผลทุกกล่อง/ตาราง/ป๊อปอัป ; ตั้งเป็น false เพื่อกลับไปนับ
-  const HIDE_UNMATCHED_PLAN_PR = true;
+  const HIDE_UNMATCHED_PLAN_PR = false; // PR25691000071 แก้รหัสแผนเป็น 06-MSD-000-001-2570 แล้ว (2569-12-21) จึงเลิกซ่อน
   function unmatchedPlanPrFilter() {
     if (!HIDE_UNMATCHED_PLAN_PR || ASSET_PLAN !== "06") return () => true;
     const codes = new Set();
@@ -245,6 +249,9 @@
       if (!types.has(tn)) types.set(tn, { name: tn, budget: 0, contract: 0, ids: new Set() });
       return types.get(tn);
     };
+    const code06 = new Set();
+    if (ASSET_PLAN === "all") RAW.plans.forEach((p) => { if (is06Row(p)) String(p.pr_code || "").split(",").forEach((c) => { c = c.trim(); if (c) code06.add(c); }); });
+    let totPoReserve06 = 0; // รวม: ยอดจองเงินของ PR ที่มี PO ของแผน 06 (ใช้คิดกล่อง 5 ส่วนแผน 06)
     let totPoReserve = 0; // ยอดจองเงิน (ขั้น PR) ของ PR ที่มี PO แล้ว ใช้คิดกล่อง 5 ของแผน 06
     prs.forEach((r, idx) => {
       const ps = num(r.plan_status) === 1 ? 1 : num(r.plan_status) === 2 ? 2 : 0;
@@ -263,6 +270,7 @@
         poCount++;
         totPoReserve += num(r.f_pr_reserve);
         f.poReserve = (f.poReserve || 0) + num(r.f_pr_reserve);
+        if (ASSET_PLAN === "all" && code06.has(String(r.c_code || "").trim())) { totPoReserve06 += num(r.f_pr_reserve); f.poReserve06 = (f.poReserve06 || 0) + num(r.f_pr_reserve); }
         totContract += amt;
         f.contract += amt; t.contract += amt;
       }
@@ -273,7 +281,7 @@
     // ยอดที่ใช้ตามแหล่งเงิน x ประเภท: แผน 05 (ทุกแหล่งเงิน) ใช้ยอดจองจริงของแผนที่จองเงินแล้ว ให้ตรงกับการ์ดและตาราง
     // แผน 06: รวมแผนอยู่ระหว่างดำเนินการที่จองแล้วด้วย ให้ตรงกับกล่อง 2 (444,295,519.89)
     state.usedRows = (planBasedBoxes())
-      ? planRowsInView().filter((r) => Number(r.status) === 1 || (ASSET_PLAN === "06" && Number(r.status) === 3)).map((r) => ({ fund: r.fund_name || "ไม่ระบุแหล่งเงิน", type: ASSET_PLAN === "06" ? catOf(r) : nameOfExpense(r.bg_expense), amt: Number(r.amount) || 0 }))
+      ? planRowsInView().filter((r) => usedRow(r)).map((r) => ({ fund: r.fund_name || "ไม่ระบุแหล่งเงิน", type: ASSET_PLAN === "06" ? catOf(r) : nameOfExpense(r.bg_expense), amt: Number(r.amount) || 0 }))
       : usedRows;
     Object.assign(state, { fundList, typeList, plan, planReserved, totBudget, totContract, prsView: prs });
 
@@ -283,8 +291,8 @@
     const planReceivedAmt = recvPlans ? recvPlans.reduce((a, r) => a + (Number(r.amount) || 0), 0) : null;
     // แผน 06: ยอดการจองเงิน (กล่อง 2) รวมแผนอยู่ระหว่างดำเนินการ (สถานะ 3) ที่จองไปบางส่วนแล้วด้วย ให้ตรงกับยอดรวมของชีต
     // ส่วนกล่อง 3 ยังคิดจากแผนที่ได้รับเรื่องแล้ว (สถานะ 1) เท่านั้น
-    const wipReservedAmt = (recvPlans && ASSET_PLAN === "06")
-      ? planRowsInView().filter((r) => Number(r.status) === 3).reduce((a, r) => a + (Number(r.amount) || 0), 0) : 0;
+    const wipReservedAmt = (recvPlans && (ASSET_PLAN === "06" || ASSET_PLAN === "all"))
+      ? planRowsInView().filter(wipCounts).reduce((a, r) => a + (Number(r.amount) || 0), 0) : 0;
     const totReserve = planReceivedAmt !== null ? planReceivedAmt + wipReservedAmt : planReserved[1] + planReserved[2] + planReserved[0];
     // แผน 05: คงเหลือ = วงเงินของแผนที่จองเงินแล้ว − ยอดที่จองจริง (ไม่รวมแผนที่ยังไม่จอง)
     const recvLimit = recvPlans ? recvPlans.reduce((a, r) => a + (Number(r.budget) || 0), 0) : null;
@@ -297,7 +305,12 @@
     // แผน 06: กล่อง 5 = ยอดจองเงินของ PR ที่ทำสัญญาแล้ว − ยอดทำสัญญา (นับรายสัญญา ไม่ซ้อนกับกล่อง 3 และ 6)
     const is06Save = recvPlans !== null && ASSET_PLAN === "06";
     state.is06Save = is06Save;
-    const contractLimit = is06Save ? totPoReserve : poPlanRows ? poPlanRows.reduce((a, r) => a + (Number(r.budget) || 0), 0) : totBudget;
+    // รวม: แผน 06 = ยอดจองเงินของ PR ที่ทำสัญญาแล้ว (เหมือนหน้า 06) + แผน 05 = วงเงินแผนที่ PR มี PO แล้ว (เหมือนหน้า 05)
+    const isAllMode = recvPlans !== null && ASSET_PLAN === "all";
+    const contractLimit = is06Save ? totPoReserve
+      : isAllMode ? totPoReserve06 + poPlanRows.filter((r) => !is06Row(r)).reduce((a, r) => a + (Number(r.budget) || 0), 0)
+      : poPlanRows ? poPlanRows.reduce((a, r) => a + (Number(r.budget) || 0), 0) : totBudget;
+    state.isAllMode = isAllMode;
     state.poPlanRows = poPlanRows;
     state.contractLimit = contractLimit;
     const save = contractLimit - totContract;
@@ -328,15 +341,15 @@
     const recvByFund = {};
     const limitByFund = {};
     if (recvMode) {
-      planRowsInView().filter((r) => Number(r.status) === 1 || (ASSET_PLAN === "06" && Number(r.status) === 3)).forEach((r) => {
+      planRowsInView().filter((r) => usedRow(r)).forEach((r) => {
         const k = r.fund_name || "ไม่ระบุแหล่งเงิน";
         recvByFund[k] = (recvByFund[k] || 0) + (Number(r.amount) || 0);
         if (Number(r.status) === 1) limitByFund[k] = (limitByFund[k] || 0) + (Number(r.budget) || 0);
       });
     }
     const conLimitByFund = {};
-    if (recvMode && state.poPlanRows) state.poPlanRows.forEach((r) => { const k = r.fund_name || "ไม่ระบุแหล่งเงิน"; conLimitByFund[k] = (conLimitByFund[k] || 0) + (Number(r.budget) || 0); });
-    fundList.forEach((f) => { f.conLimit = state.is06Save ? (f.poReserve || 0) : recvMode ? (conLimitByFund[f.name] || 0) : f.budget; });
+    if (recvMode && state.poPlanRows) state.poPlanRows.filter((r) => !(ASSET_PLAN === "all" && is06Row(r))).forEach((r) => { const k = r.fund_name || "ไม่ระบุแหล่งเงิน"; conLimitByFund[k] = (conLimitByFund[k] || 0) + (Number(r.budget) || 0); });
+    fundList.forEach((f) => { f.conLimit = state.is06Save ? (f.poReserve || 0) : state.isAllMode ? (f.poReserve06 || 0) + (conLimitByFund[f.name] || 0) : recvMode ? (conLimitByFund[f.name] || 0) : f.budget; });
     fundList.forEach((f) => { f.used = recvMode ? (recvByFund[f.name] || 0) : (f.reserve || 0); f.limit = recvMode ? (limitByFund[f.name] || 0) : f.budget; });
     const totUsedFund = recvMode ? Object.values(recvByFund).reduce((a, b) => a + b, 0) : fundList.reduce((a, f) => a + f.used, 0);
     renderFundTable(fundList, totBudget, totContract, totUsedFund);
@@ -775,7 +788,7 @@
 
   function renderTypeDetail(box) {
     const recvMode = planBasedBoxes();
-    const resStatus = (r) => Number(r.status) === 1 || (ASSET_PLAN === "06" && Number(r.status) === 3);
+    const resStatus = (r) => usedRow(r);
     const list = mergeFunds(planRowsInView().filter((r) => RESERVE_SEL
       ? (resStatus(r) && (!SEL_FUND || (r.fund_name || "ไม่ระบุแหล่งเงิน") === SEL_FUND) && (Number(r.amount) || 0) > 0.005)
       : REMAIN_SEL
@@ -1031,27 +1044,29 @@
     const grid = boxEls[0].parent();
     if (!x) {
       titleEls.slice(0, 5).forEach((e, i) => { e.textContent = BOX_ORIG.t[i]; boxEls[i].attr("class", BOX_ORIG.cls[i]); $("#" + ids[i][0]).attr("class", BOX_ORIG.valCls[i]); });
-      if (ASSET_PLAN === "06") {
-        // แผน 06: กล่อง 6 = ยอดคงเหลือของแผนที่ "อยู่ระหว่างดำเนินการ" (วงเงิน − ยอดที่จองไปแล้ว) เงินที่ยังรอ PR/จองเพิ่ม ไม่อยู่ในกล่อง 3
+      if (isSysPlan() || ASSET_PLAN === "all") {
+        const planTxt = ASSET_PLAN === "all" ? "แผน 05 + 06" : "แผน " + ASSET_PLAN;
+        // กล่อง 6-8 แสดงทุกมุมมอง (05 / 06 / รวม) เหมือนแผน 06: กล่อง 6 = ยอดคงเหลือของแผนที่ "อยู่ระหว่างดำเนินการ" (วงเงิน − ยอดที่จองไปแล้ว) เงินที่ยังรอ PR/จองเพิ่ม ไม่อยู่ในกล่อง 3
         const wip = planRowsInView().filter((r) => Number(r.status) === 3);
-        const wipRemain = wip.reduce((a, r) => a + Math.max(0, (Number(r.budget) || 0) - (Number(r.amount) || 0)), 0);
+        // แผนที่มีเลข PR แต่ยังไม่มีการจองเงินในระบบ (has_reserve = 0, เช่น 05-DEN-000-001 รอวาระเงินบริจาค) ยอด PR ไม่ถือเป็นยอดจอง ต้องนับเป็นงบคงเหลือเต็มวงเงิน
+        const wipRemain = wip.reduce((a, r) => a + Math.max(0, (Number(r.budget) || 0) - (Number(r.has_reserve) ? (Number(r.amount) || 0) : 0)), 0);
         titleEls[5].textContent = "6. คงเหลืออยู่ระหว่างดำเนินการ";
-        boxEls[5].attr("class", "ps-kpi ps-kpi-green").attr("data-tip", "ที่มา: แผน 06 ที่สถานะ \"อยู่ระหว่างดำเนินการ\"\nสูตร: วงเงินของแผน − ยอดที่จองไปแล้ว").css({ display: "", cursor: "default" });
+        boxEls[5].attr("class", "ps-kpi ps-kpi-green").attr("data-tip", "ที่มา: " + planTxt + " ที่สถานะ \"อยู่ระหว่างดำเนินการ\"\nสูตร: วงเงินของแผน − ยอดที่จองไปแล้ว").css({ display: "", cursor: "default" });
         $("#" + ids[5][0]).attr("class", "ps-kpi-v ps-green").text(fmt(wipRemain));
-        $("#" + ids[5][1]).text("อยู่ระหว่างดำเนินการ " + uniqPlans(wip).toLocaleString("en-US") + " แผน · วงเงิน − ยอดจอง");
+        $("#" + ids[5][1]).text("อยู่ระหว่างดำเนินการ/รอจอง " + uniqPlans(wip).toLocaleString("en-US") + " แผน · วงเงิน − ยอดจอง");
         boxEls[5].show().css("display", "");
         // กล่อง 7 = คงเหลือยังไม่ดำเนินการ: วงเงินของแผนที่ ยังไม่ได้รับเรื่อง (ยังไม่มี PR/ยังไม่จอง) ทั้งหมดยังไม่ถูกใช้
         const notStart = planRowsInView().filter((r) => Number(r.status) === 2);
         const notStartRemain = notStart.reduce((a, r) => a + Math.max(0, (Number(r.budget) || 0) - (Number(r.amount) || 0)), 0);
         titleEls[6].textContent = "7. คงเหลือยังไม่ดำเนินการ";
-        boxEls[6].attr("class", "ps-kpi").attr("data-tip", "ที่มา: แผน 06 ที่สถานะ ยังไม่ได้รับเรื่อง\nสูตร: วงเงินของแผน − ยอดที่ใช้ (ยังไม่มี PR จึงเท่ากับวงเงินเต็ม)").show().css("display", "");
+        boxEls[6].attr("class", "ps-kpi").attr("data-tip", "ที่มา: " + planTxt + " ที่สถานะ ยังไม่ได้รับเรื่อง\nสูตร: วงเงินของแผน − ยอดที่ใช้ (ยังไม่มี PR จึงเท่ากับวงเงินเต็ม)").show().css("display", "");
         $("#" + ids[6][0]).attr("class", "ps-kpi-v").text(fmt(notStartRemain));
         $("#" + ids[6][1]).text("ยังไม่ได้รับเรื่อง " + uniqPlans(notStart).toLocaleString("en-US") + " แผน · วงเงิน − ยอดที่ใช้");
         // กล่อง 8 = ยกเลิกไม่ดำเนินการ: วงเงินของแผนที่ยกเลิก
         const cancelled = planRowsInView().filter((r) => Number(r.status) === 4);
         const cancelAmt = cancelled.reduce((a, r) => a + (Number(r.budget) || 0), 0);
         titleEls[7].textContent = "8. ยกเลิกไม่ดำเนินการ";
-        boxEls[7].attr("class", "ps-kpi ps-kpi-red").attr("data-tip", "ที่มา: แผน 06 ที่สถานะ ยกเลิก\nสูตร: วงเงินของแผนที่ยกเลิก").show().css({ display: "", cursor: "default" });
+        boxEls[7].attr("class", "ps-kpi ps-kpi-red").attr("data-tip", "ที่มา: " + planTxt + " ที่สถานะ ยกเลิก\nสูตร: วงเงินของแผนที่ยกเลิก").show().css({ display: "", cursor: "default" });
         $("#" + ids[7][0]).attr("class", "ps-kpi-v ps-red").text(fmt(cancelAmt));
         $("#" + ids[7][1]).text("ยกเลิก " + uniqPlans(cancelled).toLocaleString("en-US") + " แผน");
         grid.removeClass("ps-kpis6 ps-kpis7").addClass("ps-kpis8");
@@ -1178,7 +1193,7 @@
     // ส่วนต่างประหยัดได้ = งบประมาณ − ยอดที่ใช้ / แผน 05 (ทุกแหล่งเงิน) = วงเงินของแผนที่จองเงินแล้ว − ยอดที่ใช้
     // ให้ตรงกับการ์ด "ยอดการจองเงิน": แผน 05 (ทุกแหล่งเงิน) ใช้ยอดจองจริงของแผนที่จองเงินแล้ว
     const recvUsed = (planBasedBoxes())
-      ? planRowsInView().filter((r) => Number(r.status) === 1 || (ASSET_PLAN === "06" && Number(r.status) === 3)).reduce((a, r) => a + (Number(r.amount) || 0), 0)
+      ? planRowsInView().filter((r) => usedRow(r)).reduce((a, r) => a + (Number(r.amount) || 0), 0)
       : null;
     const recvLimit = recvUsed !== null
       ? planRowsInView().filter((r) => Number(r.status) === 1).reduce((a, r) => a + (Number(r.budget) || 0), 0)
@@ -1186,7 +1201,7 @@
     // ส่วนต่างประหยัดได้ = คงเหลือหลังทำสัญญา = วงเงินของแผนที่ทำสัญญาแล้ว − ยอดทำสัญญา (ให้ตรงกับกล่อง 5) ยังไม่มีสัญญา = 0
     const limitOf = state.poPlanRows ? { "ตามแผน": state.contractLimit, "นอกแผน": 0, "ไม่ระบุแผน": 0 } : budgetOf;
     const usedOf = recvUsed !== null
-      ? { "ตามแผน": recvUsed, "นอกแผน": ASSET_PLAN === "06" ? state.planReserved[2] : 0, "ไม่ระบุแผน": 0 }
+      ? { "ตามแผน": recvUsed, "นอกแผน": (ASSET_PLAN === "06" || ASSET_PLAN === "all") ? state.planReserved[2] : 0, "ไม่ระบุแผน": 0 }
       : { "ตามแผน": state.planReserved[1], "นอกแผน": state.planReserved[2], "ไม่ระบุแผน": state.planReserved[0] };
     if (recvUsed !== null && ASSET_PLAN === "06") { renderPlanTable06(totBudget); return; }
     let h = "<tr><th>แผนงานการจัดซื้อ</th><th>งบประมาณจัดสรร (บาท)</th><th>ยอดที่ใช้ (จองแล้ว, บาท)</th><th>ยอดทำสัญญา (บาท)</th><th>ส่วนต่างประหยัดได้ (บาท)</th><th>อัตราประหยัด (%)</th></tr>";
@@ -1203,8 +1218,8 @@
     h += `<tr class="tot"><td>รวมทั้งสิ้น</td><td class="n">${fmt(totBudget)}</td><td class="n">${fmt(totUsed)}</td><td class="n">${fmt(totContract)}</td><td class="n">${fmt(save)}</td><td class="n">${pct(ratio(save, totBudget))}</td></tr>`;
     h += `<tr><td colspan="6" style="font-size:12px;color:#6c757d;text-align:left">คลิกแถว ตามแผน / นอกแผน / ไม่ระบุแผน เพื่อดูรายการ PR และที่มาของจำนวน (หน่วยเป็น PR ไม่ใช่จำนวนแผน)</td></tr>`;
     // แผน 06: ยอดจองของ PR นอกแผนรวมอยู่ในตารางนี้ แต่ไม่นับในกล่อง 2 (กล่อง 2 นับเฉพาะแผนที่มีรหัสแผน 06)
-    if (recvUsed !== null && ASSET_PLAN === "06" && state.planReserved[2] > 0) {
-      h += `<tr><td colspan="6" style="font-size:12px;color:#6c757d;text-align:left">หมายเหตุ: ยอดที่ใช้ของ "นอกแผน" ${fmt(state.planReserved[2])} (${state.plan[2].ids.size} PR) ไม่นับรวมในกล่อง 2 เพราะกล่อง 2 นับเฉพาะแผนที่มีรหัสแผน 06</td></tr>`;
+    if (recvUsed !== null && (ASSET_PLAN === "06" || ASSET_PLAN === "all") && state.planReserved[2] > 0) {
+      h += `<tr><td colspan="6" style="font-size:12px;color:#6c757d;text-align:left">หมายเหตุ: ยอดที่ใช้ของ "นอกแผน" ${fmt(state.planReserved[2])} (${state.plan[2].ids.size} PR) ไม่นับรวมในกล่อง 2 เพราะกล่อง 2 นับเฉพาะแผนที่มีรหัสแผน (05/06)</td></tr>`;
     }
     $("#tblPlan").html(h);
     $("#tblPlan").off("click").on("click", "tr[data-ps]", function () { openTypeModal("__PRLIST" + String($(this).attr("data-ps")), false); });
@@ -1235,7 +1250,7 @@
       c.budget += Number(r.budget) || 0;
       c.limit += (!recvMode || Number(r.status) === 1) ? Number(r.budget) || 0 : 0;
       const is06 = ASSET_PLAN === "06" && recvMode;
-      c.used += recvMode ? ((Number(r.status) === 1 || (is06 && Number(r.status) === 3)) ? Number(r.amount) || 0 : 0) : (Number(r.amount) || 0);
+      c.used += recvMode ? (usedRow(r) ? Number(r.amount) || 0 : 0) : (Number(r.amount) || 0);
       if (is06 && Number(r.status) === 1) c.used1 = (c.used1 || 0) + (Number(r.amount) || 0); // ยอดจองของแผนจองเงินแล้ว (ไว้คิดส่วนต่างให้ตรงกล่อง 3)
     });
     const catList = Object.values(cats);
