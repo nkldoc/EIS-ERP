@@ -60,3 +60,15 @@ body { background:#fff; font-family:"Sarabun","Tahoma",sans-serif; font-size:13p
 .ps-red { color:#c62828 !important; }
 .ps-xlnote { padding:0 16px 8px; font-size:12px; color:#6c757d; }
 .ps-kpis.ps-kpis6 { grid-template-columns:repeat(6,1fr); }
+.ps-kpis.ps-kpis7 { grid-template-columns:repeat(7,1fr); gap:10px; }
+.ps-kpis.ps-kpis7 .ps-kpi-v { font-size:17px; }
+.ps-kpis.ps-kpis8 { grid-template-columns:repeat(8,1fr); gap:8px; }
+.ps-kpis.ps-kpis8 .ps-kpi-v { font-size:15px; }
+/* กล่องสรุป 7-8 ช่อง: ให้ตัวเลขอยู่แนวเดียวกันทุกกล่อง (คำอธิบายสูงเท่ากัน 2 บรรทัด ตัวเลขชิดล่าง) */
+.ps-kpis.ps-kpis7 .ps-kpi, .ps-kpis.ps-kpis8 .ps-kpi { display:flex; flex-direction:column; }
+.ps-kpis.ps-kpis7 .ps-kpi-s, .ps-kpis.ps-kpis8 .ps-kpi-s { min-height:30px; margin-bottom:8px; }
+.ps-kpis.ps-kpis7 .ps-kpi-v, .ps-kpis.ps-kpis8 .ps-kpi-v { margin-top:auto; }
+/* ตารางหมวด (แผน 06): หัวตารางค้าง + แถวรวมค้างขณะเลื่อน */
+#psTypeWrap thead th { box-shadow: 0 1px 0 #fff; }
+#psTypeWrap tfoot td { background:#dcebf8; font-weight:700; border-top:1px solid #1a56b0; }
+#psTypeWrap th[data-sort]:hover { background:#154a9a; }

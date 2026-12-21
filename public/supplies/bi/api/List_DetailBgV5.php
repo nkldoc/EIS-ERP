@@ -35,6 +35,14 @@ function List_QueryParam()
 		$assetPlanSql = " AND EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan p INNER JOIN NMU_ERP..sp_tor t ON t.tor_id = p.tor_id
 			WHERE t.tor_id = a.pr_id AND p.i_enabled = 1 AND p.plan_code LIKE '{$ap}-%' AND p.plan_code LIKE '%-{$apYear}'
 			AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9][-–]25[0-9][0-9]%' AND ISNULL(t.c_name,'') NOT LIKE '%25[0-9][0-9] [-–] 25[0-9][0-9]%') ";
+		// เฉพาะหน้าแผน 06: เพิ่ม PR นอกแผน (plan_status = 2 และไม่ได้ผูกรหัสแผนใดใน sp_tor_plan) เพื่อแสดงในแถว นอกแผน ของตารางสรุป
+		if ($_REQUEST["asset_plan"] === "06") {
+			// PR ที่ระบุรหัสแผน 06 เป็นข้อความใน sp_tor.plan_code อย่างเดียว (ไม่มีแถวใน sp_tor_plan เช่น PR ก่อนปีงบประมาณ) ก็นับเป็น "ตามแผน" เหมือนหน้า ByAsset
+			$assetPlanSql = " AND (" . substr($assetPlanSql, 5) . " OR EXISTS (SELECT 1 FROM NMU_ERP..sp_tor ty WHERE ty.tor_id = a.pr_id
+				AND REPLACE(ISNULL(CAST(ty.plan_code AS varchar(500)),''), '06- ', '06-') LIKE '%06-%-{$apYear}%'
+				AND ISNULL(ty.c_name,'') NOT LIKE '%25[0-9][0-9][-–]25[0-9][0-9]%' AND ISNULL(ty.c_name,'') NOT LIKE '%25[0-9][0-9] [-–] 25[0-9][0-9]%') OR EXISTS (SELECT 1 FROM NMU_ERP..sp_tor tx WHERE tx.tor_id = a.pr_id AND tx.plan_status = 2
+				AND NOT EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan px WHERE px.tor_id = tx.tor_id AND px.i_enabled = 1))) ";
+		}
 	}
 
 	// ---- WHERE สำหรับ #temp_1 (bg_reserve_money) ----
@@ -129,6 +137,7 @@ function List_QueryParam()
 							,(SELECT c_name FROM " . DB_NMU_ERP . "sp_department WHERE dc_department_id = b.dc_department_id) AS dc_department
 							,b.c_name
 							,b.c_code
+							,b.f_total_amt AS f_pr_total_amt
 							,ISNULL(b.plan_status,0) AS plan_status
 							,b.plan_code
 							-- [เพิ่ม] เงินจองจัดสรรงบประมาณ ณ ขั้น PR (i_reserve=1) ของ PR/หมวดงบ/แหล่งเงินเดียวกัน
@@ -358,6 +367,7 @@ function List_QueryParam()
 				"plan_status"               => (int)($row["plan_status"] ?? 0),
 				"plan_code"                 => $row["plan_code"],
 				"f_pr_reserve"              => (float)($row["f_pr_reserve"] ?? 0),
+				"f_pr_total_amt"            => (float)($row["f_pr_total_amt"] ?? 0),
 				"f_amt"                     => $f_amt,
 				"has_po"                    => $has_po,
 				"children"                  => isset($detailMap[$sp_tor_id]) ? $detailMap[$sp_tor_id] : [],
@@ -503,6 +513,43 @@ function List_QueryParam()
 	));
 }
 
+/* ข้อมูลรายใบของ PR ตามเลข PR (ใช้อธิบาย PR ที่ไม่อยู่ในรายการหลักของหน้า Budget_Procurement_Summary)
+   คืนค่า: ยอด PR, สถานะใช้งาน/ยกเลิก, ประเภท PR (i_type_bg), ยอดจองเงินขั้น PR (i_reserve=1) และปีของใบจอง */
+function List_PrInfo()
+{
+	global $db;
+	$codes = array();
+	foreach (explode(",", (string) ($_REQUEST["codes"] ?? "")) as $c) {
+		$c = trim($c);
+		if (preg_match('/^PR[0-9]{6,20}$/', $c)) $codes[$c] = true;
+	}
+	$codes = array_slice(array_keys($codes), 0, 100);
+	$out = array();
+	if ($codes) {
+		$in = "'" . implode("','", $codes) . "'";
+		$sql = "SET NOCOUNT ON;
+			SELECT t.c_code, t.c_name, t.i_enabled, t.i_type_bg, t.f_total_amt,
+				ISNULL((SELECT SUM(r.f_amt) FROM " . DB_NMU_EIS . "bg_reserve_money r WHERE r.i_sys = 1 AND r.pr_id = t.tor_id AND r.i_reserve = 1 AND r.i_enable = 1 AND r.i_last = 1), 0) AS reserved,
+				(SELECT TOP 1 r2.i_year FROM " . DB_NMU_EIS . "bg_reserve_money r2 WHERE r2.i_sys = 1 AND r2.pr_id = t.tor_id AND r2.i_enable = 1 ORDER BY r2.i_year DESC) AS i_year
+			FROM " . DB_NMU_ERP . "sp_tor t WHERE t.c_code IN ({$in})";
+		$stmt = $db->QueryParam($sql, array());
+		if ($stmt) {
+			while ($row = $db->Fetch($stmt)) {
+				$out[] = array(
+					"c_code"      => $row["c_code"],
+					"c_name"      => $row["c_name"],
+					"i_enabled"   => (int) $row["i_enabled"],
+					"i_type_bg"   => $row["i_type_bg"] === null ? null : (int) $row["i_type_bg"],
+					"f_total_amt" => (float) $row["f_total_amt"],
+					"reserved"    => ((float) $row["f_total_amt"] > 0 && (float) $row["reserved"] > (float) $row["f_total_amt"]) ? (float) $row["f_total_amt"] : (float) $row["reserved"], // ไม่แสดงเกินยอด PR (กรณีใบจองเงินซ้ำ)
+					"i_year"      => $row["i_year"] === null ? null : (int) $row["i_year"],
+				);
+			}
+		}
+	}
+	return json_encode(array("success" => true, "data" => $out));
+}
+
 // ========== [แก้ไข] เปิด comment ออก เพื่อให้ API ทำงานได้ ==========
 $fn = $_GET['fn'] ?? '';
 
@@ -511,6 +558,9 @@ if (!defined('INCLUDED_AS_LIB')) {
     if ($fn === 'List_QueryParam') {
         header('Content-Type: application/json; charset=utf-8');
         echo List_QueryParam();
+    } elseif ($fn === 'List_PrInfo') {
+        header('Content-Type: application/json; charset=utf-8');
+        echo List_PrInfo();
     } else {
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['success' => false, 'message' => 'invalid fn']);

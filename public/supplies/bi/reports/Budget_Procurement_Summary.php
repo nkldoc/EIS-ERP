@@ -19,7 +19,6 @@ if (!defined('__VPRODUCT_')) define('__VPRODUCT_', time());
 	<div class="ps-title">
 		<span>📊 แดชบอร์ดสรุปภาพรวมและประสิทธิภาพการจัดซื้อจัดจ้าง ประจำปีงบประมาณ <span id="psYearLabel">-</span></span>
 		<span id="psPlanBar" class="ps-fundbar"></span>
-		<a href="Budget_Plan_Import.php" class="ps-import" title="นำเข้าไฟล์ Excel ทะเบียนคุมการใช้จ่าย เพื่อให้แดชบอร์ดตรงกับ Excel" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#fff;font-size:13px;font-weight:400;text-decoration:underline">📥 นำเข้าไฟล์แผน (Excel)</a>
 		<select id="psYear" class="ps-year"></select>
 	</div>
 
@@ -59,6 +58,16 @@ if (!defined('__VPRODUCT_')) define('__VPRODUCT_', time());
 				<div class="ps-kpi-t">6.</div>
 				<div class="ps-kpi-s" id="kpiExtraSub">-</div>
 				<div class="ps-kpi-v" id="kpiExtra">-</div>
+			</div>
+			<div class="ps-kpi" id="kpiBox7" style="display:none">
+				<div class="ps-kpi-t">7.</div>
+				<div class="ps-kpi-s" id="kpiExtra2Sub">-</div>
+				<div class="ps-kpi-v" id="kpiExtra2">-</div>
+			</div>
+			<div class="ps-kpi" id="kpiBox8" style="display:none">
+				<div class="ps-kpi-t">8.</div>
+				<div class="ps-kpi-s" id="kpiExtra3Sub">-</div>
+				<div class="ps-kpi-v" id="kpiExtra3">-</div>
 			</div>
 		</div>
 

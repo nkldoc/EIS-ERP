@@ -40,7 +40,8 @@ function List_ByAsset()
 		$planFilter = (($_REQUEST['plan_prefix'] ?? '') === '05-') ? "b.plan_code LIKE '05-%'" : "(b.plan_code LIKE '05-%' OR b.plan_code LIKE '06-%')";
 	$sql = "SET NOCOUNT ON
 -- PR ที่มีรหัส 05/06 เท่านั้น (ย่อจากตาราง sp_tor ทั้งหมดเพื่อให้ subquery ด้าน CHARINDEX เร็วขึ้น)
-SELECT tor_id, c_code, plan_code, i_enabled INTO #tor_pc FROM NMU_ERP..sp_tor WHERE plan_code LIKE '%05-%' OR plan_code LIKE '%06-%';
+-- รหัสแผนที่ตัว PR พิมพ์มีเว้นวรรคหลังขีด (เช่น 06- BMS-000-001-2570) ยังนับว่าตรงรหัสแผน: ตัดเว้นวรรคส่วนนี้ทิ้งตอนเทียบ
+SELECT tor_id, c_code, REPLACE(REPLACE(plan_code, '05- ', '05-'), '06- ', '06-') AS plan_code, i_enabled, i_type_bg INTO #tor_pc FROM NMU_ERP..sp_tor WHERE plan_code LIKE '%05-%' OR plan_code LIKE '%06-%';
 SELECT
 	b.plan_code
 	, b.c_group_name
@@ -80,6 +81,10 @@ SELECT
 		WHEN EXISTS (SELECT 1 FROM #tor_pc t7
 			INNER JOIN NMU_EIS..bg_reserve_money r7 ON r7.pr_id = t7.tor_id AND r7.i_sys = 1 AND r7.i_enable = 1 AND r7.i_reserve = 1 AND ISNULL(r7.i_last, 0) = 1
 			WHERE t7.i_enabled = 1 AND CHARINDEX(b.plan_code, ISNULL(t7.plan_code, '')) > 0) THEN 1
+		-- [ผู้ใช้สั่ง 2569-12-18] แผน 06: PR แบบหลักโครงการต่อเนื่อง (ไม่จองเงิน) (i_type_bg = 2) นับเป็นรับเรื่องแล้วโดยไม่ต้องมีใบจองเงิน
+		WHEN b.plan_code LIKE '06-%' AND EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan p10 INNER JOIN NMU_ERP..sp_tor t10 ON t10.tor_id = p10.tor_id AND t10.i_enabled = 1 AND t10.i_type_bg = 2
+			WHERE p10.plan_code = b.plan_code AND p10.i_enabled = 1) THEN 1
+		WHEN b.plan_code LIKE '06-%' AND EXISTS (SELECT 1 FROM #tor_pc t11 WHERE t11.i_enabled = 1 AND t11.i_type_bg = 2 AND CHARINDEX(b.plan_code, ISNULL(t11.plan_code, '')) > 0) THEN 1
 		ELSE 0 END AS has_reserve
 	-- จำนวน PR ที่ใช้งานอยู่ของรหัสแผนนี้ (แผนใหญ่ที่ซื้อหลาย PR = อยู่ระหว่างดำเนินการ)
 	, (SELECT COUNT(DISTINCT u.tor_id) FROM (SELECT p8.tor_id FROM NMU_ERP..sp_tor_plan p8 INNER JOIN NMU_ERP..sp_tor t8x ON t8x.tor_id = p8.tor_id AND t8x.i_enabled = 1
@@ -94,7 +99,7 @@ FROM NMU_ERP..sp_plan_budget b
 			, STRING_AGG(c_code, ', ') AS pr_codes
 			, STRING_AGG(d_doc_ref, ', ') AS doc_refs
 		FROM (
-			SELECT p.plan_code, t.tor_id, t.c_code, t.d_doc_ref
+			SELECT REPLACE(REPLACE(p.plan_code, '05- ', '05-'), '06- ', '06-') AS plan_code, t.tor_id, t.c_code, t.d_doc_ref
 				, ISNULL(SUM(r.f_amt), ISNULL(t.f_total_amt, 0)) AS amt
 				, ISNULL(MIN(r.bg_expense_id), t.po_expense_id) AS bg_expense_id
 				, ISNULL(MIN(r.dc_budget_type_id), t.dc_expense_budget_type_id) AS fund_id
@@ -106,7 +111,7 @@ FROM NMU_ERP..sp_plan_budget b
 			WHERE t.i_enabled = 1 AND p.plan_code LIKE '%-{$yearTh}' AND {$xPlanFilter}
 				-- PR ที่ผูกหลายรหัสแผน แยกยอดต่อแผนจากระบบไม่ได้ (ยอด PR เป็นยอดรวมทั้งใบ) ให้ใช้ยอดต่อแผนจากไฟล์แทน
 				AND t.tor_id NOT IN (SELECT tor_id FROM NMU_ERP..sp_tor_plan WHERE i_enabled = 1 GROUP BY tor_id HAVING COUNT(*) > 1)
-			GROUP BY p.plan_code, t.tor_id, t.c_code, t.d_doc_ref, t.f_total_amt, t.po_expense_id, t.dc_expense_budget_type_id
+			GROUP BY REPLACE(REPLACE(p.plan_code, '05- ', '05-'), '06- ', '06-'), t.tor_id, t.c_code, t.d_doc_ref, t.f_total_amt, t.po_expense_id, t.dc_expense_budget_type_id
 		) pr
 		GROUP BY plan_code
 	) x ON x.plan_code = b.plan_code
@@ -149,10 +154,13 @@ ORDER BY b.sp_plan_budget_id";
 				$excelCode = 4;
 			}
 			// [ผู้ใช้ยืนยัน 2569-12-02] ระบบมีผลก่อนชีต: PR ที่ใช้งานอยู่ 1 ใบ ผูกรหัสแผนและจองเงินแล้ว = รับเรื่องแล้ว (ชีตต้องปรับตาม)
-			$sysReceived = $hasPr && $hasReserve && $nPr === 1;
+			// [ผู้ใช้สั่ง 2569-12-18] แผน 06 ที่สถานะในตารางแผนเป็น "อยู่ระหว่างดำเนินการ" ให้คงรอดำเนินการ แม้จอง PR แล้ว (จองแล้วไม่ได้แปลว่ารับเรื่องเสร็จ)
+			$sysReceived = $hasPr && $hasReserve && ($nPr === 1 || strpos((string) $row["plan_code"], "06-") === 0) && !(strpos((string) $row["plan_code"], "06-") === 0 && $excelCode === 3);
 			if ($sysReceived) {
 				$status = 1;
-			} elseif (strpos((string) $row["plan_code"], "05-") === 0 && $hasPr && !$hasReserve && $excelCode !== 3 && $excelCode !== 4) {
+			// [ผู้ใช้สั่ง 2569-12-18] แผน 06: สถานะ "ยกเลิก" ดูจากสถานะของแผน (sp_plan_budget.c_status) ไม่ใช่จาก PR ที่ถูกยกเลิก
+			// เพราะ PR ถูกยกเลิกแล้วแผนอาจยังไม่ยกเลิก (เช่น 06-FAM-000-070 รอออก PR ใหม่) ดูด้านล่าง: ไม่มี PR ใช้งาน + c_status ยกเลิก = 4
+			} elseif ((strpos((string) $row["plan_code"], "05-") === 0 || strpos((string) $row["plan_code"], "06-") === 0) && $hasPr && !$hasReserve && $excelCode !== 3 && $excelCode !== 4) {
 				// [ผู้ใช้ขอ 2569-12-14 เพื่อทดสอบ] แผน 05 ที่มี PR ใช้งานอยู่แต่ไม่มีการจองเงิน (เช่น ยกเลิกการจอง) = ยังไม่ได้รับเรื่อง (รับเรื่อง = จองเงินแล้ว)
 				// ยกเว้นชีตเป็น "อยู่ระหว่างดำเนินการ" (รอเงินเพื่อจอง) ให้คงเป็นรอดำเนินการ
 				$status = 2;
@@ -182,6 +190,10 @@ ORDER BY b.sp_plan_budget_id";
 				$mmPr = array();
 				preg_match_all('/PR\d{8,}/', (string) ($row["xl_pr_code"] ?? ""), $mmPr);
 				$prCodeOut = !empty($mmPr[0]) ? implode(", ", $mmPr[0]) : null;
+				// [ผู้ใช้สั่ง 2569-12-18] แผน 06 ไม่นำเข้า Excel แล้ว ข้อมูลจริงอยู่ในระบบ: ถ้าไม่มีเลข PR จาก Excel ให้ใช้ PR ที่ระบบผูกกับแผนนี้
+				if ($prCodeOut === null && strpos((string) $row["plan_code"], "06-") === 0 && $hasPr) {
+					$prCodeOut = $row["pr_code"];
+				}
 			}
 			$rows[] = array(
 				"_xl"        => $excelCode > 0 ? 1 : 0,
@@ -259,6 +271,54 @@ ORDER BY b.sp_plan_budget_id";
 			}
 			if ($extra) {
 				$rows[$i]["pr_code"] = implode(", ", array_merge($mmHave[0], $extra));
+			}
+		}
+
+		// [ผู้ใช้สั่ง 2569-12-18] แผน 06: PR ที่ระบุรหัสแผนไว้ที่ตัว PR แต่ไม่ได้ผูกในตารางผูกแผนเลย (เช่น 06-BMS-000-001 มี 5 ใบแบบนี้)
+		// ต้องนับในเลข PR และยอดที่ใช้ด้วย (เดิมนับเฉพาะ PR ที่ผูกในตาราง) เฉพาะ PR ที่ระบุรหัสแผน 06 เพียงรหัสเดียว กันนับยอดซ้ำ
+		$unlinkedPr = array();
+		$stmtU = $db->QueryParam("SET NOCOUNT ON
+SELECT LTRIM(RTRIM(t.c_code)) AS c_code, REPLACE(REPLACE(CAST(t.plan_code AS nvarchar(300)), '05- ', '05-'), '06- ', '06-') AS pc
+	, ISNULL((SELECT SUM(r.f_amt) FROM NMU_EIS..bg_reserve_money r WHERE r.pr_id = t.tor_id AND r.i_sys = 1 AND r.i_enable = 1 AND r.i_reserve = 1 AND ISNULL(r.i_last, 0) = 1 AND r.i_year = {$yearEn}), 0) AS amt
+FROM NMU_ERP..sp_tor t
+WHERE t.i_enabled = 1 AND t.plan_code LIKE '%06-%' AND t.c_code LIKE 'PR%'
+	AND NOT EXISTS (SELECT 1 FROM NMU_ERP..sp_tor_plan p WHERE p.tor_id = t.tor_id AND p.i_enabled = 1)", array());
+		while ($stmtU && ($u = $db->Fetch($stmtU))) {
+			if (preg_match_all('/06-[A-Za-z0-9-]+-[0-9]{4}/', (string) $u["pc"], $mmPc) === 1) {
+				$u["code06"] = $mmPc[0][0];
+				$unlinkedPr[] = $u;
+			}
+		}
+		foreach ($rows as $i => $r) {
+			if ($r["_linked_pr"] === null) {
+				// แผน 06 ที่มี PR ระบุรหัสแผนที่ตัว PR อย่างเดียว (ไม่มีแถวผูกแผนเลย) ยอดที่ใช้ยังเป็น 0 ให้นับยอดจองของ PR เหล่านั้นด้วย
+				if (strpos((string) $r["plan_code"], "06-") === 0 && $r["has_pr"] === 1 && (float) $r["amount"] <= 0.005) {
+					$onlyAmt = 0.0;
+					foreach ($unlinkedPr as $u) {
+						if (strcasecmp($u["code06"], $r["plan_code"]) === 0) {
+							$onlyAmt += (float) $u["amt"];
+						}
+					}
+					if ($onlyAmt > 0) {
+						$rows[$i]["amount"] += $onlyAmt;
+						$rows[$i]["remain"] -= $onlyAmt;
+					}
+				}
+				continue;
+			}
+			preg_match_all('/PR\d{8,}/', (string) $r["pr_code"], $mmHave2);
+			$add = array();
+			$addAmt = 0.0;
+			foreach ($unlinkedPr as $u) {
+				if (strcasecmp($u["code06"], $r["plan_code"]) === 0 && !in_array($u["c_code"], $mmHave2[0]) && !in_array($u["c_code"], $add)) {
+					$add[] = $u["c_code"];
+					$addAmt += (float) $u["amt"];
+				}
+			}
+			if ($add) {
+				$rows[$i]["pr_code"] = implode(", ", array_merge($mmHave2[0], $add));
+				$rows[$i]["amount"] += $addAmt;
+				$rows[$i]["remain"] -= $addAmt;
 			}
 		}
 
@@ -448,7 +508,9 @@ GROUP BY LTRIM(RTRIM(t.c_code)), r.dc_budget_type_id", array());
 					}
 				}
 				$c["fund_split"] = count($parts);
-				$c["fund_note"] = count($parts) >= 2 ? "* แบ่ง " . count($parts) . " แหล่งเงิน" : "";
+				// นับเฉพาะแหล่งเงินจริง (ไม่นับแถว "คงเหลือยังไม่ได้จอง" ที่ fid = 0)
+				$nRealFunds = count($parts) - (isset($parts[0]) ? 1 : 0);
+				$c["fund_note"] = $nRealFunds >= 2 ? "* แบ่ง " . $nRealFunds . " แหล่งเงิน" : "";
 				$rowsOut[] = $c;
 			}
 			continue;
@@ -533,7 +595,9 @@ GROUP BY LTRIM(RTRIM(t.c_code))", array());
 		preg_match_all('/PR\d{8,}/', (string) $r["pr_code"], $mmI);
 		$prs = array_values(array_unique($mmI[0]));
 		// แถวที่แยกแหล่งเงินแสดงแถวย่อยแม้เหลือใบเดียว ถ้าทั้งแผนมีหลายใบ
-		if (count($prs) >= 2 || (count($prs) === 1 && $r["fund_split"] > 1 && $r["n_pr"] >= 2)) {
+		// [ผู้ใช้สั่ง 2569-12-18] แผนรอดำเนินการที่ยังมียอดคงเหลือ แสดงแถวย่อยแม้มี PR ใบเดียว (จะเห็นยอดที่ยังรออยู่ ไม่ใช่แค่เลข PR)
+			$wipRemain = (count($prs) === 1 && intval($r["status"]) === 3 && $r["remain"] > 0.005);
+			if (count($prs) >= 2 || (count($prs) === 1 && $r["fund_split"] > 1 && $r["n_pr"] >= 2) || $wipRemain) {
 			$multiPr[$i] = $prs;
 			foreach ($prs as $p) {
 				$needPr[$p] = 1;
