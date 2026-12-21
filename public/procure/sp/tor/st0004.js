@@ -1182,6 +1182,7 @@ DeleteTor_dtl = function (record) {
 
                                                                                         // if(Ext.selectRow.set("sp_bg_edit") == 1  )
                                                                                         Ext.getCmp("winChequeID").items.items[0].getForm().loadRecord(Ext.selectRow);
+                                                                                        Ext.getCmp("tor_type_idID").show();
                                                                                         winApp.show();
                                                                                   
                                                                                         Ext.fnDisMenuEmp(Ext.isAudit);
