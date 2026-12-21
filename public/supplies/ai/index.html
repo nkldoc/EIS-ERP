@@ -3,44 +3,68 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AI ถามตอบ · Gemini</title>
+    <title>AI ถามตอบ · EIS-DOCS</title>
     <link rel="stylesheet" href="./style.css">
     <script src="./app.js" defer></script>
 </head>
 <body>
 <main>
-    <header><span class="badge">AI ถามตอบ</span><h1>ผู้ช่วยงานจัดซื้อด้วย Gemini</h1>
-        <p>เตรียมคำถามที่นี่ แล้วเปิด Gemini ด้วยบัญชี Google ของคุณในแท็บใหม่</p></header>
+    <header>
+        <span class="badge">AI ถามตอบจากคู่มือ</span>
+        <h1>ผู้ช่วยคู่มือ EIS-DOCS</h1>
+        <p>ถามวิธีใช้งานระบบ โดยให้ Gemini อ้างอิงคู่มือผู้ใช้งาน Production</p>
+        <p id="session-status" class="session-status" role="status" aria-live="polite">กำลังตรวจสอบการเข้าสู่ระบบ…</p>
+    </header>
     <ol class="flow" aria-label="ขั้นตอนใช้งาน">
-        <li><b>1</b><span>เตรียมคำถาม</span></li>
-        <li><b>2</b><span>คัดลอกข้อความ</span></li>
-        <li><b>3</b><span>เปิด Gemini และเลือกบัญชี</span></li>
-        <li><b>4</b><span>วางคำถามแล้วส่ง</span></li>
+        <li><b>1</b><span>เข้าสู่ระบบจัดซื้อ</span></li>
+        <li><b>2</b><span>ผู้ดูแลตั้งค่า Gemini API key</span></li>
+        <li><b>3</b><span>พิมพ์คำถามและยินยอมส่ง</span></li>
+        <li><b>4</b><span>ตรวจคำตอบจากคู่มือ</span></li>
     </ol>
-    <section class="card" aria-labelledby="question-title">
-        <h2 id="question-title">เตรียมคำถาม</h2>
-        <p>เลือกหัวข้อเริ่มต้น หรือพิมพ์คำถามของคุณเอง</p>
-        <div class="templates" aria-label="ตัวอย่างคำถาม">
-            <button type="button" data-template="overlap">ตรวจรับและใบกันเหลื่อม</button>
-            <button type="button" data-template="accounting">ตั้งหนี้และภาษี</button>
-            <button type="button" data-template="document">ร่างเอกสารจัดซื้อ</button>
-        </div>
-        <label for="question">คำถามที่จะนำไปใช้ใน Gemini</label>
-        <textarea id="question" rows="8" placeholder="พิมพ์รายละเอียดและคำถามที่ต้องการให้ Gemini ช่วย…"></textarea>
-        <div class="actions">
-            <button type="button" id="copy" class="primary">คัดลอกคำถาม</button>
-            <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="open">เปิด Gemini ↗</a>
-            <button type="button" id="clear">ล้างข้อความ</button>
-        </div>
-        <p id="status" role="status" aria-live="polite">คัดลอกคำถาม จากนั้นเปิด Gemini แล้ววางด้วย Ctrl+V หรือเมนูวาง</p>
+    <section class="card settings-card" id="key-settings" aria-labelledby="key-title" hidden>
+        <h2 id="key-title">ตั้งค่า Gemini API</h2>
+        <p id="key-state">กำลังตรวจสอบการตั้งค่า…</p>
+        <form id="key-form">
+            <label for="api-key">Gemini API key</label>
+            <input id="api-key" name="apiKey" type="password" minlength="20" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="วาง API key สำหรับ Gemini" required>
+            <div class="actions">
+                <button type="submit" id="save-key" class="primary" disabled>บันทึก key บนเซิร์ฟเวอร์</button>
+            </div>
+        </form>
+        <p id="key-status" role="status" aria-live="polite">key จะไม่แสดงกลับในหน้าเว็บ และผู้ใช้ที่ล็อกอินสามารถใช้ AI ได้</p>
     </section>
-    <section class="card help" aria-labelledby="account-title">
-        <h2 id="account-title">ใช้บัญชี Google ของคุณ</h2>
-        <p>เมื่อเปิด Gemini ให้ตรวจรูปโปรไฟล์มุมขวาบน หากเป็นคนละบัญชี ให้กดรูปโปรไฟล์แล้วเลือกบัญชีที่ต้องการ หากยังไม่ได้ลงชื่อเข้าใช้ ให้ลงชื่อเข้าใช้ที่หน้า Google</p>
-        <p>บัญชีในระบบจัดซื้อและบัญชี Google อาจเป็นคนละบัญชีกัน รูปโปรไฟล์ Chrome ไม่ได้ยืนยันว่าบัญชีใน Gemini เป็นบัญชีเดียวกัน</p>
-        <p>หน้า AI นี้ไม่ส่งคำถามหรือข้อมูลรายการจัดซื้อให้ Google อัตโนมัติ และไม่บันทึกข้อความที่พิมพ์ เมื่อรีเฟรชหรือปิดหน้านี้ข้อความจะหาย</p>
-        <p>หากบัญชีหน่วยงานเปิด Gemini ไม่ได้ โปรดติดต่อผู้ดูแล Google Workspace ของหน่วยงาน</p>
-        <a href="https://support.google.com/gemini/answer/13278668?hl=th" target="_blank" rel="noopener noreferrer">ดูวิธีลงชื่อเข้าใช้ Gemini จาก Google ↗</a>
+    <section class="card" aria-labelledby="question-title">
+        <h2 id="question-title">ถามเกี่ยวกับการใช้งาน</h2>
+        <p>เลือกหัวข้อเริ่มต้นหรือพิมพ์คำถาม โดย AI จะใช้เฉพาะคู่มือ EIS-DOCS Production เป็นข้อมูลอ้างอิง</p>
+        <div class="templates" aria-label="ตัวอย่างคำถาม">
+            <button type="button" data-template="workflow">ตั้งค่ากลุ่มผู้ลงนามและลำดับ Workflow อย่างไร</button>
+            <button type="button" data-template="template">นำเข้า JSON Template ต้องตรวจสอบอะไรบ้าง</button>
+            <button type="button" data-template="pin">ตั้ง PIN และปลดล็อก PIN อย่างไร</button>
+        </div>
+        <form id="chat-form">
+            <label for="question">คำถาม</label>
+            <textarea id="question" rows="5" maxlength="2000" placeholder="พิมพ์คำถามเกี่ยวกับขั้นตอนในคู่มือ…" required></textarea>
+            <label class="consent">
+                <input type="checkbox" id="privacy-consent">
+                <span>ยินยอมส่งคำถามและข้อความจากคู่มือไปยัง Google Gemini เพื่อประมวลผล ฉันจะไม่ใส่ PIN รหัสผ่าน หรือข้อมูลส่วนบุคคล/ข้อมูลลับในคำถาม</span>
+            </label>
+            <div class="actions">
+                <button type="submit" id="ask" class="primary" disabled>ถาม Gemini</button>
+                <button type="button" id="clear">ล้างคำถามและคำตอบ</button>
+            </div>
+        </form>
+        <p id="status" role="status" aria-live="polite">คำถามและคำตอบจะแสดงเฉพาะในหน้านี้ และไม่บันทึกเป็นประวัติ</p>
+    </section>
+    <section class="card answer-card" id="answer-card" aria-labelledby="answer-title" hidden>
+        <h2 id="answer-title">คำตอบ</h2>
+        <p id="answer-text"></p>
+        <p class="source-note">แหล่งอ้างอิง: คู่มือผู้ใช้งาน EIS-DOCS Production · โปรดตรวจสอบขั้นตอนกับระบบจริงก่อนดำเนินการ</p>
+    </section>
+    <section class="card help" aria-labelledby="help-title">
+        <h2 id="help-title">ข้อควรทราบ</h2>
+        <p>คำถามและเนื้อหาคู่มือจะถูกส่งไปยัง Google Gemini ผ่านเซิร์ฟเวอร์เพื่อสร้างคำตอบ ระบบนี้ใช้บัญชีที่เข้าสู่ระบบจัดซื้อ ไม่ได้ยืนยันความเป็นเจ้าของกล่องอีเมล</p>
+        <p>AI อาจตอบคลาดเคลื่อนหรือหาข้อมูลไม่พบ คำตอบเป็นคำแนะนำจากคู่มือ ไม่อนุมัติเอกสาร ไม่เปลี่ยน Workflow และไม่แทนการตรวจสอบของเจ้าหน้าที่</p>
+        <p>อย่าป้อน PIN รหัสผ่าน ข้อมูลผู้ป่วย ข้อมูลส่วนบุคคล หรือรายละเอียดจัดซื้อที่เป็นความลับ</p>
     </section>
 </main>
 </body>

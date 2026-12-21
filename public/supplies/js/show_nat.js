@@ -1883,6 +1883,18 @@ Ext.onReady(function () {
                     id: 'topToolBarID',
                     listeners: {afterrender: function () {
                         if (typeof Ext.refreshBackdateBadge === 'function') Ext.refreshBackdateBadge();
+                        if (typeof Ext.refreshAdminEditBadge === 'function') Ext.refreshAdminEditBadge();
+                        else if (!window.suppliesEditRequestsLoading) {
+                            window.suppliesEditRequestsLoading = true;
+                            var editScript = document.createElement('script');
+                            editScript.src = '/supplies/js/admin-edit-requests.js?v=20261221';
+                            editScript.onerror = function () {
+                                window.suppliesEditRequestsLoading = false;
+                                var button = Ext.getCmp('admin-edit-request-notification');
+                                if (button) button.setText('🔔 คำขอแก้ไข (!)');
+                            };
+                            document.head.appendChild(editScript);
+                        }
                     }},
                     enableOverflow: true,
                     items: [/*onlineCountLabel,*/ {
@@ -1910,6 +1922,16 @@ Ext.onReady(function () {
                                 script.onload = function () { Ext.openBackdateRequests(); };
                                 script.onerror = function () { Ext.Msg.alert('คำขอ', 'โหลดหน้าคำขอไม่สำเร็จ กรุณาลองใหม่'); };
                                 document.head.appendChild(script);
+                            }
+                        }, {
+                            xtype: 'button',
+                            id: 'admin-edit-request-notification',
+                            text: '🔔 คำขอแก้ไข',
+                            cls: 'supplies-toolbar-action supplies-admin-tools-button',
+                            tooltip: 'คำขอแก้ไข PR / PO / IR / AP / D / VAT / อื่นๆ',
+                            handler: function () {
+                                if (typeof Ext.openAdminEditRequests === 'function') Ext.openAdminEditRequests();
+                                else Ext.Msg.alert('คำขอแก้ไข', 'ยังโหลดหน้าคำขอไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่');
                             }
                         }, {
                             xtype: 'button',
