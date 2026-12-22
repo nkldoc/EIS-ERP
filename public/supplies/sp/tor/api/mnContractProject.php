@@ -5,6 +5,7 @@ include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
 require_once __DIR__ . '/PrNoneFix.php';
+require_once __DIR__ . '/projectOverlap.php';
 
 $db = new DatabaseServer();
 $date = new i_date();
@@ -23,7 +24,30 @@ $stmt3 = true;
 $ret_id = null;
 $ret_id2= null;
 $db->BeginTran();
+$projectOverlap = null;
+if (in_array($mode, array('ADD','EDIT'), true) && isset($_REQUEST['project_overlap_code']) && intval($_REQUEST['i_booking_bg'] ?? 0) === 2) {
+    $parentId = intval($_REQUEST['sp_tor_contract_id'] ?? 0);
+    if ($mode === 'EDIT') $parentId = intval($db->GetDataBySQL('SELECT parent_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=?', array(intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0))));
+    $overlapStmt = projectOverlapRows($db, $parentId);
+    while ($overlapStmt && $row = $db->Fetch($overlapStmt)) {
+        if ((string)$row['c_code_ref'] === trim((string)$_REQUEST['project_overlap_code'])) $projectOverlap = $row;
+    }
+    if (!$projectOverlap) {
+        $db->RollBackTran();
+        echo json_encode(array('success'=>false,'msg'=>'กรุณาเลือกใบกันเหลื่อมของหน่วยงานสัญญา'));
+        exit;
+    }
+}
+
 switch ($mode) {
+    case "PROJECT_OVERLAP":
+        $rows = array();
+        $overlapStmt = projectOverlapRows($db, intval($_REQUEST['sp_tor_contract_id'] ?? 0));
+        while ($overlapStmt && $row = $db->Fetch($overlapStmt)) $rows[] = $row;
+        $db->RollBackTran();
+        echo json_encode(array('success'=>(bool)$overlapStmt,'data'=>$rows));
+        exit;
+
     case "UPDATE_SIGN_NONE_FIX":
     case "UPDATE_PARENT_NONE_FIX":
         if (empty($_SESSION['user_id'])) {
@@ -1100,6 +1124,11 @@ switch ($mode) {
           }
 }
 
+if ($stmt && $stmt2 && $stmt3 && $projectOverlap) {
+    $overlapContractId = $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id']) : intval($ret_id2);
+    $stmt3 = $db->QueryParam('UPDATE dbo.sp_tor_contract SET c_overlap=?,bg_budget_dtl_overlap_id=? WHERE sp_tor_contract_id=?',
+        array($projectOverlap['c_code_ref'], $projectOverlap['id'], $overlapContractId));
+}
 if ($stmt && $stmt2 && $stmt3 && in_array($mode,array('ADD','EDIT'),true)) {
     // Read the mother from the contract relationship; never trust a posted checkbox.
     $rootContractId=intval($_REQUEST['sp_tor_contract_id'] ?? 0);

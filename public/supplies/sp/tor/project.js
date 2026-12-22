@@ -3318,6 +3318,42 @@ Ext.loadProjectParentNoneFix = function () {
     failure:function(){if(!status.destroyed)status.setValue("โหลดค่าจาก PR แม่ไม่สำเร็จ กรุณาเปิดใหม่");}
   });
 };
+Ext.updateProjectOverlap = function () {
+  var combo = Ext.getCmp("project_overlap_codeID"), amount = Ext.getCmp("project_overlap_amountID");
+  if (!combo || !amount) return;
+  var booking = Ext.getCmp("i_booking_bgID").getValue();
+  var active = Number(booking && booking.inputValue) === 2;
+  combo.setVisible(active);
+  amount.setVisible(active);
+  combo.setDisabled(!active);
+  combo.allowBlank = !active;
+  var annualRemain = Ext.getCmp("txt_project_remainID");
+  if (annualRemain) annualRemain.setVisible(!active);
+  if (combo.ownerCt) combo.ownerCt.doLayout();
+};
+Ext.showProjectOverlapAmount = function (row) {
+  var amount = Ext.getCmp("project_overlap_amountID");
+  if (!amount) return;
+  amount.setValue(row ? "วงเงินใบกัน " + Ext.util.Format.number(Number(row.get("amount")), "0,000.00") +
+    " บาท | คงเหลือ " + Ext.util.Format.number(Number(row.get("remaining")), "0,000.00") + " บาท" : "กรุณาเลือกใบกันเหลื่อม");
+};
+Ext.loadProjectOverlap = function (code) {
+  var combo = Ext.getCmp("project_overlap_codeID");
+  if (!combo) return;
+  combo.getStore().load({
+    callback: function (rows, options, success) {
+      if (combo.isDestroyed || combo.destroyed) return;
+      if (!success) {
+        Ext.getCmp("project_overlap_amountID").setValue("โหลดข้อมูลใบกันเหลื่อมไม่สำเร็จ กรุณาเปิดฟอร์มใหม่");
+        return;
+      }
+      combo.setValue(code || "");
+      var index = combo.getStore().findExact("c_code_ref", code);
+      Ext.showProjectOverlapAmount(index >= 0 ? combo.getStore().getAt(index) : null);
+    }
+  });
+  Ext.updateProjectOverlap();
+};
 formAdd = function (event, record) {
   formAdd.superclass.constructor.call(this, {
     listeners: {
@@ -3788,8 +3824,38 @@ formAdd = function (event, record) {
         listeners: {
           change: function () {
             Ext.getCmp("i_pr_type2ID").fn();
+            Ext.updateProjectOverlap();
           },
         },
+      },
+      {
+        xtype: "combo",
+        id: "project_overlap_codeID",
+        hiddenName: "project_overlap_code",
+        fieldLabel: "เลขที่ใบกันเหลื่อม",
+        width: 430,
+        mode: "local",
+        triggerAction: "all",
+        editable: false,
+        forceSelection: true,
+        hidden: true,
+        disabled: true,
+        valueField: "c_code_ref",
+        displayField: "c_code_ref",
+        store: new Ext.data.JsonStore({
+          url: "tor/api/mnContractProject.php",
+          root: "data",
+          baseParams: {mode: "PROJECT_OVERLAP", sp_tor_contract_id: Ext.selectRow.get("sp_tor_contract_id")},
+          fields: ["id", "c_code_ref", "i_year", "amount", "remaining"]
+        }),
+        listeners: {select: function (combo, row) { Ext.showProjectOverlapAmount(row); }}
+      },
+      {
+        xtype: "displayfield",
+        id: "project_overlap_amountID",
+        fieldLabel: "เงินในใบกันเหลื่อม",
+        hidden: true,
+        value: "กรุณาเลือกใบกันเหลื่อม"
       },
       {
         fieldLabel: "วงเงิน",
@@ -3954,6 +4020,7 @@ function win_project(rec, event) {
         Ext.getCmp("frm-contract-project")
           .getForm()
           .loadRecord(rec || {});
+        Ext.loadProjectOverlap(rec ? rec.get("c_overlap") : "");
         Ext.loadProjectExpenseYear();
         Ext.loadProjectParentNoneFix();
         Ext.defer(Ext.showProjectRemain, 300); // แก้ไข/แสดง : มีหมวดค่าใช้จ่ายอยู่แล้ว แสดงจำนวนเงินคงเหลือเลย
