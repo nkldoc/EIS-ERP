@@ -1651,12 +1651,19 @@ Ext.projectPeriodBudgetMessage = function (contract) {
   var periodId = Number(Ext.getCmp("hdr_periodID").getValue());
   var copy = Ext.getCmp("copy_contract_dtl_id").getValue();
   var editing = periodId > 0 && copy && copy.inputValue === "save";
-  var used = 0;
+  var used = 0, held = 0;
   Ext.getCmp("grid-periodID").getStore().each(function (row) {
+    if (editing && Number(row.get("id")) === periodId) held = cents(row.get("f_total_amt"));
     if (Number(row.get("id")) > 0 && Number(row.get("no")) < 9997 && !(editing && Number(row.get("id")) === periodId)) {
       used += cents(row.get("f_total_amt"));
     }
   });
+  var balance = Ext.getCmp("project_period_availableID");
+  if (balance && isFinite(limit) && isFinite(used) && isFinite(held)) {
+    var money = function (value) { return Ext.util.Format.number(value/100,"0,000.00"); };
+    balance.setValue(editing ? "คงเหลือ " + money(limit-used-held) + " + ยอดเดิมงวดนี้ " + money(held) +
+      " = แก้ไขได้สูงสุด " + money(limit-used) + " บาท" : "บันทึกได้สูงสุด " + money(limit-used) + " บาท");
+  }
   if (!isFinite(amount) || !isFinite(limit) || !isFinite(used)) return "กรุณาระบุวงเงินในงวดให้ถูกต้อง";
   return used + amount <= limit ? true : "วงเงินงวดรวมเกินวงเงินสีเขียว บันทึกได้อีกไม่เกิน " + Ext.util.Format.number(Math.max(0,limit-used)/100,"0,000.00") + " บาท";
 };
@@ -2037,6 +2044,7 @@ function win_hdr_period(rec, event) {
                   "text-align": "right",
                 },
               },
+              {xtype: "displayfield", id: "project_period_availableID", fieldLabel: "วงเงินที่ใช้ได้", value: ""},
               {
                 xtype: "buttongroup",
                 fieldLabel: "ของที่ได้มาในงวดสุดท้าย",
@@ -2254,6 +2262,7 @@ function win_hdr_period(rec, event) {
               {
                 fieldLabel: "",
                 id: "copy_contract_dtl_id",
+                listeners: {change: function () { Ext.projectPeriodBudgetMessage(rec); }},
                 name: "copy_contract_dtl",
                 xtype: "radiogroup",
                 columns: [150, 150],
@@ -2345,6 +2354,7 @@ function win_hdr_period(rec, event) {
             handler: function () {
               Ext.getCmp("frm-panel-periodID").getForm().reset();
               Ext.getCmp("hdr_periodID").setValue(null);
+              Ext.projectPeriodBudgetMessage(rec);
               Ext.getCmp("frm-periodID").show();
               Ext.getCmp("copy_periodID").show();
               console.log(Ext.selectRow);
@@ -2391,6 +2401,7 @@ function win_hdr_period(rec, event) {
                 Ext.getCmp("copy_periodID").show();
                 record.set("sp_tor_hdr_period_id", record.get("id"));
                 Ext.getCmp("frm-panel-periodID").getForm().loadRecord(record);
+                Ext.projectPeriodBudgetMessage(rec);
               } else if (columnIndex === grid.getColumnModel().getIndexById("i_peridEdit")) {
                 //ห้ามแก้ไข
                 //                if (record.json.i_contract_status > 1) {
@@ -2400,6 +2411,7 @@ function win_hdr_period(rec, event) {
                 Ext.getCmp("copy_periodID").show();
                 record.set("sp_tor_hdr_period_id", record.get("id"));
                 Ext.getCmp("frm-panel-periodID").getForm().loadRecord(record);
+                Ext.projectPeriodBudgetMessage(rec);
                 //                }
               } else if (columnIndex === grid.getColumnModel().getIndexById("i_peridDel")) {
                 console.log(record.json.i_contract_status);

@@ -25,6 +25,9 @@ periodCheck(projectPeriodBudgetError($db,$request)!==null);
 periodCheck(end($db->calls)[1]===array(44,0));
 $request['copy_contract_dtl']='save';$db->exists=false;
 periodCheck(projectPeriodBudgetError($db,$request)!==null);
+$db->exists=true;$db->used='576300.00';$request['sp_tor_hdr_period_id']=36;$request['f_total_amt']='632100.00';
+periodCheck(projectPeriodBudgetError($db,$request)===null);
+$request['f_total_amt']='632100.01';periodCheck(projectPeriodBudgetError($db,$request)!==null);
 foreach (array('-1','abc','1.001') as $invalid) {$request['f_total_amt']=$invalid;periodCheck(projectPeriodBudgetError($db,$request)!==null);}
 foreach ($db->calls as $call) periodCheck(strpos($call[0],'UPDLOCK,HOLDLOCK')!==false);
 echo "PASS: exact limit, excess cent, edit exclusion, copy counted, invalid scope/amount and transaction locks\n";

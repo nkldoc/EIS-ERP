@@ -9,5 +9,7 @@ assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
 amount='199400.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
 id=34;amount='343000.00';assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
 mode='copy_period';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+id=36;mode='save';amount='632100.00';assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
+amount='632100.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
 amount='-1';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
 console.log('PASS: period typing validation, exact remainder, edit and copy totals');
