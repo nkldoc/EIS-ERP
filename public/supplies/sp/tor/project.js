@@ -4017,10 +4017,11 @@ function win_project(rec, event) {
     items: frm,
     listeners: {
       afterrender: function () {
-        Ext.getCmp("frm-contract-project")
-          .getForm()
-          .loadRecord(rec || {});
-        Ext.loadProjectOverlap(rec ? rec.get("c_overlap") : "");
+        var hasRecord = rec && typeof rec.get === "function";
+        if (hasRecord) {
+          Ext.getCmp("frm-contract-project").getForm().loadRecord(rec);
+        }
+        Ext.loadProjectOverlap(hasRecord ? rec.get("c_overlap") : "");
         Ext.loadProjectExpenseYear();
         Ext.loadProjectParentNoneFix();
         Ext.defer(Ext.showProjectRemain, 300); // แก้ไข/แสดง : มีหมวดค่าใช้จ่ายอยู่แล้ว แสดงจำนวนเงินคงเหลือเลย
