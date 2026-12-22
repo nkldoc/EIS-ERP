@@ -10,6 +10,16 @@
 
 Ext.MEDSUP_IMPORT_URL = "tor/api/mnMedSupContractImport.php";
 Ext.MEDSUP_IMPORT_TEMPLATE = "tor/template/medsup_contract_import_template.xlsx";
+// เช็คลิสต์ตรวจข้อมูลส่งมอบงานก่อนส่งเบิก (ติ๊ก checkbox ใน Excel) - ดาวน์โหลดเป็นชื่อไฟล์ภาษาไทย
+Ext.MEDSUP_DELIVER_CHECKLIST = "tor/template/medsup_deliver_checklist.xlsx";
+Ext.fnMedSupChecklistDownload = function () {
+    var a = document.createElement("a");
+    a.href = Ext.MEDSUP_DELIVER_CHECKLIST + "?_dc=" + new Date().getTime();
+    a.download = "เช็คลิสต์ส่งมอบงาน-เภสัช.xlsx";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+};
 
 // คอลัมน์ในไฟล์ (แถวที่ 1 = ชื่อคอลัมน์) - ต้องตรงกับแม่แบบ Excel และ key ที่ PHP ใช้
 // (* = จำเป็น) จับคู่ด้วยชื่อคอลัมน์ ไม่ใช่ตำแหน่ง (สลับลำดับคอลัมน์ในไฟล์ได้)
@@ -1361,6 +1371,10 @@ function winMedSupImportNew(options) {
                                 xtype: "button", text: "ดาวน์โหลดแม่แบบ Excel", icon: "../images/icons/page_excel.png",
                                 handler: function () { window.open(Ext.MEDSUP_IMPORT_TEMPLATE, "_blank"); }
                             },
+                            {
+                                xtype: "button", text: "ดาวน์โหลดเช็คลิสต์ส่งมอบงาน", icon: "../images/icons/page_excel.png",
+                                handler: Ext.fnMedSupChecklistDownload
+                            },
                         ],
                     },
                     sheetCombo,
@@ -1461,6 +1475,10 @@ Ext.AppUx = function (app, menu) {
                     {
                         text: "ดาวน์โหลดแม่แบบ Excel", icon: "../images/icons/page_excel.png",
                         handler: function () { window.open(Ext.MEDSUP_IMPORT_TEMPLATE, "_blank"); }
+                    },
+                    {
+                        text: "ดาวน์โหลดเช็คลิสต์ส่งมอบงาน", icon: "../images/icons/page_excel.png",
+                        handler: Ext.fnMedSupChecklistDownload
                     },
                     "->",
                     {xtype: "tbtext", text: "ดับเบิลคลิกรายการเพื่อดูสัญญาที่นำเข้า"},
