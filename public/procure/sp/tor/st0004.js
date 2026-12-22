@@ -136,10 +136,18 @@ DeleteTor_dtl = function (record) {
     Ext.tor_type_idTxt = Ext.apply({
         tor_type_id1: {0: "แบบมีหัวงาน/ฝ่าย พิจารณาผล(ไม่เกิน 5 แสนบาท)", 1: "แบบมีคณะกรรมการ พิจารณาผล(เกิน 5 แสนแสนบาท)"},
     });
+    function hasSelectedTorType(value) {
+        var typeId = Number(value);
+        return value !== null && value !== undefined && String(value).trim() !== "" && isFinite(typeId) && typeId > 0 && Math.floor(typeId) === typeId;
+    }
     //Ext.menuCode = 'ST0005';
     Ext.status = Ext.apply({
         name: menu,
         process: function (menuCode, record) {
+            if (!hasSelectedTorType(record.get("tor_type_id"))) {
+                Ext.Msg.alert("แจ้งเตือน", "กรุณาเลือกวิธีดำเนินงานก่อนผ่านรายการ");
+                return;
+            }
             Ext.Ajax.request({
                 url: "tor/api/mnTorController.php",
                 params: {
@@ -1182,6 +1190,7 @@ DeleteTor_dtl = function (record) {
 
                                                                                         // if(Ext.selectRow.set("sp_bg_edit") == 1  )
                                                                                         Ext.getCmp("winChequeID").items.items[0].getForm().loadRecord(Ext.selectRow);
+                                                                                        Ext.getCmp("tor_type_idID").show();
                                                                                         winApp.show();
                                                                                   
                                                                                         Ext.fnDisMenuEmp(Ext.isAudit);
@@ -3088,10 +3097,10 @@ DeleteTor_dtl = function (record) {
                                                     typeAhead: false,
                                                     emptyText: "กรุณาเลือก",
                                                     validator: function (val) {
-                                                        if (!Ext.isEmpty(val)) {
+                                                        if (hasSelectedTorType(val)) {
                                                             return true;
                                                         } else {
-                                                            return "กรุณาระบุ ข้อมูลให้ถูกต้อง";
+                                                            return "กรุณาเลือกวิธีดำเนินงาน";
                                                         }
                                                     },
                                                     listeners: {
@@ -3570,6 +3579,9 @@ DeleteTor_dtl = function (record) {
                                     },
                                     handler: function () {
                                         var msg = "";
+                                        if (!hasSelectedTorType(Ext.getCmp("tor_type_idID").getValue())) {
+                                            msg += "- กรุณาเลือกวิธีดำเนินงานก่อนบันทึก\n";
+                                        }
                                             if ( [1,2].includes(Ext.getCmp("i_is_registerID").getValue().inputValue) ) {
                                                     // if(Ext.getCmp("dc_expense_budget_type_hdr_id").getValue() == null ){
                                                     //     msg +=  "- กรุณาเลือกแหล่งเงินจ่ายก่อนบันทึก" + "\n"

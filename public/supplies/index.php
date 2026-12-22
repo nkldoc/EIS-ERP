@@ -327,6 +327,9 @@ echo htmlspecialchars(
     <script type="text/javascript" src="js/contract-backdate.js?v=<?php echo filemtime(__DIR__ . '/js/contract-backdate.js'); ?>"></script>
     <script type="text/javascript" src="js/contract-alert-scheduler.js?v=<?php echo filemtime(__DIR__ . '/js/contract-alert-scheduler.js'); ?>"></script>
     <script type="text/javascript" src="js/cancel-req-alert.js?v=<?php echo filemtime(__DIR__ . '/js/cancel-req-alert.js'); ?>"></script>
+    <?php require_once __DIR__ . '/conf/presence/PresenceEnvironment.php'; ?>
+    <script>window.EISProfileLaunch={csrf:<?=json_encode(hash_hmac('sha256','supplies-profile|'.$_SESSION['user_id'],session_id()),JSON_HEX_TAG|JSON_HEX_AMP)?>,docsOrigin:<?=json_encode(PresenceEnvironment::isProduction()?'https://doc-eis.nmu.ac.th':((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off'?'https://':'http://').($_SERVER['HTTP_HOST']??'localhost')),JSON_HEX_TAG|JSON_HEX_AMP)?>};</script>
+    <script src="js/profile-launcher.js?v=20261221"></script>
     <script type="text/javascript" src="js/show_nat.js?_dc=<?php echo rand(0, 100000); ?>"></script>
     <body>
         <?php require_once __DIR__ . '/conf/presence/Presence.php'; echo Presence::script('SUPPLIES'); ?>

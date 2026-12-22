@@ -36,6 +36,13 @@ class PrReserveFake extends DatabaseServer {
 function assertPrReserve($ok){if(!$ok)throw new RuntimeException('Assertion failed');}
 function rejectedPrReserve($db,$session){try{prOverlapReserve($db,$session,6);}catch(DomainException $e){assertPrReserve($db->insertParams===null);return;}throw new RuntimeException('Invalid reservation accepted');}
 $session=array('user_id'=>20,'dc_cost_id'=>97);
+$sharedDb=new PrReserveFake();
+$sharedDb->pr['c_overlap']='65-30102-03-1-0013';
+$sharedDb->doc['c_code_ref']='65-30102-03-1-0013';
+$sharedDb->doc['dc_cost_id']=81;
+assertPrReserve(prOverlapReserve($sharedDb,$session,6)===1083);
+assertPrReserve($sharedDb->insertParams[5]===81);
+assertPrReserve(end($sharedDb->updates)[1]===array(20,97,6));
 $db=new PrReserveFake();assertPrReserve(prOverlapReserve($db,$session,6)===1083);
 assertPrReserve($db->insertParams===array('DOC',27820.0,6,2024,1,97,4,127,3));
 assertPrReserve(end($db->updates)[1]===array(20,97,6));

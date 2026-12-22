@@ -57,3 +57,25 @@ list($sql,$params)=prOverlapQuery(array('user_id'=>20,'dc_cost_id'=>108));
 verifyPrOverlap($params===array(108));
 verifyPrOverlap(strpos($sql,'ownPr')===false);
 echo "PASS: selector credits only its scoped PR-stage reservation; reserve calls retain actual balance\n";
+
+$constructionSession=array('user_id'=>60499,'dc_cost_id'=>97);
+$constructionRow=array('id'=>10168,'dc_cost_id'=>81,'c_code_ref'=>'65-30102-03-1-0013','f_remain'=>30600000);
+list($sql,$params)=prOverlapQuery($constructionSession,10168);
+verifyPrOverlap($params===array(97,81,'65-30102-03-1-0013',10168));
+verifyPrOverlap(strpos($sql,'AND (a.dc_cost_id = ? OR (a.dc_cost_id = ? AND a.c_code_ref = ?))')!==false);
+verifyPrOverlap(strpos($sql,'a.d_end_date >= CONVERT(date, GETDATE())')!==false);
+verifyPrOverlap(prOverlapValidate($constructionRow,97,false,$constructionSession)===$constructionRow);
+verifyPrOverlap(prOverlapValidate($constructionRow,97,false,array('user_id'=>20,'dc_cost_id'=>97))===$constructionRow);
+foreach(array(
+    array(array_replace($constructionRow,array('c_code_ref'=>'OTHER')),97,$constructionSession),
+    array(array_replace($constructionRow,array('dc_cost_id'=>80)),97,$constructionSession),
+    array(array_replace($constructionRow,array('f_remain'=>0)),97,$constructionSession),
+    array($constructionRow,38,$constructionSession),
+    array($constructionRow,97,array('user_id'=>60499,'dc_cost_id'=>38))
+) as $case) {
+    try {prOverlapValidate($case[0],$case[1],false,$case[2]);throw new RuntimeException('Unscoped construction document accepted');}
+    catch(DomainException $e) {}
+}
+list($sql,$params)=prOverlapQuery(array('user_id'=>60499,'dc_cost_id'=>38),10168);
+verifyPrOverlap($params===array(38,10168));
+echo "PASS: construction unit sees only the authorized former-unit document; source owner, PR owner, balance and other units remain enforced\n";

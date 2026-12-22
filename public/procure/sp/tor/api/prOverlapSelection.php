@@ -6,6 +6,12 @@ function prOverlapIsAdmin($session) {
 function prOverlapHasLegacyCost($session) {
     return ((int)($session['user_id'] ?? 0) === 61629 || (int)($session['dc_center_user'] ?? 0) === 61587) && (int)($session['dc_cost_id'] ?? 0) === 135;
 }
+function prOverlapDepartmentDocuments($session) {
+    // Construction's current unit may use this specified document of its former
+    // unit. Keep the original budget owner; do not expose all former-unit funds.
+    return (int)($session['dc_cost_id'] ?? 0) === 97
+        ? array('65-30102-03-1-0013' => 81) : array();
+}
 function prOverlapQuery($session, $id = 0, $ownPrId = 0) {
     $where = "a.d_end_date >= CONVERT(date, GETDATE())";
     $params = array();
@@ -15,6 +21,16 @@ function prOverlapQuery($session, $id = 0, $ownPrId = 0) {
         if (prOverlapHasLegacyCost($session)) {
             $where = str_replace('a.dc_cost_id = ?', 'a.dc_cost_id IN (?, ?)', $where);
             $params[] = 80;
+        }
+        $sharedDocuments = prOverlapDepartmentDocuments($session);
+        if ($sharedDocuments) {
+            $scope = 'a.dc_cost_id = ?';
+            foreach ($sharedDocuments as $code => $costId) {
+                $scope .= ' OR (a.dc_cost_id = ? AND a.c_code_ref = ?)';
+                $params[] = $costId;
+                $params[] = $code;
+            }
+            $where = str_replace('a.dc_cost_id = ?', '(' . $scope . ')', $where);
         }
     }
     if ($id > 0) { $where .= " AND a.bg_budget_dtl_overlap_id = ?"; $params[] = $id; }
@@ -50,7 +66,11 @@ function prOverlapQuery($session, $id = 0, $ownPrId = 0) {
 function prOverlapValidate($row, $owner, $admin = false, $session = array()) {
     // The former unit's documents remain available to this user's current unit.
     $legacyOwner = $row && prOverlapHasLegacyCost($session) && (int)$owner === 135 && (int)$row['dc_cost_id'] === 80;
-    if (!$row || (!$admin && !$legacyOwner && (int)$row['dc_cost_id'] !== (int)$owner)) {
+    $sharedDocuments = prOverlapDepartmentDocuments($session);
+    $sharedOwner = $row && (int)$owner === (int)($session['dc_cost_id'] ?? 0)
+        && isset($sharedDocuments[(string)($row['c_code_ref'] ?? '')])
+        && (int)$row['dc_cost_id'] === $sharedDocuments[$row['c_code_ref']];
+    if (!$row || (!$admin && !$legacyOwner && !$sharedOwner && (int)$row['dc_cost_id'] !== (int)$owner)) {
         throw new DomainException('กรุณาเลือกใบกันภายใต้หน่วยงานเจ้าของเรื่อง');
     }
     if (!isset($row['f_remain']) || (float)$row['f_remain'] <= 0) {
