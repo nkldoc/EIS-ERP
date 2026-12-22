@@ -18,6 +18,7 @@ const Ext = {getCmp: id => id === 'project_expense_yearID' ? {getValue: () => ye
 vm.runInNewContext(source.slice(start, end), {Ext});
 Ext.loadProjectExpenseYear();
 assert.equal(requests[0].params.i_year, 2027);
+assert.equal(requests[0].params.selected_id, '12');
 assert.equal(disabled, true);
 requests[0].callback({}, true, {responseText: JSON.stringify({data: [{id: '12', c_name: 'Book 2027'}]})});
 assert.equal(value, '12');
@@ -32,4 +33,9 @@ assert.equal(rows.length, 0, 'Ignore stale year response');
 requests[2].callback({}, false, {responseText: ''});
 assert.equal(alerts, 1);
 assert.equal(disabled, true, 'Do not allow selection of stale expenses after failure');
+value='';
+Ext.loadProjectExpenseYear('77');
+assert.equal(requests[3].params.selected_id,'77','Retain the saved expense even if the empty combo lost its value');
+requests[3].callback({},true,{responseText:JSON.stringify({data:[{id:'77',c_name:'Saved expense'}]})});
+assert.equal(value,'77');
 console.log('Project expense year checks passed');

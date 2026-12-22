@@ -3365,7 +3365,7 @@ Ext.loadProjectOverlap = function (code, childId) {
   var restoreSelection = function () {
     var index = store.findExact("c_code_ref", code);
     if (code && index < 0) {
-      store.add(new store.recordType({c_code_ref: code, amount: null, remaining: null}));
+      store.add(new store.recordType({c_code_ref: code, display_text: code + " (ไม่พบยอดเงิน)", amount: null, remaining: null}));
       index = store.findExact("c_code_ref", code);
     }
     combo.setValue(code);
@@ -3873,12 +3873,15 @@ formAdd = function (event, record) {
         hidden: true,
         disabled: true,
         valueField: "c_code_ref",
-        displayField: "c_code_ref",
+        displayField: "display_text",
         store: new Ext.data.JsonStore({
           url: "tor/api/mnContractProject.php",
           root: "data",
           baseParams: {mode: "PROJECT_OVERLAP", sp_tor_contract_id: Ext.selectRow.get("sp_tor_contract_id")},
-          fields: ["id", "c_code_ref", "i_year", "amount", "remaining", "own_reserved", "available"]
+          fields: ["id", "c_code_ref", "i_year", "amount", "remaining", "own_reserved", "available",
+            {name: "display_text", convert: function (value, row) {
+              return row.c_code_ref + " (" + (row.available == null ? "ไม่พบยอดเงิน" : Ext.util.Format.number(Number(row.available), "0,000.00") + " บาท") + ")";
+            }}]
         }),
         listeners: {select: function (combo, row) { Ext.showProjectOverlapAmount(row); Ext.checkProjectOverlapFunds(); }}
       },
@@ -4003,11 +4006,11 @@ formAdd = function (event, record) {
 };
 Ext.extend(formAdd, Ext.FormPanel, {});
 /*Ext.extend(formAdd*/
-Ext.loadProjectExpenseYear = function () {
+Ext.loadProjectExpenseYear = function (selectedId) {
   var yearField = Ext.getCmp('project_expense_yearID'),
     expense = Ext.getCmp('po_expense_hdr_idID');
   if (!yearField || !expense) return;
-  var year = Number(yearField.getValue()), value = expense.getValue();
+  var year = Number(yearField.getValue()), value = selectedId || expense.getValue();
   if (year >= 2400) year -= 543;
   expense.projectExpenseRequest = (expense.projectExpenseRequest || 0) + 1;
   var requestId = expense.projectExpenseRequest;
@@ -4017,7 +4020,7 @@ Ext.loadProjectExpenseYear = function () {
   expense.disable();
   Ext.Ajax.request({
     url: 'api/All_PoWorkingImpHdr.php',
-    params: {type: 'project_expense_year', i_year: year},
+    params: {type: 'project_expense_year', i_year: year, selected_id: value || ''},
     callback: function (options, success, response) {
       if (expense.isDestroyed || requestId !== expense.projectExpenseRequest) return;
       var result;
@@ -4055,7 +4058,7 @@ function win_project(rec, event) {
           Ext.getCmp("frm-contract-project").getForm().loadRecord(rec);
         }
         Ext.loadProjectOverlap(hasRecord ? rec.get("c_overlap") : "", hasRecord ? rec.get("sp_tor_contract_pro_id") : 0);
-        Ext.loadProjectExpenseYear();
+        Ext.loadProjectExpenseYear(hasRecord ? rec.get("po_expense_id") : "");
         Ext.loadProjectParentNoneFix();
         Ext.defer(Ext.showProjectRemain, 300); // แก้ไข/แสดง : มีหมวดค่าใช้จ่ายอยู่แล้ว แสดงจำนวนเงินคงเหลือเลย
       },

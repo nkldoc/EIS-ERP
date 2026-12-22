@@ -882,12 +882,13 @@ if ($_REQUEST["type"] == "dc_cost_all") {
         echo json_encode(array('success' => false, 'data' => array(), 'msg' => 'กรุณาระบุปีงบประมาณเป็น ค.ศ.'));
         exit;
     }
+    $selectedExpenseId = intval($_REQUEST['selected_id'] ?? 0);
     $sqlMain = "SELECT a.bg_expense_id, a.c_code, ISNULL(b.c_name, a.c_name) AS c_name
         FROM NMU_EIS.dbo.bg_expense a
         LEFT JOIN NMU_EIS.dbo.bg_down_temp_dc_expense b ON a.bg_expense_id = b.bg_expense_id
             AND b.i_step = 4 AND b.i_year = ?
-        WHERE a.i_enable = 1 AND a.i_last = 1 ORDER BY a.c_code";
-    $stmt = $db->QueryParam($sqlMain, array($year));
+        WHERE (a.i_enable = 1 AND a.i_last = 1) OR a.bg_expense_id = ? ORDER BY a.c_code";
+    $stmt = $db->QueryParam($sqlMain, array($year, $selectedExpenseId));
     if ($stmt) {
         while ($row = $db->Fetch($stmt)) {
             $data[] = array('id' => (string)$row['bg_expense_id'], 'c_code' => $row['c_code'],

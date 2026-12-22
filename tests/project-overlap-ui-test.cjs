@@ -39,3 +39,9 @@ available=null; assert.equal(Ext.checkProjectOverlapFunds(),false,'Do not accept
 booking=1; assert.equal(Ext.checkProjectOverlapFunds(),true);
 assert.equal(alerts,3);
 console.log('PASS: exact balance, insufficient funds, unknown balance and annual budget validation');
+const convertStart=source.indexOf('{name: "display_text", convert: function (value, row) {');
+const convertEnd=source.indexOf('}}]',convertStart);
+const config=vm.runInNewContext('('+source.slice(convertStart,convertEnd+2)+')',{Ext});
+assert.equal(config.convert(null,{c_code_ref:'DOC',available:'432700.00'}),'DOC (432700 บาท)');
+assert.equal(config.convert(null,{c_code_ref:'DOC',available:0}),'DOC (0 บาท)');
+assert(config.convert(null,{c_code_ref:'DOC',available:null}).includes('ไม่พบยอดเงิน'));
