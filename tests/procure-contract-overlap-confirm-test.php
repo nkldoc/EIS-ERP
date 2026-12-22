@@ -9,7 +9,8 @@ class ContractOverlapDb {
         return true;
     }
 }
-$source=file_get_contents(__DIR__.'/../public/procure/sp/tor/api/mnTorController.php');
+$workspace=($argv[1] ?? 'procure')==='supplies'?'supplies':'procure';
+$source=file_get_contents(__DIR__.'/../public/'.$workspace.'/sp/tor/api/mnTorController.php');
 $_SESSION=array('user_id'=>7,'dc_cost_id'=>8);$table='dbo.sp_tor';$keyName='tor_id';
 foreach(array('UPDATE_OVERLAP','EDIT_UPDATE_OVERLAP') as $mode) {
  foreach(array(0,1,2) as $slot) {
@@ -23,7 +24,7 @@ foreach(array('UPDATE_OVERLAP','EDIT_UPDATE_OVERLAP') as $mode) {
         if($db->params[0]!==2026 || end($db->params)!==2094) throw new RuntimeException('Lost selected year or PR');
     } else {
         if($db->params[6]!==2094 || end($db->params)!==50) throw new RuntimeException('Incorrect PR/contract targets');
-        $set=explode('UPDATE dbo.sp_tor_contract',$db->sql);
+        $set=preg_split('/UPDATE (?:dbo\.)?sp_tor_contract/',$db->sql);
         if(count($set)!==2 || strpos($set[0],'c_overlap')!==false) throw new RuntimeException('Overlap document saved to PR instead of contract');
         if($slot && strpos($set[1],$slot===2?'c_overlap2 = ?':'c_overlap = ?')===false) throw new RuntimeException('Incorrect overlap slot');
     }

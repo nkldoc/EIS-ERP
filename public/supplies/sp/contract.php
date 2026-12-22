@@ -130,7 +130,7 @@ class clsPageStatus
 $pg = new clsPageStatus($db, $_GET["st"] ?? $_SESSION["st"] ?? null);
 $_SESSION["st"] = $_GET["st"] ?? $_SESSION["st"] ?? null;
 $importScript = __DIR__ . '/tor/' . $pg->get_js() . '.js';
-$js = $pg->get_js() . ".js?__dc=" . (in_array($pg->get_js(), array('medSupContractImport', 'spPreBilling'), true) && is_file($importScript) ? filemtime($importScript) : __VPRODUCT_);
+$js = $pg->get_js() . ".js?__dc=" . (is_file($importScript) ? filemtime($importScript) : __VPRODUCT_);
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">

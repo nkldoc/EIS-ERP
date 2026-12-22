@@ -1379,7 +1379,6 @@ switch ($mode) {
                         {$contractOverlapSql}
                     WHERE sp_tor_contract_id = ?
                     ";
-        $arrParam[] = $data["id"];
         $stmt = $db->QueryParam($sql, $arrParam);
 
         break;

@@ -8618,7 +8618,7 @@ Ext.AppUx = function (app, menu) {
                                     },
                                     {
                                         text: "ยืนยันกันเหลื่อมที่ยังไม่ก่อหนี้",
-                                        hidden: Ext.selectRow.data.i_type_bg != 1 ? true : false,
+                                        hidden: [1, 4].indexOf(Number(Ext.selectRow.data.i_type_bg)) === -1,
                                         icon: "../images/icons/book_tabs.png",
                                         scope: this,
                                         handler: function (e) {
@@ -8627,7 +8627,7 @@ Ext.AppUx = function (app, menu) {
                                     },
                                     {
                                         text: "ยืนยันกันเหลื่อมก่อหนี้แล้ว",
-                                        hidden: Ext.selectRow.data.i_type_bg != 1 ? true : false,
+                                        hidden: [1, 4].indexOf(Number(Ext.selectRow.data.i_type_bg)) === -1,
                                         icon: "../images/icons/book_edit.png",
                                         scope: this,
                                         handler: function (e) {
