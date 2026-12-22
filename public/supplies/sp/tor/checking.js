@@ -11435,8 +11435,7 @@ function showCustomEditForm(rec) {
                                         handler: function () {
                                                 Ext.Ajax.request({
                                                         url: 'tor/api/mnCheckingController.php',
-                                                        method: 'GET', // กำหนดเป็น GET (ตัวพิมพ์ใหญ่)
-                                                        // พารามิเตอร์ที่จะถูกแนบไปกับ URL เช่น ?action=getData&id=123
+                                                        method: 'POST', // Admin API requires POST with a CSRF token.
                                                         params: {
                                                                 mode: 'generateOnetimeOTP',
                                 csrf_token: Ext.checkingAdminCsrf,
