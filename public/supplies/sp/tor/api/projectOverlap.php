@@ -7,7 +7,10 @@ function projectOverlapRows($db, $contractId) {
         o.f_total AS amount,
         o.f_total-ISNULL(r.reserved,0)-ISNULL(w.working,0) AS remaining
         FROM " . DB_NMU_EIS . "vw_bg_budget_overlap o
-        INNER JOIN dbo.sp_tor_contract c ON c.dc_cost_id=o.dc_cost_id
+        INNER JOIN dbo.sp_tor_contract c ON (c.dc_cost_id=o.dc_cost_id OR EXISTS (
+            SELECT 1 FROM dbo.sp_tor_contract child
+            WHERE child.parent_id=c.sp_tor_contract_id AND child.i_enabled=1
+              AND child.c_overlap=o.c_code_ref))
         OUTER APPLY (SELECT SUM(ISNULL(r.f_amt,0)) AS reserved
             FROM " . DB_NMU_EIS . "vw_bg_reserve_overlap r
             WHERE r.c_code_overlap=o.c_code_ref AND

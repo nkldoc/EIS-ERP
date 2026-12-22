@@ -3334,22 +3334,37 @@ Ext.updateProjectOverlap = function () {
 Ext.showProjectOverlapAmount = function (row) {
   var amount = Ext.getCmp("project_overlap_amountID");
   if (!amount) return;
+  if (row && (row.get("amount") == null || row.get("remaining") == null)) {
+    amount.setValue("ไม่พบยอดเงินของใบกันเดิม กรุณาตรวจสอบข้อมูลใบกัน");
+    return;
+  }
   amount.setValue(row ? "วงเงินใบกัน " + Ext.util.Format.number(Number(row.get("amount")), "0,000.00") +
     " บาท | คงเหลือ " + Ext.util.Format.number(Number(row.get("remaining")), "0,000.00") + " บาท" : "กรุณาเลือกใบกันเหลื่อม");
 };
 Ext.loadProjectOverlap = function (code) {
   var combo = Ext.getCmp("project_overlap_codeID");
   if (!combo) return;
+  code = String(code || "").replace(/^\s+|\s+$/g, "");
+  var store = combo.getStore();
+  var restoreSelection = function () {
+    var index = store.findExact("c_code_ref", code);
+    if (code && index < 0) {
+      store.add(new store.recordType({c_code_ref: code, amount: null, remaining: null}));
+      index = store.findExact("c_code_ref", code);
+    }
+    combo.setValue(code);
+    Ext.showProjectOverlapAmount(index >= 0 ? store.getAt(index) : null);
+  };
+  restoreSelection();
   combo.getStore().load({
     callback: function (rows, options, success) {
       if (combo.isDestroyed || combo.destroyed) return;
       if (!success) {
+        restoreSelection();
         Ext.getCmp("project_overlap_amountID").setValue("โหลดข้อมูลใบกันเหลื่อมไม่สำเร็จ กรุณาเปิดฟอร์มใหม่");
         return;
       }
-      combo.setValue(code || "");
-      var index = combo.getStore().findExact("c_code_ref", code);
-      Ext.showProjectOverlapAmount(index >= 0 ? combo.getStore().getAt(index) : null);
+      restoreSelection();
     }
   });
   Ext.updateProjectOverlap();
