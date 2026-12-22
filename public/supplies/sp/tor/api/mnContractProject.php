@@ -25,16 +25,23 @@ $ret_id = null;
 $ret_id2= null;
 $db->BeginTran();
 $projectOverlap = null;
-if (in_array($mode, array('ADD','EDIT'), true) && isset($_REQUEST['project_overlap_code']) && intval($_REQUEST['i_booking_bg'] ?? 0) === 2) {
+if (in_array($mode, array('ADD','EDIT'), true) && intval($_REQUEST['i_booking_bg'] ?? 0) === 2) {
     $parentId = intval($_REQUEST['sp_tor_contract_id'] ?? 0);
     if ($mode === 'EDIT') $parentId = intval($db->GetDataBySQL('SELECT parent_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=?', array(intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0))));
-    $overlapStmt = projectOverlapRows($db, $parentId);
+    $overlapStmt = projectOverlapRows($db, $parentId, $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0) : 0);
     while ($overlapStmt && $row = $db->Fetch($overlapStmt)) {
-        if ((string)$row['c_code_ref'] === trim((string)$_REQUEST['project_overlap_code'])) $projectOverlap = $row;
+        if ((string)$row['c_code_ref'] === trim((string)($_REQUEST['project_overlap_code'] ?? ''))) $projectOverlap = $row;
     }
     if (!$projectOverlap) {
         $db->RollBackTran();
         echo json_encode(array('success'=>false,'msg'=>'กรุณาเลือกใบกันเหลื่อมของหน่วยงานสัญญา'));
+        exit;
+    }
+    $requestedCents = projectOverlapCents($_REQUEST['f_total_amt'] ?? '');
+    $availableCents = projectOverlapCents($projectOverlap['available'] ?? '');
+    if ($requestedCents === null || $requestedCents <= 0 || $availableCents === null || $requestedCents > $availableCents) {
+        $db->RollBackTran();
+        echo json_encode(array('success'=>false,'msg'=>'เงินในใบกันเหลื่อมไม่เพียงพอ หรือวงเงินไม่ถูกต้อง กรุณาตรวจสอบวงเงินที่ใช้ได้'));
         exit;
     }
 }
@@ -42,7 +49,7 @@ if (in_array($mode, array('ADD','EDIT'), true) && isset($_REQUEST['project_overl
 switch ($mode) {
     case "PROJECT_OVERLAP":
         $rows = array();
-        $overlapStmt = projectOverlapRows($db, intval($_REQUEST['sp_tor_contract_id'] ?? 0));
+        $overlapStmt = projectOverlapRows($db, intval($_REQUEST['sp_tor_contract_id'] ?? 0), intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0));
         while ($overlapStmt && $row = $db->Fetch($overlapStmt)) $rows[] = $row;
         $db->RollBackTran();
         echo json_encode(array('success'=>(bool)$overlapStmt,'data'=>$rows));
