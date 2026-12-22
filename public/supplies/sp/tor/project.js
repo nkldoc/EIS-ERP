@@ -1640,6 +1640,26 @@ var PopCreditorForm = new Ext.Poplov_in({
   },
 });
 /*functi*/
+Ext.projectPeriodBudgetMessage = function (contract) {
+  if (!Ext.getCmp("f_total_amtID") || !Ext.getCmp("hdr_periodID") || !Ext.getCmp("copy_contract_dtl_id") || !Ext.getCmp("grid-periodID")) return true;
+  var cents = function (value) {
+    var text = String(value == null ? "" : value).replace(/,/g, "");
+    return /^\d+(\.\d{1,2})?$/.test(text) ? Math.round(Number(text) * 100) : NaN;
+  };
+  var amount = cents(Ext.getCmp("f_total_amtID").getValue());
+  var limit = cents(contract.get("f_total_amt"));
+  var periodId = Number(Ext.getCmp("hdr_periodID").getValue());
+  var copy = Ext.getCmp("copy_contract_dtl_id").getValue();
+  var editing = periodId > 0 && copy && copy.inputValue === "save";
+  var used = 0;
+  Ext.getCmp("grid-periodID").getStore().each(function (row) {
+    if (Number(row.get("id")) > 0 && Number(row.get("no")) < 9997 && !(editing && Number(row.get("id")) === periodId)) {
+      used += cents(row.get("f_total_amt"));
+    }
+  });
+  if (!isFinite(amount) || !isFinite(limit) || !isFinite(used)) return "กรุณาระบุวงเงินในงวดให้ถูกต้อง";
+  return used + amount <= limit ? true : "วงเงินงวดรวมเกินวงเงินสีเขียว บันทึกได้อีกไม่เกิน " + Ext.util.Format.number(Math.max(0,limit-used)/100,"0,000.00") + " บาท";
+};
 function win_hdr_period(rec, event) {
   var tabs = new Ext.FormPanel({
     labelWidth: 175,
@@ -1996,10 +2016,15 @@ function win_hdr_period(rec, event) {
                 id: "f_total_amtID",
                 width: 150,
                 name: "f_total_amt",
+                enableKeyEvents: true,
+                validator: function () { return Ext.projectPeriodBudgetMessage(rec); },
                 listeners: {
+                  keyup: function () { this.validate(); },
                   blur: function () {
                     var f_total = parseFloat(this.getValue().replace(/,/g, "") / 1);
                     this.setValue(Ext.floatRenderer(f_total));
+                    var warning = Ext.projectPeriodBudgetMessage(rec);
+                    if (warning !== true) Ext.Msg.alert("แจ้งเตือน", warning);
                   },
                 },
                 style: {
@@ -2256,6 +2281,8 @@ function win_hdr_period(rec, event) {
                 id: "buSaveSub2ID",
                 iconCls: "icon-save",
                 handler: function () {
+                  var budgetWarning = Ext.projectPeriodBudgetMessage(rec);
+                  if (budgetWarning !== true) { Ext.Msg.alert("แจ้งเตือน", budgetWarning); return; }
                   msg = "";
                   var formSubmit = function () {
                     form.submit({

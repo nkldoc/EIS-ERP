@@ -1,0 +1,30 @@
+<?php
+// Offline; no database connection.
+require __DIR__.'/../public/supplies/sp/tor/api/projectPeriodBudget.php';
+class PeriodBudgetDb {
+    public $calls=array(); public $used='1009000.00'; public $exists=true;
+    function QueryParam($sql,$params) {$this->calls[]=array($sql,$params);return $sql;}
+    function Fetch($sql) {
+        if (strpos($sql,'SELECT f_total_amt')===0) return array('f_total_amt'=>'1208400.00');
+        if (strpos($sql,'SELECT sp_tor_hdr_period_id')===0) return $this->exists?array('sp_tor_hdr_period_id'=>34):false;
+        return array('used'=>$this->used);
+    }
+}
+function periodCheck($v) {if (!$v) throw new Exception('Period budget test failed');}
+$db=new PeriodBudgetDb();
+$request=array('sp_tor_contract_id'=>44,'f_total_amt'=>'199,400.00');
+periodCheck(projectPeriodBudgetError($db,$request)===null);
+$request['f_total_amt']='199,400.01';
+periodCheck(projectPeriodBudgetError($db,$request)!==null);
+$request['sp_tor_hdr_period_id']=34;$request['copy_contract_dtl']='save';$request['f_total_amt']='343000.00';
+$db->used='865400.00';
+periodCheck(projectPeriodBudgetError($db,$request)===null);
+periodCheck(end($db->calls)[1]===array(44,34));
+$request['copy_contract_dtl']='copy_period';$db->used='1009000.00';
+periodCheck(projectPeriodBudgetError($db,$request)!==null);
+periodCheck(end($db->calls)[1]===array(44,0));
+$request['copy_contract_dtl']='save';$db->exists=false;
+periodCheck(projectPeriodBudgetError($db,$request)!==null);
+foreach (array('-1','abc','1.001') as $invalid) {$request['f_total_amt']=$invalid;periodCheck(projectPeriodBudgetError($db,$request)!==null);}
+foreach ($db->calls as $call) periodCheck(strpos($call[0],'UPDLOCK,HOLDLOCK')!==false);
+echo "PASS: exact limit, excess cent, edit exclusion, copy counted, invalid scope/amount and transaction locks\n";

@@ -1,0 +1,28 @@
+<?php
+require_once __DIR__ . '/projectOverlap.php';
+
+// Called inside the save transaction. Lock the contract first to serialize its period saves.
+function projectPeriodBudgetError($db, $request) {
+    $contractId = intval($request['sp_tor_contract_id'] ?? 0);
+    $periodId = intval($request['sp_tor_hdr_period_id'] ?? 0);
+    $editing = $periodId > 0 && ($request['copy_contract_dtl'] ?? '') === 'save';
+    $amount = projectOverlapCents($request['f_total_amt'] ?? '');
+    if ($amount === null || $amount < 0) return 'กรุณาระบุวงเงินในงวดให้ถูกต้อง';
+    $stmt = $db->QueryParam('SELECT f_total_amt FROM dbo.sp_tor_contract WITH (UPDLOCK,HOLDLOCK)
+        WHERE sp_tor_contract_id=? AND i_enabled=1', array($contractId));
+    $contract = $stmt ? $db->Fetch($stmt) : false;
+    if (!$contract) return 'ไม่พบสัญญาย่อยที่ใช้งาน';
+    if ($editing) {
+        $stmt = $db->QueryParam('SELECT sp_tor_hdr_period_id FROM dbo.sp_tor_hdr_period WITH (UPDLOCK,HOLDLOCK)
+            WHERE sp_tor_hdr_period_id=? AND sp_tor_contract_id=? AND i_enabled=1', array($periodId,$contractId));
+        if (!$stmt || !$db->Fetch($stmt)) return 'ไม่พบงวดที่แก้ไขในสัญญานี้';
+    }
+    $stmt = $db->QueryParam('SELECT ISNULL(SUM(f_total_amt),0) AS used FROM dbo.sp_tor_hdr_period WITH (UPDLOCK,HOLDLOCK)
+        WHERE sp_tor_contract_id=? AND i_enabled=1 AND sp_tor_hdr_period_id<>?', array($contractId,$editing?$periodId:0));
+    $row = $stmt ? $db->Fetch($stmt) : false;
+    $limit = projectOverlapCents($contract['f_total_amt']);
+    $used = $row ? projectOverlapCents($row['used']) : null;
+    if ($limit === null || $used === null) return 'ตรวจสอบวงเงินไม่สำเร็จ กรุณาลองใหม่';
+    if ($used + $amount > $limit) return 'วงเงินงวดรวมเกินวงเงินสัญญาย่อย (สีเขียว) บันทึกได้อีกไม่เกิน ' . number_format(max(0,$limit-$used)/100,2) . ' บาท';
+    return null;
+}
