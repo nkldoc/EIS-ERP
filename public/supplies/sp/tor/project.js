@@ -6941,9 +6941,9 @@ Ext.AppUx = function (app, menu) {
                         } else if (columnIndex === grid.getColumnModel().getIndexById("hdrProjectShow")) { 
                           win_project(record, "SHOW");
                         } else if (columnIndex === grid.getColumnModel().getIndexById("hdrProjectEdit")) {
-                          if (record.get("i_contract_status") > 1) {
+                          if (record.get("i_contract_status") > 1 && Ext.projectIsAdmin !== true) {
                             Ext.MessageBox.alert("แจ้งเตือน", "ผ่านรายการแล้วไม่สามารถแก้ไขรายการได้");
-                          } else if (record.get("i_overlap") > 1) {
+                          } else if (record.get("i_overlap") > 1 && Ext.projectIsAdmin !== true) {
                             Ext.MessageBox.alert("แจ้งเตือน", "จองแล้วไม่สามารถแก้ไขได้");
                           } else {
                             win_project(record, "EDIT");

@@ -129,7 +129,8 @@ class clsPageStatus
 
 $pg = new clsPageStatus($db, $_GET["st"] ?? $_SESSION["st"] ?? null);
 $_SESSION["st"] = $_GET["st"] ?? $_SESSION["st"] ?? null;
-$js = $pg->get_js() . ".js?v=20261130-inherit-nonefix-3&__dc=" . __VPRODUCT_;
+$scriptFile = __DIR__ . "/tor/" . $pg->get_js() . ".js";
+$js = $pg->get_js() . ".js?__dc=" . (is_file($scriptFile) ? filemtime($scriptFile) : __VPRODUCT_);
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -198,6 +199,7 @@ $js = $pg->get_js() . ".js?v=20261130-inherit-nonefix-3&__dc=" . __VPRODUCT_;
                 }*/
     </style>
     <script type="text/javascript">
+        Ext.projectIsAdmin = <?= json_encode((int)($_SESSION['dc_center_user'] ?? 0) === 1) ?>;
         //--------config ---------------------------------------------------------------
         Ext.menu_name = '<?PHP echo "{$pg->get_menu()}"; $_SESSION['menu'] = "{$pg->get_menu()}"; ?>';
         Ext.menu_code = '<?PHP echo "{$pg->get_code()}"; ?>';
