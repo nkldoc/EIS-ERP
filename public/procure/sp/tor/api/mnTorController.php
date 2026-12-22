@@ -6109,6 +6109,13 @@ switch ($mode) {
             exit;
         }
     case "UP_SP_TOR_HDR_PERIOD_PRO":
+        require_once __DIR__ . '/projectPeriodBudget.php';
+        $periodBudgetError = projectPeriodBudgetError($db, $_REQUEST);
+        if ($periodBudgetError !== null) {
+            $db->RollBackTran();
+            echo json_encode(array('success'=>false,'msg'=>$periodBudgetError), JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         $root = "data";
         $data = array();
         $msg = "";

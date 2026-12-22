@@ -1,6 +1,7 @@
 <?php
 
 include_once("../../conf/config.php");
+if (($_REQUEST["type"] ?? "") === "project_expense_year" && session_status() === PHP_SESSION_ACTIVE) session_write_close();
 include_once("../../lib/database/DatabaseServer.php");
 include_once("../../lib/database/apiUtil.php");
 include_once("../../lib/date/i_date.class.php");
@@ -864,6 +865,33 @@ if ($_REQUEST["type"] == "dc_cost_all") {
                 "c_name_excel" => $row["c_name"]
             );
             ${$root}[] = $temp;
+        }
+    }
+} else if ($_REQUEST["type"] == "project_expense_year") {
+    $year = filter_var($_REQUEST['i_year'] ?? null, FILTER_VALIDATE_INT);
+    if (!$year || $year < 1900 || $year > 2200) {
+        http_response_code(400);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('success' => false, 'data' => array(), 'msg' => 'กรุณาระบุปีงบประมาณเป็น ค.ศ.'));
+        exit;
+    }
+    $selectedExpenseId = intval($_REQUEST['selected_id'] ?? 0);
+    $sqlMain = "SELECT a.bg_expense_id, a.c_code, ISNULL(b.c_name, a.c_name) AS c_name
+        FROM (
+            SELECT bg_expense_id,c_code,c_name FROM NMU_EIS.dbo.bg_expense
+            WHERE i_enable=1 AND i_last=1
+            UNION ALL
+            SELECT bg_expense_id,c_code,c_name FROM NMU_EIS.dbo.bg_expense
+            WHERE bg_expense_id=? AND (i_enable<>1 OR i_enable IS NULL OR i_last<>1 OR i_last IS NULL)
+        ) a
+        LEFT JOIN NMU_EIS.dbo.bg_down_temp_dc_expense b ON a.bg_expense_id = b.bg_expense_id
+            AND b.i_step = 4 AND b.i_year = ?
+        ORDER BY a.c_code";
+    $stmt = $db->QueryParam($sqlMain, array($selectedExpenseId, $year));
+    if ($stmt) {
+        while ($row = $db->Fetch($stmt)) {
+            $data[] = array('id' => (string)$row['bg_expense_id'], 'c_code' => $row['c_code'],
+                'c_name' => $row['c_code'] . ' : ' . $row['c_name'], 'c_name_excel' => $row['c_name']);
         }
     }
 } else if ($_REQUEST["type"] == "po_expense_expire") {

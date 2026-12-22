@@ -5,6 +5,7 @@ include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
 
+require_once __DIR__ . '/projectOverlap.php';
 $db = new DatabaseServer();
 $date = new i_date();
 $util = new apiUtil();
@@ -22,7 +23,56 @@ $stmt3 = true;
 $ret_id = null;
 $ret_id2= null;
 $db->BeginTran();
+$projectOverlap = null;
+if (in_array($mode, array('ADD','EDIT'), true) && intval($_REQUEST['i_booking_bg'] ?? 0) === 2) {
+    $parentId = intval($_REQUEST['sp_tor_contract_id'] ?? 0);
+    if ($mode === 'EDIT') $parentId = intval($db->GetDataBySQL('SELECT parent_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=?', array(intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0))));
+    $overlapStmt = projectOverlapRows($db, $parentId, $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0) : 0);
+    while ($overlapStmt && $row = $db->Fetch($overlapStmt)) {
+        if ((string)$row['c_code_ref'] === trim((string)($_REQUEST['project_overlap_code'] ?? ''))) $projectOverlap = $row;
+    }
+    if (!$projectOverlap) {
+        $db->RollBackTran();
+        echo json_encode(array('success'=>false,'msg'=>'กรุณาเลือกใบกันเหลื่อมของหน่วยงานสัญญา'));
+        exit;
+    }
+    $requestedCents = projectOverlapCents($_REQUEST['f_total_amt'] ?? '');
+    $availableCents = projectOverlapCents($projectOverlap['available'] ?? '');
+    if ($requestedCents === null || $requestedCents <= 0 || $availableCents === null || $requestedCents > $availableCents) {
+        $db->RollBackTran();
+        echo json_encode(array('success'=>false,'msg'=>'เงินในใบกันเหลื่อมไม่เพียงพอ หรือวงเงินไม่ถูกต้อง กรุณาตรวจสอบวงเงินที่ใช้ได้'));
+        exit;
+    }
+}
+
+
 switch ($mode) {
+    case "PLAN_BUDGET_TYPE":
+        // แหล่งเงินตามแผนงบประมาณ (NMU_EIS..bg_budget_hdr_plan / bg_budget_dtl_plan) ของรหัสงบประมาณ + ปีงบ (ค.ศ.)
+        // ใช้ตั้งค่าแหล่งเงินอัตโนมัติในฟอร์ม PR ย่อยโครงการต่อเนื่อง (project.js) - อ่านอย่างเดียว
+        $root = "data";
+        $sqlMain = "SELECT DISTINCT h.dc_expense_budget_type_id
+                      FROM " . DB_NMU_EIS . "bg_budget_dtl_plan d
+                      INNER JOIN " . DB_NMU_EIS . "bg_budget_hdr_plan h ON h.bg_budget_hdr_plan_id = d.bg_budget_hdr_plan_id
+                     WHERE h.i_enable = 1 AND d.bg_expense_id = ? AND h.i_year = ?";
+        $stmt = $db->QueryParam($sqlMain, array(intval($_REQUEST["bg_expense_id"] ?? 0), intval($_REQUEST["i_year"] ?? 0)));
+        ${$root} = array();
+        while ($stmt && $row = $db->Fetch($stmt)) {
+            ${$root}[] = array("dc_expense_budget_type_id" => intval($row["dc_expense_budget_type_id"]));
+        }
+        $db->RollBackTran();
+        echo json_encode(array("success" => true, "totalCount" => count(${$root}), $root => ${$root}));
+        exit;
+
+    case "PROJECT_OVERLAP":
+        $rows = array();
+        $overlapStmt = projectOverlapRows($db, intval($_REQUEST['sp_tor_contract_id'] ?? 0), intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0));
+        while ($overlapStmt && $row = $db->Fetch($overlapStmt)) $rows[] = $row;
+        $db->RollBackTran();
+        echo json_encode(array('success'=>(bool)$overlapStmt,'data'=>$rows));
+        exit;
+
+
     case "REQUEST_EXT_CONTRACT": 
         $data['sp_tor_id'] = $db->GetDataBySQL("SELECT sp_tor_id FROM dbo.sp_tor_contract where sp_tor_contract_id=?", array($data["sp_tor_contract_id"]));
         $sp_tor_id = $data['sp_tor_id'];
@@ -1012,6 +1062,11 @@ switch ($mode) {
         break;
 }
 
+if ($stmt && $stmt2 && $stmt3 && $projectOverlap) {
+    $overlapContractId = $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id']) : intval($ret_id2);
+    $stmt3 = $db->QueryParam('UPDATE dbo.sp_tor_contract SET c_overlap=?,bg_budget_dtl_overlap_id=? WHERE sp_tor_contract_id=?',
+        array($projectOverlap['c_code_ref'], $projectOverlap['id'], $overlapContractId));
+}
 if ($stmt && $stmt2 && $stmt3) {
     $db->CommitTran();
     $re = array("reval" => 0, "success" => "Success", "msg" => "บันทึกเรียบร้อยแล้ว", "sp_tor_id" => intVal($ret_id), "sp_tor_contract_id" => intVal($ret_id2));

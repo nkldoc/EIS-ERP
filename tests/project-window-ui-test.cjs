@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('public/supplies/sp/tor/project.js', 'utf8');
+const source = fs.readFileSync(`public/${process.argv[2] === 'procure' ? 'procure' : 'supplies'}/sp/tor/project.js`, 'utf8');
 const start = source.indexOf('function win_project(');
 const end = source.indexOf('function i_alertID_Change()', start);
 for (const [mode, rec] of [
@@ -25,6 +25,6 @@ for (const [mode, rec] of [
   };
   vm.runInNewContext(source.slice(start, end), context);
   context.win_project(rec, mode);
-  assert.deepEqual(calls, [...(mode === 'ADD' ? [] : ['record']), 'overlap', 'year', 'parent', 'remain']);
+  assert.deepEqual(calls, [...(mode === 'ADD' ? [] : ['record']), 'overlap', 'year', ...(process.argv[2] === 'procure' ? [] : ['parent']), 'remain']);
 }
 console.log('PASS: ADD with empty/missing record and EDIT/SHOW initialize all project fields');

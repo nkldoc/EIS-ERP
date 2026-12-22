@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('public/supplies/sp/tor/project.js', 'utf8');
+const source = fs.readFileSync(`public/${process.argv[2] === 'procure' ? 'procure' : 'supplies'}/sp/tor/project.js`, 'utf8');
 let booking = 1, request, visible, disabled, text, code;
 const row = {get: key => ({c_code_ref:'69-102-03-1-1837',amount:1208400,remaining:432700}[key])};
 let rows = [row];

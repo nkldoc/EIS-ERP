@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('public/supplies/sp/tor/project.js', 'utf8');
+const source = fs.readFileSync(`public/${process.argv[2] === 'procure' ? 'procure' : 'supplies'}/sp/tor/project.js`, 'utf8');
 const marker = 'getIndexById("hdrProjectEdit")) {';
 const start = source.indexOf(marker) + marker.length;
 const end = source.indexOf('} else if (columnIndex', start);

@@ -1,7 +1,8 @@
 <?php
 // Isolated SQL contract and save-path tests; no database connection.
 define('DB_NMU_EIS', 'NMU_EIS..');
-require __DIR__ . '/../public/supplies/sp/tor/api/projectOverlap.php';
+$workspace=($argv[2] ?? '')==='procure'?'procure':'supplies';
+require __DIR__ . '/../public/'.$workspace.'/sp/tor/api/projectOverlap.php';
 function checkProjectOverlap($value) { if (!$value) throw new Exception('Project overlap assertion failed'); }
 checkProjectOverlap(projectOverlapCents('1,208,400.00')===120840000);
 checkProjectOverlap(projectOverlapCents('1208400.0000')===120840000);
@@ -29,8 +30,8 @@ checkProjectOverlap($db->calls[1][1]===array(0,77,1,38));
 projectOverlapRows($db,77,88);
 checkProjectOverlap($db->calls[2][1]===array(88,77,1,38));
 $creditSql=$db->calls[2][0];
-foreach (array('currentChild.parent_id=c.sp_tor_contract_id','currentChild.sp_tor_id=b.pr_id','b.i_sys=1 AND b.i_reserve=2','b.c_code_overlap=o.c_code_ref') as $guard) checkProjectOverlap(strpos($creditSql,$guard)!==false);
-$source=file_get_contents(__DIR__.'/../public/supplies/sp/tor/api/mnContractProject.php');
+foreach (array('currentChild.parent_id=c.sp_tor_contract_id','currentChild.sp_tor_id=b.pr_id','b.i_sys='.($workspace==='procure'?3:1).' AND b.i_reserve=2','b.c_code_overlap=o.c_code_ref') as $guard) checkProjectOverlap(strpos($creditSql,$guard)!==false);
+$source=file_get_contents(__DIR__.'/../public/'.$workspace.'/sp/tor/api/mnContractProject.php');
 $start=strpos($source,'$projectOverlap = null;');
 $end=strpos($source,'switch ($mode)', $start);
 $mode='EDIT';
@@ -50,7 +51,7 @@ if (($argv[1] ?? '') === 'invalid' || ($argv[1] ?? '') === 'insufficient') {
 eval(substr($source,$start,$end-$start));
 checkProjectOverlap($projectOverlap['id']===9);
 $start=strpos($source,'if ($stmt && $stmt2 && $stmt3 && $projectOverlap)');
-$end=strpos($source,"if (\$stmt && \$stmt2 && \$stmt3 && in_array",$start);
+$end=strpos($source,"if (\$stmt && \$stmt2 && \$stmt3".($workspace==='procure'?') {':' && in_array'),$start+1);
 $stmt=$stmt2=$stmt3=true;
 eval(substr($source,$start,$end-$start));
 $last=end($db->calls);

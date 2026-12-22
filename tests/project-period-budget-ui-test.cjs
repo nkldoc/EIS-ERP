@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('public/supplies/sp/tor/project.js','utf8');
+const source=fs.readFileSync(`public/${process.argv[2] === 'procure' ? 'procure' : 'supplies'}/sp/tor/project.js`,'utf8');
 let amount='199,400.00',id=0,mode='save';
 const rows=[{id:34,no:1,f_total_amt:'143,600.00'},{id:35,no:2,f_total_amt:'432,700.00'},{id:36,no:3,f_total_amt:'432,700.00'},{no:9998,f_total_amt:'<span>1208400</span>'}];
 const Ext={getCmp:key=>({f_total_amtID:{getValue:()=>amount},hdr_periodID:{getValue:()=>id},copy_contract_dtl_id:{getValue:()=>({inputValue:mode})},'grid-periodID':{getStore:()=>({each:fn=>rows.forEach(data=>fn({get:key=>data[key]}))})}}[key]),util:{Format:{number:String}}};

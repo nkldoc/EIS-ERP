@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('public/supplies/sp/tor/project.js', 'utf8');
+const source = fs.readFileSync(`public/${process.argv[2] === 'procure' ? 'procure' : 'supplies'}/sp/tor/project.js`, 'utf8');
 const start = source.indexOf('Ext.loadProjectExpenseYear = function');
 const end = source.indexOf('function win_project(', start);
 let year = 2570, value = '12', disabled = false, rows = [], alerts = 0;

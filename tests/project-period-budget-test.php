@@ -1,6 +1,7 @@
 <?php
 // Offline; no database connection.
-require __DIR__.'/../public/supplies/sp/tor/api/projectPeriodBudget.php';
+$workspace=($argv[1] ?? '')==='procure'?'procure':'supplies';
+require __DIR__.'/../public/'.$workspace.'/sp/tor/api/projectPeriodBudget.php';
 class PeriodBudgetDb {
     public $calls=array(); public $used='1009000.00'; public $exists=true;
     function QueryParam($sql,$params) {$this->calls[]=array($sql,$params);return $sql;}
