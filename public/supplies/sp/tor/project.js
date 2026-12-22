@@ -4051,17 +4051,28 @@ Ext.loadProjectExpenseYear = function (selectedId) {
   if (!yearField || !expense) return;
   var year = Number(yearField.getValue()), value = selectedId || expense.getValue();
   if (year >= 2400) year -= 543;
+  if (expense.projectExpensePendingYear === year && (!selectedId || String(selectedId) === String(expense.projectExpensePendingValue))) return;
   expense.projectExpenseRequest = (expense.projectExpenseRequest || 0) + 1;
   var requestId = expense.projectExpenseRequest;
+  if (expense.projectExpenseLoadedYear === year && (!selectedId || expense.getStore().findExact('id', String(selectedId)) >= 0)) {
+    expense.projectExpensePendingYear = null;
+    if (selectedId) expense.setValue(selectedId);
+    expense.enable();
+    return;
+  }
   expense.getStore().removeAll();
   expense.clearValue();
   if (!year) return;
   expense.disable();
+  expense.projectExpenseLoadedYear = null;
+  expense.projectExpensePendingYear = year;
+  expense.projectExpensePendingValue = value;
   Ext.Ajax.request({
     url: 'api/All_PoWorkingImpHdr.php',
     params: {type: 'project_expense_year', i_year: year, selected_id: value || ''},
     callback: function (options, success, response) {
       if (expense.isDestroyed || requestId !== expense.projectExpenseRequest) return;
+      expense.projectExpensePendingYear = null;
       var result;
       try { result = Ext.decode(response.responseText); } catch (e) {}
       if (!success || !result || !Ext.isArray(result.data) || result.success === false) {
@@ -4069,6 +4080,7 @@ Ext.loadProjectExpenseYear = function (selectedId) {
         return;
       }
       expense.getStore().loadData(result);
+      expense.projectExpenseLoadedYear = year;
       expense.enable();
       if (value && expense.getStore().findExact('id', String(value)) >= 0) {
         expense.setValue(value);
