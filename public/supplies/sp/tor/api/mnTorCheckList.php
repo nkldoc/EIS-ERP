@@ -293,8 +293,7 @@ switch ($mode) {
                 . implode(' AND ', $checkingDateConditions) . ')';
         }
         // Use the same NMU creditor master and tax address fields as DcCreditorTax_nmu.
-        $vendorSelect = $isVendorOperations ? ", vendor.c_name AS creditor_name,
-            LTRIM(RTRIM(CONCAT(
+        $creditorAddressSql = "LTRIM(RTRIM(CONCAT(
                 CASE WHEN NULLIF(LTRIM(RTRIM(vendor.tax_c_branch)),'') IS NOT NULL THEN ' สาขา ' + vendor.tax_c_branch ELSE '' END,
                 CASE WHEN NULLIF(LTRIM(RTRIM(vendor.tax_c_bldg)),'') IS NOT NULL THEN ' อาคาร ' + vendor.tax_c_bldg ELSE '' END,
                 CASE WHEN NULLIF(LTRIM(RTRIM(vendor.tax_c_room_no)),'') IS NOT NULL THEN ' ห้อง ' + vendor.tax_c_room_no ELSE '' END,
@@ -308,7 +307,9 @@ switch ($mode) {
                 CASE WHEN NULLIF(LTRIM(RTRIM(vendor.tax_c_district)),'') IS NOT NULL THEN ' อำเภอ/เขต ' + vendor.tax_c_district ELSE '' END,
                 CASE WHEN NULLIF(LTRIM(RTRIM(vendor.tax_c_province)),'') IS NOT NULL THEN ' จังหวัด ' + vendor.tax_c_province ELSE '' END,
                 CASE WHEN NULLIF(LTRIM(RTRIM(vendor.tax_c_post_code)),'') IS NOT NULL THEN ' ' + vendor.tax_c_post_code ELSE '' END
-            ))) AS creditor_address,
+            )))";
+        $vendorSelect = $isVendorOperations ? ", vendor.c_name AS creditor_name,
+            {$creditorAddressSql} AS creditor_address,
             vendor.c_tax_number_imp AS vendor_tax_number,
             (SELECT TOP 1 inspectionUser.c_full_name
              FROM dbo.sp_check_period_hdr inspection
@@ -324,6 +325,23 @@ switch ($mode) {
             INNER JOIN NMU.dbo.dc_creditor cr ON cr.dc_creditor_id = ct.dc_creditor_id
             WHERE ct.sp_tor_id = s.tor_id AND ct.i_enabled = 1 ORDER BY ct.sp_tor_contract_id DESC
         ) vendor " : '';
+        if ($isExportExcel && !$isVendorOperations) {
+            // ไฟล์ Excel ปกติ: ที่อยู่ผู้ขาย/ผู้รับจ้าง ใช้ผู้ขายรายเดียวกับคอลัมน์ dc_creditor_name
+            // บัญชีธนาคารผู้ขาย: บัญชีที่ใช้งาน เอาบัญชีหลัก (i_main=1) ก่อน
+            $vendorSelect = ", {$creditorAddressSql} AS creditor_address
+            , vendorBank.bank_name AS creditor_bank_name, vendorBank.c_code AS creditor_bank_acc";
+            $vendorJoin = " OUTER APPLY (
+            SELECT TOP 1 cr.* FROM NMU.dbo.dc_creditor cr
+            WHERE cr.dc_creditor_id = (select top 1 isnull(dc_creditor_id,0) from sp_tor_contract where sp_tor_id = a.tor_id)
+        ) vendor
+        OUTER APPLY (
+            SELECT TOP 1 ba.c_code, bk.c_name AS bank_name
+            FROM NMU.dbo.dc_bank_acc_creditor ba
+            LEFT JOIN NMU.dbo.dc_bank bk ON bk.dc_bank_id = ba.dc_bank_id
+            WHERE ba.dc_creditor_id = vendor.dc_creditor_id AND ba.i_enable = 1
+            ORDER BY CASE WHEN ba.i_main = 1 THEN 0 ELSE 1 END, ba.dc_bank_acc_creditor_id DESC
+        ) vendorBank ";
+        }
         // ไฟล์ Excel: วันที่ตรวจรับล่าสุดของ PR (ถ้ากรองตามวันที่ตรวจรับ ให้เอาเฉพาะที่อยู่ในช่วงที่กรอง)
         // วันที่ผ่านการตรวจรูปแบบ Y-m-d ข้างบนแล้ว จึงใส่ในคำสั่งได้อย่างปลอดภัย
         $checkingSelect = '';
@@ -700,6 +718,9 @@ switch ($mode) {
                 'c_name' => 'ชื่อรายการ',
                 'code' => 'เลขที่สัญญา',
                 'dc_creditor_name' => 'ผู้ขาย/ผู้รับจ้าง',
+                'creditor_address' => 'ที่อยู่ผู้ขาย/ผู้รับจ้าง',
+                'creditor_bank_name' => 'ธนาคารผู้ขาย',
+                'creditor_bank_acc' => 'เลขบัญชีผู้ขาย',
                 'c_tax_number_imp' => 'เลขประจำตัวผู้เสียภาษี',
                 'f_total_amt' => 'จำนวนเงิน PR',
                 'f_total_contract' => 'จำนวนเงินสัญญา',
