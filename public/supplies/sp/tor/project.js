@@ -3537,7 +3537,7 @@ formAdd = function (event, record) {
         typeAhead: false,
         emptyText: "กรุณาเลือกปีงบประมาณ...",
         listeners: {
-          select: function () { Ext.loadProjectExpenseYear(); },
+          select: function () { Ext.loadProjectExpenseYear(undefined, true); },
           afterrender: function () {
             this.fn = function () {};
           },
@@ -3617,6 +3617,9 @@ formAdd = function (event, record) {
             valueField: "id",
             displayField: "c_name",
             id: "po_expense_hdr_idID",
+            onTriggerClick: function () {
+              Ext.loadProjectExpenseYear(undefined, false, true);
+            },
             hiddenName: "po_expense_id",
             triggerAction: "all",
             forceSelection: true,
@@ -3633,6 +3636,11 @@ formAdd = function (event, record) {
                         Ext.setBudgetTypeFromPlan(); // เลือกหมวดค่าใช้จ่าย -> แหล่งเงินตามแผน
                       },
                       beforequery: function (q) {
+                        if (this.projectExpenseLoadedOnly || !this.projectExpenseLoadedYear) {
+                          q.cancel = true;
+                          Ext.loadProjectExpenseYear(undefined, false, true);
+                          return;
+                        }
                         if (q.query) {
                           var length = q.query.length;
                           q.query = new RegExp(Ext.escapeRe(q.query));
@@ -4060,47 +4068,67 @@ formAdd = function (event, record) {
 };
 Ext.extend(formAdd, Ext.FormPanel, {});
 /*Ext.extend(formAdd*/
-Ext.loadProjectExpenseYear = function (selectedId) {
+Ext.loadProjectExpenseYear = function (selectedId, selectedOnly, openList) {
   Ext.resetProjectRemain();
   var yearField = Ext.getCmp('project_expense_yearID'),
     expense = Ext.getCmp('po_expense_hdr_idID');
   if (!yearField || !expense) return;
   var year = Number(yearField.getValue()), value = selectedId || expense.getValue();
   if (year >= 2400) year -= 543;
-  if (expense.projectExpensePendingYear === year && (!selectedId || String(selectedId) === String(expense.projectExpensePendingValue))) return;
+  var selectedKey = String(value || '');
+  if (expense.projectExpensePendingYear === year && expense.projectExpensePendingOnly === !!selectedOnly && selectedKey === String(expense.projectExpensePendingValue || '')) {
+    if (openList) expense.projectExpenseOpenList = true;
+    return;
+  }
   expense.projectExpenseRequest = (expense.projectExpenseRequest || 0) + 1;
   var requestId = expense.projectExpenseRequest;
-  if (expense.projectExpenseLoadedYear === year && (!selectedId || expense.getStore().findExact('id', String(selectedId)) >= 0)) {
+  if (expense.projectExpenseLoadedYear === year && (!expense.projectExpenseLoadedOnly || (selectedOnly && expense.projectExpenseLoadedId === selectedKey)) && (!selectedId || expense.getStore().findExact('id', String(selectedId)) >= 0)) {
     expense.projectExpensePendingYear = null;
     if (selectedId) expense.setValue(selectedId);
     expense.enable();
+    if (openList) Ext.form.ComboBox.prototype.onTriggerClick.call(expense);
     return;
   }
   expense.getStore().removeAll();
   expense.clearValue();
+  expense.projectExpenseOpenList = !!openList;
+  if (selectedOnly && !value) {
+    expense.projectExpensePendingYear = null;
+    expense.projectExpenseLoadedYear = null;
+    expense.enable();
+    return;
+  }
   if (!year) return;
   expense.disable();
   expense.projectExpenseLoadedYear = null;
   expense.projectExpensePendingYear = year;
   expense.projectExpensePendingValue = value;
+  expense.projectExpensePendingOnly = !!selectedOnly;
   Ext.Ajax.request({
     url: 'api/All_PoWorkingImpHdr.php',
-    params: {type: 'project_expense_year', i_year: year, selected_id: value || ''},
+    params: {type: 'project_expense_year', i_year: year, selected_id: value || '', selected_only: selectedOnly ? '1' : '0'},
     callback: function (options, success, response) {
       if (expense.isDestroyed || requestId !== expense.projectExpenseRequest) return;
       expense.projectExpensePendingYear = null;
       var result;
       try { result = Ext.decode(response.responseText); } catch (e) {}
       if (!success || !result || !Ext.isArray(result.data) || result.success === false) {
+        expense.enable();
         Ext.Msg.alert('แจ้งเตือน', 'โหลดหมวดค่าใช้จ่ายตามปีงบประมาณไม่สำเร็จ กรุณาเลือกปีอีกครั้ง');
         return;
       }
       expense.getStore().loadData(result);
       expense.projectExpenseLoadedYear = year;
+      expense.projectExpenseLoadedOnly = !!selectedOnly;
+      expense.projectExpenseLoadedId = selectedKey;
       expense.enable();
       if (value && expense.getStore().findExact('id', String(value)) >= 0) {
         expense.setValue(value);
         Ext.resetProjectRemain();
+      }
+      if (expense.projectExpenseOpenList) {
+        expense.projectExpenseOpenList = false;
+        Ext.form.ComboBox.prototype.onTriggerClick.call(expense);
       }
     }
   });
@@ -4125,7 +4153,7 @@ function win_project(rec, event) {
           Ext.getCmp("frm-contract-project").getForm().loadRecord(rec);
         }
         Ext.loadProjectOverlap(hasRecord ? rec.get("c_overlap") : "", hasRecord ? rec.get("sp_tor_contract_pro_id") : 0);
-        Ext.loadProjectExpenseYear(hasRecord ? rec.get("po_expense_id") : "");
+        Ext.loadProjectExpenseYear(hasRecord ? rec.get("po_expense_id") : "", true);
         Ext.loadProjectParentNoneFix();
       },
     },
