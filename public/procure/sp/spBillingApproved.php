@@ -11,6 +11,8 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 $i_is_ap = $_REQUEST["i_is_ap"] ?? null;
+require_once dirname(__DIR__, 3) . '/app/BillingUploadConfig.php';
+$billingUploadConfig = BillingUploadConfig::read(false);
 // This standalone billing page loads its own script below; no TOR status is required.
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -83,6 +85,9 @@ $i_is_ap = $_REQUEST["i_is_ap"] ?? null;
         //--------config ---------------------------------------------------------------
         Ext.menu_name = 'อัพโหลด PDF เอกสารก่อส่งเบิก';
         Ext.appFromAp = <?PHP echo ($i_is_ap == true) ? 1 : 0; ?>;
+        Ext.billingUploadConfig = <?= json_encode($billingUploadConfig) ?>;
+        Ext.billingUploadAdmin = <?= (int)($_SESSION['dc_center_user'] ?? 0) === 1 ? 'true' : 'false' ?>;
+        Ext.billingUploadCsrf = <?= json_encode(WorkspaceSecurity::csrfToken()) ?>;
         //?i_is_ap=true
         Ext.DateCreate = new Date('2023-10-20').format("d-m-Y");
 //        Ext.DateCreate = new Date().format("d-m-Y");

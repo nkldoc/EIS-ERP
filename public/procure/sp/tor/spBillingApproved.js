@@ -983,8 +983,8 @@ Ext.AppUx = function (app, menu) {
                                     Ext.MessageBox.alert("อัพโหลดไม่สำเร็จ", "กรุณาเลือกไฟล์ PDF ที่มีข้อมูล");
                                     return false;
                                 }
-                                if (file.size > 52428800) {
-                                    Ext.MessageBox.alert("อัพโหลดไม่สำเร็จ", "รองรับไฟล์ PDF ขนาดสูงสุด 50 MB");
+                                if (file.size > Ext.billingUploadConfig.max_mb * 1048576) {
+                                    Ext.MessageBox.alert("อัพโหลดไม่สำเร็จ", "รองรับไฟล์ PDF ขนาดสูงสุด " + Ext.billingUploadConfig.max_mb + " MB");
                                     return false;
                                 }
                                 const billingId = Ext.selectRow.get('id');
@@ -1347,6 +1347,44 @@ Ext.AppUx = function (app, menu) {
         });
 
         menu.addSeparator();
+        if (Ext.billingUploadAdmin) tb.add({
+            text: "ตั้งค่าขนาดอัปโหลด",
+            handler: function () {
+                Ext.Ajax.request({
+                    url: '../api/billingUploadConfig.php', method: 'GET',
+                    success: function (response) {
+                        var result;
+                        try { result = Ext.decode(response.responseText); } catch (e) {}
+                        if (!result || !result.success) { Ext.Msg.alert('แจ้งเตือน', 'อ่าน config ไม่สำเร็จ'); return; }
+                        var field = new Ext.form.NumberField({fieldLabel: 'ขนาดสูงสุด (MB)', value: result.data.max_mb,
+                            minValue: 1, maxValue: result.data.ceiling_mb, allowDecimals: false, allowBlank: false});
+                        var win = new Ext.Window({title: 'ตั้งค่าขนาดไฟล์ PDF', width: 430, autoHeight: true, modal: true,
+                            layout: 'form', bodyStyle: 'padding:15px', labelWidth: 140,
+                            items: [field, {xtype: 'displayfield', value: 'เซิร์ฟเวอร์รองรับสูงสุด ' + result.data.ceiling_mb + ' MB'}],
+                            buttons: [{text: 'บันทึก', handler: function () {
+                                if (!field.isValid()) return;
+                                var button = this;
+                                button.disable();
+                                Ext.Ajax.request({url: '../api/billingUploadConfig.php', method: 'POST',
+                                    params: {max_mb: field.getValue(), csrf_token: Ext.billingUploadCsrf},
+                                    success: function (saved) {
+                                        var data;
+                                        try { data = Ext.decode(saved.responseText); } catch (e) {}
+                                        if (!data || !data.success) { button.enable(); Ext.Msg.alert('แจ้งเตือน', 'บันทึกไม่สำเร็จ'); return; }
+                                        Ext.billingUploadConfig = data.data;
+                                        win.close();
+                                        Ext.Msg.alert('สำเร็จ', 'บันทึกขนาดอัปโหลดแล้ว');
+                                    },
+                                    failure: function () { button.enable(); Ext.Msg.alert('แจ้งเตือน', 'บันทึกไม่สำเร็จ กรุณาตรวจสอบขนาดและสิทธิ์เขียน config'); }
+                                });
+                            }}, {text: 'ปิด', handler: function () { win.close(); }}]
+                        });
+                        win.show();
+                    },
+                    failure: function () { Ext.Msg.alert('แจ้งเตือน', 'อ่าน config ไม่สำเร็จ หรือไม่มีสิทธิ์ผู้ดูแล'); }
+                });
+            }
+        });
         menu.add({
             text: "ค้นหาข้อมูล",
             icon: "../images/icons/application_form_magnify.png"

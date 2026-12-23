@@ -15,6 +15,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     billingUploadReply(405, 'POST required.');
 }
 session_write_close();
+require_once dirname(__DIR__, 3) . '/app/BillingUploadConfig.php';
+try { $uploadLimit = BillingUploadConfig::read()['max_mb'] * 1048576; }
+catch (Throwable $e) { billingUploadReply(503, 'Upload configuration unavailable.'); }
 if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 53477376) {
     billingUploadReply(413, 'Maximum file size is 50 MiB.');
 }
@@ -38,8 +41,8 @@ if (!is_uploaded_file($temp)) {
     billingUploadReply(400, 'Invalid upload.');
 }
 $size = filesize($temp);
-if ($size === false || $size === 0 || $size > 52428800) {
-    billingUploadReply($size > 52428800 ? 413 : 400, 'File must contain data and be at most 50 MiB.');
+if ($size === false || $size === 0 || $size > $uploadLimit) {
+    billingUploadReply($size > $uploadLimit ? 413 : 400, 'File must contain data and be at most ' . ($uploadLimit / 1048576) . ' MiB.');
 }
 $stream = fopen($temp, 'rb');
 $signature = $stream ? fread($stream, 5) : '';
