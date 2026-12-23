@@ -74,6 +74,7 @@
                 .then(function (response) { if (response.status === 401) stopped = true; if (!response.ok) throw new Error('Token unavailable'); return response.json(); })
                 .then(function (data) {
                     if (socketPaused || stopped) return;
+                    if (data.success && data.enabled === false) { socketPaused = true; return; }
                     if (!data.success || !data.token) throw new Error('Token unavailable');
                     var currentSocket = new WebSocket('wss://doc-eis.nmu.ac.th/eis-docs/ws/notifications?token=' + encodeURIComponent(data.token));
                     socket = currentSocket;
