@@ -18,8 +18,8 @@ session_write_close();
 require_once dirname(__DIR__, 3) . '/app/BillingUploadConfig.php';
 try { $uploadLimit = BillingUploadConfig::read()['max_mb'] * 1048576; }
 catch (Throwable $e) { billingUploadReply(503, 'Upload configuration unavailable.'); }
-if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 53477376) {
-    billingUploadReply(413, 'Maximum file size is 50 MiB.');
+if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 315621376) {
+    billingUploadReply(413, 'Maximum file size is 300 MiB.');
 }
 $file = $_FILES['file'] ?? null;
 if (!$file || !is_array($file) || is_array($file['error'] ?? null)) {
@@ -27,7 +27,7 @@ if (!$file || !is_array($file) || is_array($file['error'] ?? null)) {
 }
 $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
 if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-    billingUploadReply(413, 'Maximum file size is 50 MiB.');
+    billingUploadReply(413, 'Maximum file size is 300 MiB.');
 }
 if ($error !== UPLOAD_ERR_OK) {
     billingUploadReply(400, 'Upload incomplete. Please retry.');

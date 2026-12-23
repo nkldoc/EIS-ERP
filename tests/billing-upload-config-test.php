@@ -5,8 +5,8 @@ function checkUploadConfig($condition, $message) {
 }
 checkUploadConfig(BillingUploadConfig::bytes('50M') === 52428800, 'MiB conversion');
 checkUploadConfig(BillingUploadConfig::bytes('1G') === 1073741824, 'GiB conversion');
-checkUploadConfig(BillingUploadConfig::ceiling() <= 50, 'Keep the IIS limit');
-foreach ([0, -1, 51, 1.5, '10', false] as $invalid) {
+checkUploadConfig(BillingUploadConfig::ceiling() <= 300, 'Keep the IIS limit');
+foreach ([0, -1, 301, 1.5, '10', false] as $invalid) {
     try { BillingUploadConfig::save($invalid, 1); throw new RuntimeException('Invalid size accepted'); }
     catch (InvalidArgumentException $expected) {}
 }

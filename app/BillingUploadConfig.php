@@ -12,8 +12,8 @@ final class BillingUploadConfig {
         return (int)$number;
     }
     public static function ceiling() {
-        // IIS allows 51 MiB multipart; reserve 1 MiB for its envelope.
-        $limits = [50];
+        // IIS allows 301 MiB multipart; reserve 1 MiB for its envelope.
+        $limits = [300];
         foreach (['upload_max_filesize', 'post_max_size'] as $key) {
             $bytes = self::bytes(ini_get($key));
             if ($bytes > 0) $limits[] = max(0, (int)floor($bytes / 1048576) - ($key === 'post_max_size' ? 1 : 0));
@@ -29,11 +29,11 @@ final class BillingUploadConfig {
             try { $data = json_decode(stream_get_contents($handle), true); }
             finally { flock($handle, LOCK_UN); fclose($handle); }
         }
-        if (is_file($path) && (!is_array($data) || !isset($data['max_mb']) || !is_int($data['max_mb']) || $data['max_mb'] < 1 || $data['max_mb'] > 50)) {
+        if (is_file($path) && (!is_array($data) || !isset($data['max_mb']) || !is_int($data['max_mb']) || $data['max_mb'] < 1 || $data['max_mb'] > 300)) {
             throw new RuntimeException('Invalid upload configuration');
         }
-        $ceiling = $checkPhp ? self::ceiling() : 50;
-        return ['max_mb'=>min($data['max_mb'] ?? 50, $ceiling), 'ceiling_mb'=>$ceiling];
+        $ceiling = $checkPhp ? self::ceiling() : 300;
+        return ['max_mb'=>min($data['max_mb'] ?? 300, $ceiling), 'ceiling_mb'=>$ceiling];
     }
     public static function save($max, $user) {
         if (!is_int($max) || $max < 1 || $max > self::ceiling()) throw new InvalidArgumentException('Size exceeds the server limit');
