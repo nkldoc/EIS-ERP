@@ -12,6 +12,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 $i_is_ap = $_REQUEST["i_is_ap"] ?? null;
 require_once dirname(__DIR__, 3) . '/app/BillingUploadConfig.php';
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
 $billingUploadConfig = BillingUploadConfig::read(false);
 // This standalone billing page loads its own script below; no TOR status is required.
 ?>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../conf/config.php';
 require_once dirname(__DIR__, 3) . '/app/BillingUploadConfig.php';
+require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 WorkspaceSecurity::requireLogin();
