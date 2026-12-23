@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('public/supplies/sp/tor/project.js', 'utf8');
+const source = fs.readFileSync(`public/${process.argv[2] === 'procure' ? 'procure' : 'supplies'}/sp/tor/project.js`, 'utf8');
 const requests = [];
 let text = '';
 const box = {};
@@ -19,7 +19,7 @@ const Ext = {
   Ajax: {request: request => requests.push(request)}
 };
 const start = source.indexOf('Ext.resetProjectRemain = function');
-const end = source.indexOf('Ext.setBookingBudgetTypeFromPlan = function', start);
+const end = source.indexOf(process.argv[2] === 'procure' ? 'Ext.updateProjectOverlap = function' : 'Ext.setBookingBudgetTypeFromPlan = function', start);
 vm.runInNewContext(source.slice(start, end), {Ext});
 Ext.resetProjectRemain();
 assert.equal(requests.length, 0);
