@@ -876,10 +876,12 @@ if ($_REQUEST["type"] == "dc_cost_all") {
         exit;
     }
     $selectedExpenseId = intval($_REQUEST['selected_id'] ?? 0);
+    $selectedOnly = ($_REQUEST['selected_only'] ?? '') === '1';
+    $activeExpenseWhere = $selectedOnly ? 'bg_expense_id=? AND i_enable=1 AND i_last=1' : 'i_enable=1 AND i_last=1';
     $sqlMain = "SELECT a.bg_expense_id, a.c_code, ISNULL(b.c_name, a.c_name) AS c_name
         FROM (
             SELECT bg_expense_id,c_code,c_name FROM NMU_EIS.dbo.bg_expense
-            WHERE i_enable=1 AND i_last=1
+            WHERE {$activeExpenseWhere}
             UNION ALL
             SELECT bg_expense_id,c_code,c_name FROM NMU_EIS.dbo.bg_expense
             WHERE bg_expense_id=? AND (i_enable<>1 OR i_enable IS NULL OR i_last<>1 OR i_last IS NULL)
@@ -887,7 +889,8 @@ if ($_REQUEST["type"] == "dc_cost_all") {
         LEFT JOIN NMU_EIS.dbo.bg_down_temp_dc_expense b ON a.bg_expense_id = b.bg_expense_id
             AND b.i_step = 4 AND b.i_year = ?
         ORDER BY a.c_code";
-    $stmt = $db->QueryParam($sqlMain, array($selectedExpenseId, $year));
+    $expenseParams = $selectedOnly ? array($selectedExpenseId, $selectedExpenseId, $year) : array($selectedExpenseId, $year);
+    $stmt = $db->QueryParam($sqlMain, $expenseParams);
     if ($stmt) {
         while ($row = $db->Fetch($stmt)) {
             $data[] = array('id' => (string)$row['bg_expense_id'], 'c_code' => $row['c_code'],

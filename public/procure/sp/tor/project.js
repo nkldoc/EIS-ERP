@@ -8,7 +8,7 @@ const genLinkBg = function (event, rec) {
   //c_overlap genLinkBg('c_overlap')
   let link = null;
   /**** ตรวจใบกันเงิน *****
-     * 
+     *
     http://localhost/api-nmu/?/bg/BgBudgetAllSupplies/i_year/2022/dc_expense_budget_type_id/2/dc_cost_id/82/bg_expense_id/133/c_code_overlap/65-20102-03-3-1033/
     {
         debug: true,
@@ -22,7 +22,7 @@ const genLinkBg = function (event, rec) {
                 f_overlap_reserve_income: "3000.00",
                 f_overlap_reserve_finish: "3000.00",
                 f_overlap_total: 0,
-                d_end_date: "2023-03-31" 
+                d_end_date: "2023-03-31"
            ]
     }
     'i_year' , 'c_code_ref', 'dc_expense_budget_type_id' , 'dc_cost_id', 'bg_expense_id'
@@ -30,7 +30,7 @@ const genLinkBg = function (event, rec) {
     Field Name	Data type	Parameters Description
     success	boolean	true = บันทึกสำเร็จ, false = เกิดข้อผิดผลาดในการบันทึก
     bg_reserve_overlap_id varchar	รหัสจากตาราง bg_reserve_overlap
-    msg	varchar	ข้อความแจ้งสถานะความผิดผลาด 
+    msg	varchar	ข้อความแจ้งสถานะความผิดผลาด
     ***/
   switch (event) {
     //c_overlap_book
@@ -2152,7 +2152,7 @@ const buMonthly = function (rec, event) {
                             msg += "<span style='white-space: nowrap;'>- กรุณาจำนวนเดือนเป็นตัวเลข</span><br>";
                           }
                           //  -------------------------------------------------------------------------ผังบัญชี
-                          /*   if (Ext.getCmp("dc_acc_idID").getValue() <= 0) {    
+                          /*   if (Ext.getCmp("dc_acc_idID").getValue() <= 0) {
                                                                                          //  msg += "<span style='white-space: nowrap;'>- กรุณากรอกผังบัญชี</span><br>";
                                                                                          }*/
                           if (Ext.not_equal == 1) {
@@ -3507,7 +3507,7 @@ function win_dtl_period(rec, event, recHdr) {
                                      if (Ext.getCmp('period_i_product_type2').getValue().inputValue == 1) { //วัสดุ
                                      Ext.getCmp('inv_mode_idID').show();
                                      Ext.getCmp('am_mode_idID').hide();
-                                     
+
                                      } else {
                                      Ext.getCmp('am_mode_idID').show();
                                      Ext.getCmp('inv_mode_idID').hide();
@@ -3823,7 +3823,7 @@ function win_dtl_period(rec, event, recHdr) {
   /*if (Ext.getCmp('period_i_product_type2').getValue().inputValue == 1) { //วัสดุ
      Ext.getCmp('inv_mode_idID').show();
      Ext.getCmp('am_mode_idID').hide();
-     
+
      } else {
      Ext.getCmp('am_mode_idID').show();
      Ext.getCmp('inv_mode_idID').hide();
@@ -3835,6 +3835,7 @@ function win_dtl_period(rec, event, recHdr) {
 }
 /*formAdd*/
 Ext.setBudgetTypeFromPlan = function () {
+  Ext.resetProjectRemain();
   var expense = Ext.getCmp("po_expense_hdr_idID"),
     year = Ext.getCmp("i_yyyy_projectID"),
     bgType = Ext.getCmp("dc_expense_budget_type_id1TxtID");
@@ -3854,10 +3855,10 @@ Ext.setBudgetTypeFromPlan = function () {
       } else if (rows.length > 1) {
         Ext.Msg.alert("แจ้งเตือน", "รหัสงบประมาณนี้มีแผนหลายแหล่งเงินในปีงบประมาณ " + (year.getValue() / 1 + 543) + " กรุณาเลือกแหล่งเงินเอง");
       }
-      Ext.showProjectRemain(); // จำนวนเงินคงเหลือตามปีงบ + แหล่งเงินล่าสุด
+      Ext.resetProjectRemain(); // จำนวนเงินคงเหลือตามปีงบ + แหล่งเงินล่าสุด
     },
     failure: function () {
-      Ext.showProjectRemain();
+      Ext.resetProjectRemain();
     },
   });
 };
@@ -3876,6 +3877,13 @@ Ext.setProjectRemainText = function (html) {
     if (cmp.ownerCt && cmp.ownerCt.doLayout) cmp.ownerCt.doLayout();
   }
 };
+// Clear stale balances without requesting the budget service.
+Ext.resetProjectRemain = function () {
+  var box = Ext.getCmp("txt_project_remainID");
+  if (!box) return;
+  box.remainRequestToken = {};
+  Ext.setProjectRemainText("");
+};
 Ext.showProjectRemain = function () {
   var box = Ext.getCmp("txt_project_remainID"),
     expense = Ext.getCmp("po_expense_hdr_idID"),
@@ -3883,21 +3891,22 @@ Ext.showProjectRemain = function () {
     bgType = Ext.getCmp("dc_expense_budget_type_id1TxtID");
   if (!box) return;
   if (!expense || !year || !bgType || !(expense.getValue() > 0) || !(year.getValue() > 0) || !(bgType.getValue() > 0)) {
-    Ext.setProjectRemainText("");
+    Ext.setProjectRemainText("กรุณาเลือกค่าใช้จ่าย ปีงบประมาณ และแหล่งเงินก่อนตรวจสอบ");
     return;
   }
+  var token = box.remainRequestToken = {};
   Ext.setProjectRemainText("<span style='color:gray'>กำลังดึงจำนวนเงินคงเหลือ...</span>");
   var link = Ext.session.IPAPIBG + "/?/bg/BgBudgetAllSupplies" +
     "/i_year/" + year.getValue() +
     "/dc_budget_type_id/" + bgType.getValue() +
-    "/dc_cost_id/" + Ext.selectRow.get("dc_cost2_id") +
+    "/dc_cost_id/" + Ext.selectRow.get("dc_cost_id") +
     "/bg_expense_id/" + expense.getValue();
   Ext.Ajax.request({
     url: link,
     method: "GET",
     disableCaching: false,
     success: function (result) {
-      if (!Ext.getCmp("txt_project_remainID")) return;
+      if (Ext.getCmp("txt_project_remainID") !== box || box.remainRequestToken !== token) return;
       var json = Ext.decode(result.responseText.replace(/^﻿/, "")),
         r = json && json.data && json.data[0];
       if (!r) {
@@ -3915,7 +3924,7 @@ Ext.showProjectRemain = function () {
       Ext.setProjectRemainText("<b style='color:red'>จำนวนเงินคงเหลือ " + num(remain) + " บาท</b>");
     },
     failure: function () {
-      if (Ext.getCmp("txt_project_remainID")) Ext.setProjectRemainText("<span style='color:red'>ดึงจำนวนเงินคงเหลือไม่สำเร็จ</span>");
+      if (Ext.getCmp("txt_project_remainID") === box && box.remainRequestToken === token) Ext.setProjectRemainText("<span style='color:red'>ดึงจำนวนเงินคงเหลือไม่สำเร็จ</span>");
     },
   });
 };
@@ -4082,7 +4091,7 @@ formAdd = function (event, record) {
         typeAhead: false,
         emptyText: "กรุณาเลือกปีงบประมาณ...",
         listeners: {
-          select: function () { Ext.loadProjectExpenseYear(); },
+          select: function () { Ext.loadProjectExpenseYear(undefined, true); },
           afterrender: function () {
             this.fn = function () {};
           },
@@ -4162,6 +4171,9 @@ formAdd = function (event, record) {
             valueField: "id",
             displayField: "c_name",
             id: "po_expense_hdr_idID",
+            onTriggerClick: function () {
+              Ext.loadProjectExpenseYear(undefined, false, true);
+            },
             hiddenName: "po_expense_id",
             triggerAction: "all",
             forceSelection: true,
@@ -4178,6 +4190,11 @@ formAdd = function (event, record) {
                         Ext.setBudgetTypeFromPlan(); // เลือกหมวดค่าใช้จ่าย -> แหล่งเงินตามแผน
                       },
                       beforequery: function (q) {
+                        if (this.projectExpenseLoadedOnly || !this.projectExpenseLoadedYear) {
+                          q.cancel = true;
+                          Ext.loadProjectExpenseYear(undefined, false, true);
+                          return;
+                        }
                         if (q.query) {
                           var length = q.query.length;
                           q.query = new RegExp(Ext.escapeRe(q.query));
@@ -4219,6 +4236,12 @@ formAdd = function (event, record) {
 //
 //            }
         }),
+        { xtype: "tbspacer", width: 10 },
+        {
+            xtype: "button",
+            text: "ตรวจสอบเงินคงเหลือ",
+            handler: function () { Ext.showProjectRemain(); },
+        },
         { xtype: "tbspacer", width: 10 },
         {
             // จำนวนเงินคงเหลือของโครงการ จากระบบงบประมาณ (ตัวเลขเดียวกับที่ใช้เช็คตอนจองเงิน) - Ext.showProjectRemain
@@ -4310,7 +4333,7 @@ formAdd = function (event, record) {
                 this.fn = function () {};
               },
               select: function () {
-                Ext.showProjectRemain(); // เปลี่ยนแหล่งเงิน -> จำนวนเงินคงเหลือของแหล่งเงินนั้น
+                Ext.resetProjectRemain(); // เปลี่ยนแหล่งเงิน -> จำนวนเงินคงเหลือของแหล่งเงินนั้น
               },
               Change: function () {
                 this.fn();
@@ -4582,7 +4605,7 @@ formAdd = function (event, record) {
             this.fn();
           },
           change: function () {
-            Ext.showProjectRemain(); // สลับแผน/งวด -> ยอดคงเหลือของแบบนั้น
+            Ext.resetProjectRemain(); // สลับแผน/งวด -> ยอดคงเหลือของแบบนั้น
           },
         }, //radiogroup
       },
@@ -4642,46 +4665,67 @@ formAdd = function (event, record) {
 };
 Ext.extend(formAdd, Ext.FormPanel, {});
 /*Ext.extend(formAdd*/
-Ext.loadProjectExpenseYear = function (selectedId) {
+Ext.loadProjectExpenseYear = function (selectedId, selectedOnly, openList) {
+  Ext.resetProjectRemain();
   var yearField = Ext.getCmp('project_expense_yearID'),
     expense = Ext.getCmp('po_expense_hdr_idID');
   if (!yearField || !expense) return;
   var year = Number(yearField.getValue()), value = selectedId || expense.getValue();
   if (year >= 2400) year -= 543;
-  if (expense.projectExpensePendingYear === year && (!selectedId || String(selectedId) === String(expense.projectExpensePendingValue))) return;
+  var selectedKey = String(value || '');
+  if (expense.projectExpensePendingYear === year && expense.projectExpensePendingOnly === !!selectedOnly && selectedKey === String(expense.projectExpensePendingValue || '')) {
+    if (openList) expense.projectExpenseOpenList = true;
+    return;
+  }
   expense.projectExpenseRequest = (expense.projectExpenseRequest || 0) + 1;
   var requestId = expense.projectExpenseRequest;
-  if (expense.projectExpenseLoadedYear === year && (!selectedId || expense.getStore().findExact('id', String(selectedId)) >= 0)) {
+  if (expense.projectExpenseLoadedYear === year && (!expense.projectExpenseLoadedOnly || (selectedOnly && expense.projectExpenseLoadedId === selectedKey)) && (!selectedId || expense.getStore().findExact('id', String(selectedId)) >= 0)) {
     expense.projectExpensePendingYear = null;
     if (selectedId) expense.setValue(selectedId);
     expense.enable();
+    if (openList) Ext.form.ComboBox.prototype.onTriggerClick.call(expense);
     return;
   }
   expense.getStore().removeAll();
   expense.clearValue();
+  expense.projectExpenseOpenList = !!openList;
+  if (selectedOnly && !value) {
+    expense.projectExpensePendingYear = null;
+    expense.projectExpenseLoadedYear = null;
+    expense.enable();
+    return;
+  }
   if (!year) return;
   expense.disable();
   expense.projectExpenseLoadedYear = null;
   expense.projectExpensePendingYear = year;
   expense.projectExpensePendingValue = value;
+  expense.projectExpensePendingOnly = !!selectedOnly;
   Ext.Ajax.request({
     url: 'api/All_PoWorkingImpHdr.php',
-    params: {type: 'project_expense_year', i_year: year, selected_id: value || ''},
+    params: {type: 'project_expense_year', i_year: year, selected_id: value || '', selected_only: selectedOnly ? '1' : '0'},
     callback: function (options, success, response) {
       if (expense.isDestroyed || requestId !== expense.projectExpenseRequest) return;
       expense.projectExpensePendingYear = null;
       var result;
       try { result = Ext.decode(response.responseText); } catch (e) {}
       if (!success || !result || !Ext.isArray(result.data) || result.success === false) {
+        expense.enable();
         Ext.Msg.alert('แจ้งเตือน', 'โหลดหมวดค่าใช้จ่ายตามปีงบประมาณไม่สำเร็จ กรุณาเลือกปีอีกครั้ง');
         return;
       }
       expense.getStore().loadData(result);
       expense.projectExpenseLoadedYear = year;
+      expense.projectExpenseLoadedOnly = !!selectedOnly;
+      expense.projectExpenseLoadedId = selectedKey;
       expense.enable();
       if (value && expense.getStore().findExact('id', String(value)) >= 0) {
         expense.setValue(value);
-        Ext.showProjectRemain();
+        Ext.resetProjectRemain();
+      }
+      if (expense.projectExpenseOpenList) {
+        expense.projectExpenseOpenList = false;
+        Ext.form.ComboBox.prototype.onTriggerClick.call(expense);
       }
     }
   });
@@ -4706,8 +4750,7 @@ function win_project(rec, event) {
           Ext.getCmp("frm-contract-project").getForm().loadRecord(rec);
         }
         Ext.loadProjectOverlap(hasRecord ? rec.get("c_overlap") : "", hasRecord ? rec.get("sp_tor_contract_pro_id") : 0);
-        Ext.loadProjectExpenseYear(hasRecord ? rec.get("po_expense_id") : "");
-        Ext.defer(Ext.showProjectRemain, 300); // แก้ไข/แสดง : มีหมวดค่าใช้จ่ายอยู่แล้ว แสดงจำนวนเงินคงเหลือเลย
+        Ext.loadProjectExpenseYear(hasRecord ? rec.get("po_expense_id") : "", true);
       },
     },
   }).show();
@@ -8443,7 +8486,7 @@ Ext.AppUx = function (app, menu) {
                              var rowx = Ext.selectRow;
                              if (!Ext.isEmpty(rowx) && !Ext.isEmpty(arrDataCopy)) //if Ctlr+c
                              CopyToClipboard(rowx, arrDataCopy);
-                             
+
                              }
                              }]);
                              //end key

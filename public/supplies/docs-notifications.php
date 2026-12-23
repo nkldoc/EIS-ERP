@@ -37,6 +37,20 @@ try {
         http_response_code(403); throw new RuntimeException('กรุณาโหลดหน้าใหม่ก่อนทำรายการ');
     }
     if ($productionDocs && $method === 'GET' && ($_GET['action'] ?? '') === 'ws_token') {
+        // Do not open a browser socket when the Java upstream is unavailable.
+        $wsOverride = getenv('EIS_DOCS_WS_ENABLED');
+        if ($wsOverride !== false && trim($wsOverride) !== '' && !filter_var($wsOverride, FILTER_VALIDATE_BOOL)) {
+            echo json_encode(['success'=>true,'enabled'=>false]);
+            exit;
+        }
+        $healthContext = stream_context_create(['http'=>['timeout'=>3,'ignore_errors'=>true,'follow_location'=>0]]);
+        $healthBody = @file_get_contents('https://doc-eis.nmu.ac.th/eis-docs/api/health', false, $healthContext);
+        $health = $healthBody === false ? null : json_decode($healthBody, true);
+        $healthStatus = $http_response_header[0] ?? '';
+        if (!preg_match('/^HTTP\/\S+ 200\b/', $healthStatus) || !is_array($health) || ($health['status'] ?? '') !== 'UP') {
+            echo json_encode(['success'=>true,'enabled'=>false,'reason'=>'service_unavailable']);
+            exit;
+        }
         $encode = static function ($value) { return rtrim(strtr(base64_encode($value), '+/', '-_'), '='); };
         $payload = $encode(json_encode(['u'=>$userId,'e'=>time()+300], JSON_UNESCAPED_SLASHES));
         echo json_encode(['success'=>true,'enabled'=>true,'token'=>$payload.'.'.$encode(hash_hmac('sha256',$payload,$docsSecret,true))]);

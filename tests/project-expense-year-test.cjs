@@ -13,7 +13,7 @@ const expense = {getValue: () => value, clearValue() { value = ''; },
   disable() { disabled = true; }, enable() { disabled = false; }};
 const Ext = {getCmp: id => id === 'project_expense_yearID' ? {getValue: () => year} : expense,
   Ajax: {request: request => requests.push(request)}, decode: JSON.parse, isArray: Array.isArray,
-  showProjectRemain() {},
+  resetProjectRemain() {},
   Msg: {alert() { alerts++; }}};
 vm.runInNewContext(source.slice(start, end), {Ext});
 Ext.loadProjectExpenseYear();
@@ -36,10 +36,24 @@ requests[1].callback({}, true, {responseText: JSON.stringify({data: [{id: '99'}]
 assert.equal(rows.length, 0, 'Ignore stale year response');
 requests[2].callback({}, false, {responseText: ''});
 assert.equal(alerts, 1);
-assert.equal(disabled, true, 'Do not allow selection of stale expenses after failure');
+assert.equal(disabled, false, 'Allow retrying the dropdown after failure');
 value='';
 Ext.loadProjectExpenseYear('77');
 assert.equal(requests[3].params.selected_id,'77','Retain the saved expense even if the empty combo lost its value');
 requests[3].callback({},true,{responseText:JSON.stringify({data:[{id:'77',c_name:'Saved expense'}]})});
 assert.equal(value,'77');
+expense.projectExpenseLoadedYear = null;
+Ext.loadProjectExpenseYear('77', true);
+assert.equal(requests[4].params.selected_only, '1', 'Opening Edit/View requests only the saved expense');
+requests[4].callback({}, true, {responseText: JSON.stringify({data: [{id: '77', c_name: 'Saved expense'}]})});
+Ext.loadProjectExpenseYear('77', true);
+assert.equal(requests.length, 5, 'Reuse the saved expense');
+Ext.loadProjectExpenseYear();
+assert.equal(requests[5].params.selected_only, '0', 'Opening options loads the complete list after the saved expense');
+requests[5].callback({}, true, {responseText: JSON.stringify({data: [{id: '77'}, {id: '88'}]})});
+assert.equal(value, '77', 'Keep the saved selection when loading options');
+year = 2028;
+value = '';
+Ext.loadProjectExpenseYear('', true);
+assert.equal(requests.length, 6, 'ADD without a selection waits until options are requested');
 console.log('Project expense year checks passed');
