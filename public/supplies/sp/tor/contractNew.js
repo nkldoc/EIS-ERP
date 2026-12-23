@@ -2816,7 +2816,7 @@ const Uiedit_contractNew = function (rec) {
                             submitValue: true,
                             readOnly: true,
                             hiddenName: "i_is_book",
-                            name: "i_is_book",
+                            name: "i_is_bookname", // ห้ามซ้ำกับ hiddenName ไม่งั้นส่งข้อความ (เช่น "หนังสือค้ำประกัน") ทับรหัส
                             id: "i_is_bookID",
                             valueField: "id",
                             displayField: "c_name",

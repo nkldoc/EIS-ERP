@@ -28,6 +28,11 @@ switch ($mode) {
         $arrValue = array();
 
         $i_is_book = $_REQUEST['i_is_book'] ?? NULL;
+        // หน้าเว็บเวอร์ชันเก่าส่งชื่อวิธีค้ำประกันมาแทนรหัส -> แปลงเป็นรหัส (กัน SQL error แปลงเป็น int ไม่ได้)
+        $guaranteeByName = array('เงินสด' => '1', 'แคชเชียร์เช็ค' => '8', 'หนังสือค้ำประกัน' => '9');
+        if (is_string($i_is_book) && isset($guaranteeByName[trim($i_is_book)])) {
+            $i_is_book = $guaranteeByName[trim($i_is_book)];
+        }
         // ค่า "ไม่มีการค้ำประกัน" (ข้อความ / 0 / ค่าว่าง) ให้เป็น NULL ทั้งหมด
         $i_is_book = ($i_is_book == '- ไม่มีการค้ำประกัน -' || $i_is_book === '0' || $i_is_book === 0 || $i_is_book === '') ? NULL : $i_is_book;
         $g = ($i_is_book === NULL) ? NULL : (string)$i_is_book; // '1'=เงินสด, '8'=แคชเชียร์เช็ค, '9'=หนังสือค้ำประกัน

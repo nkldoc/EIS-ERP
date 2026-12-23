@@ -15897,7 +15897,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 xtype: "compositefield",
                                                                                                 fieldLabel: "รายการส่งเบิก",
                                                                                                 anchor: "100%",
-                                                                                                height: 28,
+                                                                                                height: 56, // เดิม 28 ตัดข้อความบรรทัดที่ 2 จนอ่านไม่ชัด
                                                                                                 combineErrors: false,
                                                                                                 items: [
                                                                                                         {
@@ -15906,6 +15906,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 xtype: "textarea",
                                                                                                                 allowBlank: false,
                                                                                                                 width: 348,
+                                                                                                                height: 52,
                                                                                                         },
                                                                                                         {
                                                                                                                 xtype: "displayfield",
