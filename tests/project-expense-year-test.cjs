@@ -13,7 +13,7 @@ const expense = {getValue: () => value, clearValue() { value = ''; },
   disable() { disabled = true; }, enable() { disabled = false; }};
 const Ext = {getCmp: id => id === 'project_expense_yearID' ? {getValue: () => year} : expense,
   Ajax: {request: request => requests.push(request)}, decode: JSON.parse, isArray: Array.isArray,
-  showProjectRemain() {},
+  resetProjectRemain() {},
   Msg: {alert() { alerts++; }}};
 vm.runInNewContext(source.slice(start, end), {Ext});
 Ext.loadProjectExpenseYear();

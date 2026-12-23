@@ -25,6 +25,6 @@ for (const [mode, rec] of [
   };
   vm.runInNewContext(source.slice(start, end), context);
   context.win_project(rec, mode);
-  assert.deepEqual(calls, [...(mode === 'ADD' ? [] : ['record']), 'overlap', 'year', ...(process.argv[2] === 'procure' ? [] : ['parent']), 'remain']);
+  assert.deepEqual(calls, [...(mode === 'ADD' ? [] : ['record']), 'overlap', 'year', ...(process.argv[2] === 'procure' ? [] : ['parent']), ...(process.argv[2] === 'procure' ? ['remain'] : [])]);
 }
 console.log('PASS: ADD with empty/missing record and EDIT/SHOW initialize all project fields');
