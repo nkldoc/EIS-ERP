@@ -8,7 +8,7 @@ function projectPeriodBudgetError($db, $request) {
     $editing = $periodId > 0 && ($request['copy_contract_dtl'] ?? '') === 'save';
     $amount = projectOverlapCents($request['f_total_amt'] ?? '');
     if ($amount === null || $amount < 0) return 'กรุณาระบุวงเงินในงวดให้ถูกต้อง';
-    $stmt = $db->QueryParam('SELECT f_total_amt FROM dbo.sp_tor_contract WITH (UPDLOCK,HOLDLOCK)
+    $stmt = $db->QueryParam('SELECT CONVERT(varchar(40),CAST(f_total_amt AS decimal(28,2))) AS f_total_amt FROM dbo.sp_tor_contract WITH (UPDLOCK,HOLDLOCK)
         WHERE sp_tor_contract_id=? AND i_enabled=1', array($contractId));
     $contract = $stmt ? $db->Fetch($stmt) : false;
     if (!$contract) return 'ไม่พบสัญญาย่อยที่ใช้งาน';
@@ -17,7 +17,9 @@ function projectPeriodBudgetError($db, $request) {
             WHERE sp_tor_hdr_period_id=? AND sp_tor_contract_id=? AND i_enabled=1', array($periodId,$contractId));
         if (!$stmt || !$db->Fetch($stmt)) return 'ไม่พบงวดที่แก้ไขในสัญญานี้';
     }
-    $stmt = $db->QueryParam('SELECT ISNULL(SUM(f_total_amt),0) AS used FROM dbo.sp_tor_hdr_period WITH (UPDLOCK,HOLDLOCK)
+    // Normalize each saved monetary amount before summing: FLOAT sums can carry
+    // fractional-cent artifacts or be returned in scientific notation by sqlsrv.
+    $stmt = $db->QueryParam('SELECT CONVERT(varchar(40),CAST(ISNULL(SUM(CAST(f_total_amt AS decimal(28,2))),0) AS decimal(28,2))) AS used FROM dbo.sp_tor_hdr_period WITH (UPDLOCK,HOLDLOCK)
         WHERE sp_tor_contract_id=? AND i_enabled=1 AND sp_tor_hdr_period_id<>?', array($contractId,$editing?$periodId:0));
     $row = $stmt ? $db->Fetch($stmt) : false;
     $limit = projectOverlapCents($contract['f_total_amt']);

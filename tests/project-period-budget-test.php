@@ -6,7 +6,7 @@ class PeriodBudgetDb {
     public $calls=array(); public $used='1009000.00'; public $exists=true;
     function QueryParam($sql,$params) {$this->calls[]=array($sql,$params);return $sql;}
     function Fetch($sql) {
-        if (strpos($sql,'SELECT f_total_amt')===0) return array('f_total_amt'=>'1208400.00');
+        if (strpos($sql,'AS f_total_amt FROM dbo.sp_tor_contract')!==false) return array('f_total_amt'=>'1208400.00');
         if (strpos($sql,'SELECT sp_tor_hdr_period_id')===0) return $this->exists?array('sp_tor_hdr_period_id'=>34):false;
         return array('used'=>$this->used);
     }
@@ -31,4 +31,7 @@ periodCheck(projectPeriodBudgetError($db,$request)===null);
 $request['f_total_amt']='632100.01';periodCheck(projectPeriodBudgetError($db,$request)!==null);
 foreach (array('-1','abc','1.001') as $invalid) {$request['f_total_amt']=$invalid;periodCheck(projectPeriodBudgetError($db,$request)!==null);}
 foreach ($db->calls as $call) periodCheck(strpos($call[0],'UPDLOCK,HOLDLOCK')!==false);
+periodCheck(strpos($db->calls[0][0], 'CONVERT(varchar(40),CAST(f_total_amt AS decimal(28,2)))') !== false);
+$sumQueries=array_filter($db->calls,function($call){return strpos($call[0],' AS used FROM')!==false;});
+foreach($sumQueries as $call) periodCheck(strpos($call[0],'SUM(CAST(f_total_amt AS decimal(28,2)))')!==false);
 echo "PASS: exact limit, excess cent, edit exclusion, copy counted, invalid scope/amount and transaction locks\n";
