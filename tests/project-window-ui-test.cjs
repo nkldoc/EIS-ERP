@@ -18,6 +18,7 @@ for (const [mode, rec] of [
       Window: function (config) {this.show = () => config.listeners.afterrender();},
       loadProjectOverlap(code) {assert.equal(code, mode === 'ADD' ? '' : rec.get('c_overlap')); calls.push('overlap');},
       loadProjectExpenseYear() {calls.push('year');},
+      initProjectExpense() {calls.push('year');},
       loadProjectParentNoneFix() {calls.push('parent');},
       showProjectRemain() {calls.push('remain');},
       defer(callback) {callback();}

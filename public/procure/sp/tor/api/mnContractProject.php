@@ -11,6 +11,10 @@ $date = new i_date();
 $util = new apiUtil();
 
 $mode = $_REQUEST["mode"];
+// These lookups do not change session state; do not serialize other tabs/requests.
+if (in_array($mode, ['PARENT_NONE_FIX', 'PLAN_BUDGET_TYPE', 'PROJECT_OVERLAP'], true) && session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 $table = "dbo.sp_tor";
 $keyName = "tor_id";
 $data = $util->mnUser($_REQUEST);

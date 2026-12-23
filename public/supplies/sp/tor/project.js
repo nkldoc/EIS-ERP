@@ -3324,6 +3324,7 @@ Ext.loadMainProjectNoneFix = function () {
   if(!checkbox||!button)return;
   checkbox.setDisabled(true);button.setDisabled(true);
   Ext.Ajax.request({url:"tor/api/mnContractProject.php",params:{mode:"PARENT_NONE_FIX",sp_tor_contract_id:Ext.selectRow.get("sp_tor_contract_id")},
+    timeout:15000,
     success:function(response){
       var result;try{result=Ext.decode(response.responseText);}catch(error){result={success:false};}
       if(checkbox.destroyed)return;
@@ -3356,6 +3357,7 @@ Ext.loadProjectParentNoneFix = function () {
   Ext.Ajax.request({
     url:"tor/api/mnContractProject.php",
     params:{mode:"PARENT_NONE_FIX",sp_tor_contract_id:Ext.selectRow.get("sp_tor_contract_id")},
+    timeout:15000,
     success:function(response){
       var result;try{result=Ext.decode(response.responseText);}catch(error){result={success:false};}
       if(checkbox.destroyed)return;
@@ -4106,6 +4108,7 @@ Ext.loadProjectExpenseYear = function (selectedId, selectedOnly, openList) {
   expense.projectExpensePendingOnly = !!selectedOnly;
   Ext.Ajax.request({
     url: 'api/All_PoWorkingImpHdr.php',
+    timeout: 15000,
     params: {type: 'project_expense_year', i_year: year, selected_id: value || '', selected_only: selectedOnly ? '1' : '0'},
     callback: function (options, success, response) {
       if (expense.isDestroyed || requestId !== expense.projectExpenseRequest) return;
@@ -4133,6 +4136,22 @@ Ext.loadProjectExpenseYear = function (selectedId, selectedOnly, openList) {
     }
   });
 };
+Ext.initProjectExpense = function (rec) {
+  var expense = Ext.getCmp("po_expense_hdr_idID"), year = Ext.getCmp("project_expense_yearID");
+  var id = rec && typeof rec.get === "function" ? rec.get("po_expense_id") : "";
+  var name = rec && typeof rec.get === "function" ? (rec.get("c_expense_name") || (rec.json && rec.json.c_expense_name)) : "";
+  if (expense && year && id && name) {
+    expense.getStore().loadData({data: [{id: String(id), c_name: name}]});
+    expense.setValue(id);
+    var value = Number(year.getValue());
+    expense.projectExpenseLoadedYear = value >= 2400 ? value - 543 : value;
+    expense.projectExpenseLoadedOnly = true;
+    expense.projectExpenseLoadedId = String(id);
+    expense.enable();
+    return;
+  }
+  Ext.loadProjectExpenseYear(id, true);
+};
 function win_project(rec, event) {
   var frm = new formAdd(event);
   new Ext.Window({
@@ -4153,7 +4172,7 @@ function win_project(rec, event) {
           Ext.getCmp("frm-contract-project").getForm().loadRecord(rec);
         }
         Ext.loadProjectOverlap(hasRecord ? rec.get("c_overlap") : "", hasRecord ? rec.get("sp_tor_contract_pro_id") : 0);
-        Ext.loadProjectExpenseYear(hasRecord ? rec.get("po_expense_id") : "", true);
+        Ext.initProjectExpense(hasRecord ? rec : null);
         Ext.loadProjectParentNoneFix();
       },
     },
@@ -5226,6 +5245,7 @@ Ext.AppUx = function (app, menu) {
         { name: "id" },
         { name: "sp_tor_pro_id" },
         { name: "po_expense_id" },
+        { name: "c_expense_name" },
         { name: "dc_creditor_id" },
         { name: "sp_tor_contract_pro_id" },
         { name: "dc_creditor_id" },

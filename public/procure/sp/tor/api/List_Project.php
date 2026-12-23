@@ -1,6 +1,7 @@
 <?php
 
 include("../../../conf/config.php");
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
