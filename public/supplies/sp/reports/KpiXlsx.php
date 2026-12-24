@@ -1,6 +1,6 @@
 <?php
-function kpiXlsx($rows) {
-    $sheet='<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+function kpiXlsx($rows, $dataRowCount=null) {
+    $sheet='<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>';
     foreach ($rows as $i=>$row) {
         $sheet.='<row r="'.($i+1).'">';
         foreach (array_values($row) as $j=>$v) {
@@ -9,7 +9,12 @@ function kpiXlsx($rows) {
         }
         $sheet.='</row>';
     }
-    $sheet.='</sheetData></worksheet>';
+    $sheet.='</sheetData>';
+    if ($dataRowCount!==null && !empty($rows[0])) {
+        $lastColumn=chr(64+count($rows[0]));
+        $sheet.='<autoFilter ref="A1:'.$lastColumn.(max(0,(int)$dataRowCount)+1).'"/>';
+    }
+    $sheet.='</worksheet>';
     $path=tempnam(sys_get_temp_dir(),'kpi_');
     if ($path===false) throw new RuntimeException('Cannot create export');
     try {

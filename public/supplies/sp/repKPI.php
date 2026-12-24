@@ -129,20 +129,18 @@ if (($_GET['export'] ?? '')==='xlsx') {
     if ($error) { http_response_code(500); exit($error); }
     require_once __DIR__.'/reports/KpiXlsx.php';
     $exportRows=array(
-        array('มหาวิทยาลัยนวมินทราธิราช คณะแพทยศาสตร์วชิรพยาบาล'),
-        array('รายงานสถิติการทำงานบุคลากร', $mode==='working'?'วันทำการ':'วันปฏิทิน','ปีงบประมาณ',$year),
-        array('วันที่สัญญา',$dateFilters['contract_from'],$dateFilters['contract_to'],'วันที่ e-GP',$dateFilters['egp_from'],$dateFilters['egp_to']),
         array('สายงาน','ผู้ปฏิบัติงาน','เลข PR','ปี PR','ชื่อเรื่อง','วิธีการดำเนินงาน','ประเภทสัญญา','จำนวนเงิน','วันที่ประกาศแผน e-GP','วันที่ออกเลขสัญญา','เดือน','จำนวนวัน','สถานะ')
     );
     foreach($details as $item) {
         list($r,$result)=$item;
         $exportRows[]=array($r['department_name'],$r['owner_name'],kpiArabicDigits($r['c_code']),empty($r['i_pr_year'])?'':(int)$r['i_pr_year']+543,$r['c_name'],$r['method_name'],array(1=>'สัญญา',2=>'ใบสั่ง',3=>'จะซื้อจะขาย')[(int)$r['i_type_contract']] ?? 'ไม่ระบุ',(float)$r['f_total_amt'],kpiThaiDate($r['egp_date']),kpiThaiDate($r['contract_date']),$r['egp_date']?substr($r['egp_date'],0,7):'',$result['days'],$result['label']);
     }
+    $exportRows[]=array();
     $exportRows[]=array('รวมทั้งหมด',$totals[0],'รายการ','','','','',$totalAmount);
     $exportRows[]=array('ผ่าน',$totals[1],'ไม่ผ่าน',$totals[2],'ยังประเมินไม่ได้',$totals[3]);
     foreach($exportRows as &$exportRow) foreach($exportRow as &$value) if (is_string($value)) $value=kpiArabicDigits($value);
     unset($exportRow,$value);
-    $content=kpiXlsx($exportRows);
+    $content=kpiXlsx($exportRows,count($details));
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="KPI-'.$year.'.xlsx"');
     header('Cache-Control: no-store');
