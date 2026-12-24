@@ -55,6 +55,8 @@ function fetchApi($url) {
         'Host: ' . $hostHeader,
         'Connection: close',   // ปิด keep-alive เพื่อป้องกัน Tomcat recycle response
         'Accept: application/json',
+        // ส่ง cookie ของผู้ใช้ต่อ: API ใน procure ต้อง login (guard กลางใน conf/config.php)
+        'Cookie: ' . ($_SERVER['HTTP_COOKIE'] ?? ''),
     ]);
     $out = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -70,7 +72,7 @@ function fetchApi($url) {
         curl_setopt($ch2, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch2, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch2, CURLOPT_FOLLOWLOCATION, false);
-        curl_setopt($ch2, CURLOPT_HTTPHEADER, ['Connection: close', 'Accept: application/json']);
+        curl_setopt($ch2, CURLOPT_HTTPHEADER, ['Connection: close', 'Accept: application/json', 'Cookie: ' . ($_SERVER['HTTP_COOKIE'] ?? '')]);
         $out = curl_exec($ch2);
         $httpCode = curl_getinfo($ch2, CURLINFO_HTTP_CODE);
         curl_close($ch2);
