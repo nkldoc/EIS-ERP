@@ -337,6 +337,50 @@ function applyContractTranfAccountOverride($db, array &$arrParam2) {
     }
 }
 
+function overlapScopeAllowed($db, $chkId) {
+    if (intval($_SESSION['user_id'] ?? 0) === 1) {
+        return true;
+    }
+    $level = intval($_SESSION['i_level'] ?? 0);
+    $sql = "SELECT TOP 1 1 AS ok
+            FROM dbo.sp_check_period_hdr c
+            INNER JOIN dbo.sp_tor_contract b ON b.sp_tor_contract_id = c.sp_tor_contract_id
+            INNER JOIN dbo.sp_tor t ON t.tor_id = b.sp_tor_id
+            WHERE c.sp_check_period_hdr_id = ?
+              AND (?=1 OR (?=2 AND t.dc_department_id=?) OR (?=3 AND t.sp_emp_id=?))";
+    $res = sqlsrv_query($db->conn, $sql, array($chkId, $level, $level,
+        intval($_SESSION['dc_department_id'] ?? 0), $level, intval($_SESSION['sp_emp_id'] ?? 0)));
+    $row = $res ? $db->Fetch($res) : false;
+    return !empty($row);
+}
+
+function runOverlapSync($db, $chkId, $apply) {
+    $res = @sqlsrv_query($db->conn, "IF OBJECT_ID('dbo.sp_sync_procure_overlap_from_withdrawal') IS NOT NULL EXEC dbo.sp_sync_procure_overlap_from_withdrawal @chk_id = ?, @apply = ?;", array(intval($chkId), $apply ? 1 : 0));
+    $row = $res ? $db->Fetch($res) : null;
+    return $row ?: null;
+}
+
+function checkingHasOverlap2Column($db) {
+    return intval($db->GetDataBySQL("SELECT COL_LENGTH('dbo.sp_check_period_hdr','use_contract_overlap2')", array())) > 0;
+}
+
+if (in_array($mode, array('enableReserveOverlap', 'disableReserveOverlap', 'updateReserveOverlapChkId'), true)) {
+    $scopeChkId = filter_var($_POST['chk_id'] ?? null, FILTER_VALIDATE_INT);
+    $scopeReserveId = filter_var($_POST['bg_reserve_overlap_id'] ?? null, FILTER_VALIDATE_INT);
+    $scopeResult = $db->QueryParam("SELECT TOP 1 r.bg_reserve_overlap_id
+        FROM NMU_EIS..bg_reserve_overlap r
+        INNER JOIN dbo.sp_check_period_hdr h ON h.sp_tor_contract_id=r.po_id
+        WHERE r.bg_reserve_overlap_id=? AND r.i_sys=3 AND h.sp_check_period_hdr_id=?",
+        array($scopeReserveId, $scopeChkId));
+    if (!$scopeChkId || !$scopeReserveId || !overlapScopeAllowed($db, $scopeChkId)
+        || !$scopeResult || !$db->Fetch($scopeResult)) {
+        $db->RollBackTran();
+        http_response_code(403);
+        echo json_encode(array('success'=>false, 'msg'=>'Permission denied or reservation outside procure scope'));
+        exit;
+    }
+}
+
 switch ($mode) {
     case "UPDATE_PERIOD_DUO":
         $checkId = intval($data['id'] ?? 0);
@@ -4505,6 +4549,199 @@ switch ($mode) {
         $db->CommitTran();
         exit();
         break;
+    case "checkDoubleReserveOverlap":
+    case "fixDoubleReserveOverlap":
+        // ตรวจรับที่ใช้ใบกันเหลื่อม แต่ยังจองเงินปีปัจจุบัน (bg_reserve_money) ค้างอยู่ = ตัดเงินซ้ำ
+        // และแถวตัดใบกัน (bg_reserve_overlap) ที่บันทึกผิดรูปแบบ (i_sys/chk_id/i_year/i_finish)
+        header("Content-Type: application/json; charset=utf-8");
+        $chkId = filter_var($_REQUEST['chk_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$chkId || $chkId < 1) {
+            $db->RollBackTran();
+            echo json_encode(array("success" => false, "msg" => "ไม่พบเลขตรวจรับ (chk_id)"));
+            exit;
+        }
+        if (!overlapScopeAllowed($db, $chkId)) {
+            $db->RollBackTran();
+            echo json_encode(array("success" => false, "msg" => "ไม่มีสิทธิ์แก้ไขรายการนี้"));
+            exit;
+        }
+
+        $overlap2Column = checkingHasOverlap2Column($db) ? 'chk.use_contract_overlap2' : 'CAST(NULL AS bit)';
+        $sqlDiag = "
+            SELECT
+                chk.sp_check_period_hdr_id, chk.c_code, selected_overlap.c_overlap, chk.i_overlap, selected_overlap.i_yyyy_overlap, chk.i_yyyy,
+                {$overlap2Column} AS use_contract_overlap2,
+                chk.sp_tor_contract_id, chk.po_working_hdr_id, chk.f_total AS f_check_total,
+                rm.bg_reserve_money_id, rm.i_year AS rm_year, rm.i_reserve AS rm_reserve,
+                rm.i_finish AS rm_finish, rm.i_enable AS rm_enable, rm.f_amt AS rm_amt,
+                ro.bg_reserve_overlap_id, ro.c_code_overlap AS ro_code, ro.i_sys AS ro_sys, ro.chk_id AS ro_chk_id,
+                ro.i_year AS ro_year, ro.i_finish AS ro_finish, ro.i_enable AS ro_enable, ro.f_amt AS ro_amt,
+                CASE WHEN ISNULL(selected_overlap.c_overlap,'') <> '' AND rm.i_enable = 1
+                          AND ro.bg_reserve_overlap_id IS NOT NULL THEN 1 ELSE 0 END AS need_cancel_money,
+                CASE WHEN ro.bg_reserve_overlap_id IS NOT NULL
+                          AND ( ro.i_sys <> 3
+                             OR ISNULL(ro.chk_id,0) <> chk.sp_check_period_hdr_id
+                             OR (ISNULL(ro.i_year,0) <> ISNULL(selected_overlap.i_yyyy_overlap, ro.i_year)
+                                 AND ISNULL(ro.i_year,0) <> ISNULL(TRY_CONVERT(int, NULLIF(chk.i_yyyy,'')), -1))
+                             OR (chk.po_working_hdr_id IS NOT NULL AND ISNULL(ro.i_finish,0) <> 1) )
+                     THEN 1 ELSE 0 END AS need_fix_overlap
+            FROM dbo.sp_check_period_hdr chk
+            INNER JOIN dbo.sp_tor_contract ct ON ct.sp_tor_contract_id=chk.sp_tor_contract_id
+            CROSS APPLY (SELECT
+                CASE WHEN {$overlap2Column}=1 THEN NULLIF(LTRIM(RTRIM(ct.c_overlap2)),'') ELSE chk.c_overlap END AS c_overlap,
+                CASE WHEN {$overlap2Column}=1 THEN
+                    CASE WHEN TRY_CONVERT(int,ct.i_yyyy_overlap2)>=2400 THEN TRY_CONVERT(int,ct.i_yyyy_overlap2)-543 ELSE TRY_CONVERT(int,ct.i_yyyy_overlap2) END
+                     ELSE TRY_CONVERT(int,chk.i_yyyy_overlap) END AS i_yyyy_overlap) selected_overlap
+            LEFT JOIN NMU_EIS..bg_reserve_money rm
+                   ON rm.bg_reserve_money_id = chk.bg_checking_money_id AND rm.i_sys = 3
+            LEFT JOIN NMU_EIS..bg_reserve_overlap ro
+                   ON ro.bg_reserve_overlap_id = chk.bg_reserve_overlap_id
+                  AND ro.c_code_overlap = selected_overlap.c_overlap
+                  AND ro.po_id = chk.sp_tor_contract_id AND ro.i_sys = 3
+                  AND ro.i_enable = 1
+            WHERE chk.sp_check_period_hdr_id = ?";
+        $res = sqlsrv_query($db->conn, $sqlDiag, array($chkId));
+        $diag = $res ? $db->Fetch($res) : null;
+        if (!$diag) {
+            $db->RollBackTran();
+            echo json_encode(array("success" => false, "msg" => "ไม่พบรายการตรวจรับ ID {$chkId}"));
+            exit;
+        }
+
+        if ($mode === "checkDoubleReserveOverlap") {
+            $db->RollBackTran();
+            echo json_encode(array("success" => true, "data" => $diag));
+            exit;
+        }
+
+        if (trim((string) $diag['c_overlap']) === '') {
+            // ใบเบิกหักใบกันเหลื่อมไปแล้ว แต่ตรวจรับยังไม่มีเลขใบกัน -> ปรับข้อมูลตรวจรับให้ตรงกับใบเบิก
+            $sync = runOverlapSync($db, $chkId, true);
+            if ($sync && $sync['status'] === 'SYNCED' && $db->CommitTran()) {
+                echo json_encode(array("success" => true, "msg" => "ปรับข้อมูลตรวจรับให้ตรงกับใบเบิก " . $sync['wd_code']
+                    . "<br>บันทึกใบกัน " . $sync['c_booking'] . ($sync['money_cancelled'] ? "<br>ยกเลิกการจองเงินปีปัจจุบันที่ค้างอยู่" : "")));
+                exit;
+            }
+            $db->RollBackTran();
+            echo json_encode(array("success" => false, "msg" => ($sync && $sync['status'] === 'ERROR')
+                ? "ปรับข้อมูลไม่สำเร็จ: " . $sync['err_msg'] : "ตรวจรับนี้ไม่ได้ใช้ใบกันเหลื่อม ไม่ต้องแก้"));
+            exit;
+        }
+        if (empty($diag['bg_reserve_overlap_id'])) {
+            $db->RollBackTran();
+            echo json_encode(array("success" => false, "msg" => "ยังไม่มีรายการตัดใบกันเหลื่อมของตรวจรับนี้ (bg_reserve_overlap) กรุณาเลือกใบกันให้เรียบร้อยก่อน"));
+            exit;
+        }
+        if (intval($diag['need_cancel_money']) !== 1 && intval($diag['need_fix_overlap']) !== 1) {
+            $db->RollBackTran();
+            echo json_encode(array("success" => false, "msg" => "รายการนี้ถูกต้องอยู่แล้ว ไม่มีอะไรต้องแก้"));
+            exit;
+        }
+
+        $ok = true;
+        $done = array();
+        $userId = $_SESSION['user_id'];
+        if (intval($diag['need_cancel_money']) === 1) {
+            $sqlA = "UPDATE NMU_EIS..bg_reserve_money
+                        SET i_enable = 0, d_update = GETDATE(),
+                            c_comment = LEFT(N'ยกเลิก ' + CONVERT(varchar(10), GETDATE(), 23)
+                                + N' user ' + CAST(? AS nvarchar(20))
+                                + N': ใช้ใบกันเหลื่อม ' + ? + N' แทน (chk ' + CAST(? AS nvarchar(20)) + N')', 255)
+                      WHERE bg_reserve_money_id = ? AND i_sys = 3 AND i_enable = 1";
+            $r = sqlsrv_query($db->conn, $sqlA, array($userId, $diag['c_overlap'], $chkId, $diag['bg_reserve_money_id']));
+            if ($r === false || sqlsrv_rows_affected($r) !== 1) {
+                $ok = false;
+            } else {
+                $done[] = "ยกเลิกจองเงินปีปัจจุบัน bg_reserve_money_id " . $diag['bg_reserve_money_id'];
+            }
+        }
+        if ($ok && intval($diag['need_fix_overlap']) === 1) {
+            $sqlB = "UPDATE NMU_EIS..bg_reserve_overlap
+                        SET i_sys = 3,
+                            chk_id = ?,
+                            i_year = CASE WHEN i_year IN (TRY_CONVERT(int, NULLIF(?, '')), TRY_CONVERT(int, NULLIF(?, ''))) THEN i_year
+                                          ELSE ISNULL(TRY_CONVERT(int, NULLIF(?, '')), i_year) END,
+                            i_finish = CASE WHEN ? IS NOT NULL THEN 1 ELSE i_finish END,
+                            d_update = GETDATE()
+                      WHERE bg_reserve_overlap_id = ? AND i_sys = 3 AND i_enable = 1";
+            $r = sqlsrv_query($db->conn, $sqlB, array(
+                $chkId, (string) $diag['i_yyyy_overlap'], (string) $diag['i_yyyy'], (string) $diag['i_yyyy_overlap'],
+                $diag['po_working_hdr_id'], $diag['bg_reserve_overlap_id']));
+            if ($r === false || sqlsrv_rows_affected($r) !== 1) {
+                $ok = false;
+            } else {
+                $done[] = "แก้แถวตัดใบกัน bg_reserve_overlap_id " . $diag['bg_reserve_overlap_id'];
+            }
+        }
+
+        if (!$ok || !$db->CommitTran()) {
+            $db->RollBackTran();
+            $err = sqlsrv_errors();
+            echo json_encode(array("success" => false,
+                "msg" => "แก้ไขไม่สำเร็จ ยกเลิกทั้งหมด" . ($err ? " : " . $err[0]['message'] : "")));
+            exit;
+        }
+        echo json_encode(array("success" => true, "msg" => implode("<br>", $done)));
+        exit;
+
+    case "enableReserveOverlap":
+        $stmt2 = true;
+        $stmt3 = true;
+        $stmt4 = true;
+        $id = filter_input(INPUT_POST, 'bg_reserve_overlap_id', FILTER_VALIDATE_INT);
+
+        if (!$id) {
+            $stmt = false;
+            $stmt2 = false;
+            $sql = "Invalid bg_reserve_overlap_id";
+            break;
+        }
+
+        $sql = "UPDATE NMU_EIS..bg_reserve_overlap
+                SET i_enable = 1, d_update = ?
+                WHERE bg_reserve_overlap_id = ? AND i_sys = 3 AND i_enable = 2";
+        $stmt = $db->QueryParam($sql, array(date('Y-m-d H:i:s'), $id));
+        $ret_id = $id;
+        break;
+    case "disableReserveOverlap":
+        $stmt2 = true;
+        $stmt3 = true;
+        $stmt4 = true;
+        $id = filter_input(INPUT_POST, 'bg_reserve_overlap_id', FILTER_VALIDATE_INT);
+
+        if (!$id) {
+            $stmt = false;
+            $stmt2 = false;
+            $sql = "Invalid bg_reserve_overlap_id";
+            break;
+        }
+
+        $sql = "UPDATE NMU_EIS..bg_reserve_overlap
+                SET i_enable = 2, d_update = ?
+                WHERE bg_reserve_overlap_id = ? AND i_sys = 3 AND i_enable = 1";
+        $stmt = $db->QueryParam($sql, array(date('Y-m-d H:i:s'), $id));
+        $ret_id = $id;
+        break;
+    case "updateReserveOverlapChkId":
+        $stmt2 = true;
+        $stmt3 = true;
+        $stmt4 = true;
+        $id = filter_input(INPUT_POST, 'bg_reserve_overlap_id', FILTER_VALIDATE_INT);
+        $chkId = filter_input(INPUT_POST, 'chk_id', FILTER_VALIDATE_INT);
+
+        if (!$id || !$chkId) {
+            $stmt = false;
+            $stmt2 = false;
+            $sql = "Invalid bg_reserve_overlap_id or chk_id";
+            break;
+        }
+
+        $sql = "UPDATE NMU_EIS..bg_reserve_overlap
+                SET chk_id = ?, d_update = ?
+                WHERE bg_reserve_overlap_id = ? AND i_sys = 3 AND i_enable = 1";
+        $stmt = $db->QueryParam($sql, array($chkId, date('Y-m-d H:i:s'), $id));
+        $ret_id = $id;
+        break;
     case "updateReserveOverlp":
         $stmt1 = true;
         $stmt2 = true;
@@ -4526,7 +4763,7 @@ switch ($mode) {
             $sql1 = "UPDATE NMU_EIS..bg_reserve_overlap SET chk_id = ? "
                     . " , i_reserve = ?"
                     . " , d_update = ?"
-                    . " WHERE bg_reserve_overlap_id = ?; ";
+                    . " WHERE bg_reserve_overlap_id = ? AND i_sys = 3; ";
             $arrValue1 = array($chkid, $val, $info[1], $id);
 //           echo $db->debugSql($sql1,$arrValue1); exit();
             $stmt1 = $db->QueryParam($sql1, $arrValue1);

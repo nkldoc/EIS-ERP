@@ -64,6 +64,8 @@ if ($lookupId <= 0) {
     exit();
 }
 $lookupColumn = $lookupByPr ? 'pr_id' : 'po_id';
+$includeInactive = (int)($_REQUEST['include_inactive'] ?? 0);
+$enableCondition = $includeInactive === 1 ? '' : ' and i_enable=1';
 
 // =============================
 // SQL
@@ -91,7 +93,7 @@ SELECT
     d_update,
     dc_cost_acc_id 
 FROM NMU_EIS..bg_reserve_overlap 
-WHERE i_sys = 3 and i_enable=1
+WHERE i_sys = 3 {$enableCondition}
 AND {$lookupColumn} = ?
 ORDER BY bg_reserve_overlap_id 
 "; 
