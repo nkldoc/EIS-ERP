@@ -5,7 +5,8 @@ if (empty($_SESSION['user_id'])) {
 }
 require_once '../lib/database/DatabaseServer.php';
 require_once '../bi/api/ProcurementReportScope.php';
-function kpiHtml($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+function kpiArabicDigits($v) { return strtr((string)$v,array('๐'=>'0','๑'=>'1','๒'=>'2','๓'=>'3','๔'=>'4','๕'=>'5','๖'=>'6','๗'=>'7','๘'=>'8','๙'=>'9')); }
+function kpiHtml($v) { return htmlspecialchars(kpiArabicDigits($v), ENT_QUOTES, 'UTF-8'); }
 function kpiThaiDate($value) {
     if (!$value || $value<'2000-01-01') return '';
     $months=array('ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.');
@@ -83,6 +84,29 @@ usort($details,function($a,$b){
     }
     return 0;
 });
+if (($_GET['export'] ?? '')==='xlsx') {
+    if ($error) { http_response_code(500); exit($error); }
+    require_once __DIR__.'/reports/KpiXlsx.php';
+    $exportRows=array(
+        array('มหาวิทยาลัยนวมินทราธิราช คณะแพทยศาสตร์วชิรพยาบาล'),
+        array('รายงานสถิติการทำงานบุคลากร', $mode==='working'?'วันทำการ':'วันปฏิทิน','ปีงบประมาณ',$year),
+        array('วันที่สัญญา',$dateFilters['contract_from'],$dateFilters['contract_to'],'วันที่ e-GP',$dateFilters['egp_from'],$dateFilters['egp_to']),
+        array('สายงาน','ผู้ปฏิบัติงาน','เลข PR','ปี PR','ชื่อเรื่อง','วิธีการดำเนินงาน','ประเภทสัญญา','จำนวนเงิน','วันที่ประกาศแผน e-GP','วันที่ออกเลขสัญญา','เดือน','จำนวนวัน','สถานะ')
+    );
+    foreach($details as $item) {
+        list($r,$result)=$item;
+        $exportRows[]=array($r['department_name'],$r['owner_name'],kpiArabicDigits($r['c_code']),empty($r['i_pr_year'])?'':(int)$r['i_pr_year']+543,$r['c_name'],$r['method_name'],array(1=>'สัญญา',2=>'ใบสั่ง',3=>'จะซื้อจะขาย')[(int)$r['i_type_contract']] ?? 'ไม่ระบุ',(float)$r['f_total_amt'],kpiThaiDate($r['egp_date']),kpiThaiDate($r['contract_date']),$r['egp_date']?substr($r['egp_date'],0,7):'',$result['days'],$result['label']);
+    }
+    $exportRows[]=array('รวมทั้งหมด',$totals[0],'รายการ','','','','',$totalAmount);
+    $exportRows[]=array('ผ่าน',$totals[1],'ไม่ผ่าน',$totals[2],'ยังประเมินไม่ได้',$totals[3]);
+    foreach($exportRows as &$exportRow) foreach($exportRow as &$value) if (is_string($value)) $value=kpiArabicDigits($value);
+    unset($exportRow,$value);
+    $content=kpiXlsx($exportRows);
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="KPI-'.$year.'.xlsx"');
+    header('Cache-Control: no-store');
+    echo $content; exit;
+}
 ?>
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>รายงาน KPI</title>
 <style>
@@ -107,7 +131,7 @@ body{padding:6px;font:12px Tahoma,sans-serif;background:#f5f5f5;color:#15428b}h1
 <div class="filter-row"><span>ประเภทสัญญา:</span><div class="choices"><?php foreach(array(1=>'สัญญา',2=>'ใบสั่ง',3=>'จะซื้อจะขาย') as $id=>$label): ?><label><input type="checkbox" name="types[]" value="<?=$id?>" <?=in_array($id,$selectedTypes,true)?'checked':''?>><?=kpiHtml($label)?></label><?php endforeach ?></div></div>
 <div class="filter-row"><span>รายงาน:</span><div class="choices"><label><input type="radio" name="mode" value="working" <?=$mode==='working'?'checked':''?>>รายงานแบบสรุปรวม KPI (วันทำการ)</label><label><input type="radio" name="mode" value="calendar" <?=$mode==='calendar'?'checked':''?>>รายงานแบบสรุปรวม KPI (นับปฏิทิน)</label></div></div>
 <div class="filter-row"><span>แสดงข้อมูล:</span><div class="choices"><label><input type="radio" name="view" value="summary" <?=$reportView==='summary'?'checked':''?>>สรุปรวม KPI</label><label><input type="radio" name="view" value="detail" <?=$reportView==='detail'?'checked':''?>>รายงาน KPI รายละเอียด</label></div></div>
-<button type="submit">แสดงรายงาน</button><button type="button" onclick="window.print()">พิมพ์ / บันทึก PDF</button></form>
+<button type="submit">แสดงรายงาน</button><button type="submit" name="export" value="xlsx">Export Excel</button><button type="button" onclick="window.print()">พิมพ์ / บันทึก PDF</button></form>
 <p class="note">ปีงบประมาณ <?=kpiHtml($year)?> • <?=kpiHtml($scope)?> • ชุด PR ก่อนกรอง <?=number_format($population)?> รายการ • เรียกรายงาน <?=kpiHtml(date('d/m/Y H:i'))?><br>
 นับ PR ครั้งเดียวตามเกณฑ์ Dashboard: เลข PR มาตรฐาน 13 ตัว ปีงบประมาณจากเลข PR รวมรายการ inactive ตัด no-TOR ประเภทงบ 10 และเลขที่ต่อท้าย /ปี<br>
 ใช้สัญญาที่เปิดใช้งานล่าสุดต่อ PR ตาม Dashboard ผ่านเมื่อจำนวนวันน้อยกว่าเกณฑ์ วันทำการหักวันที่ในทะเบียนวันหยุดของระบบ</p>
@@ -125,7 +149,12 @@ body{padding:6px;font:12px Tahoma,sans-serif;background:#f5f5f5;color:#15428b}h1
 </tbody><tfoot><tr><th colspan="7">รวมทั้งหมด : <?=number_format($totals[0])?> รายการ</th><th class="money"><?=number_format($totalAmount,2)?></th><th colspan="5"></th></tr></tfoot></table></div>
 <div class="report-totals"><span>ผ่านทั้งหมด: <?=number_format($totals[1])?> รายการ</span><span>ไม่ผ่านทั้งหมด: <?=number_format($totals[2])?> รายการ</span><span>ยังประเมินไม่ได้: <?=number_format($totals[3])?> รายการ</span></div>
 <p class="note">นับ PR แต่ละรายการครั้งเดียวตาม Dashboard • เกณฑ์ผ่าน: น้อยกว่า <?=$mode==='working'?'26 / 40 / 61':'60 / 75 / 100'?> วัน ตามวิธีดำเนินงานและประเภทสัญญา • รายการที่ข้อมูลไม่ครบแสดงเหตุผลในช่องสถานะ</p>
-</section><script>
+</section>
+<div id="report-loading" role="status" aria-live="polite" hidden><div><span class="report-spinner"></span><p>กำลังจัดทำรายงาน กรุณารอสักครู่...</p></div></div>
+<style>
+.jasper-report{font-family:Tahoma,Arial,sans-serif;font-variant-numeric:lining-nums}.report-heading{font-size:18px}
+#report-loading:not([hidden]){position:fixed;inset:0;z-index:9999;background:#ffffffcc;display:flex;align-items:center;justify-content:center;text-align:center;color:#15428b}#report-loading>div{background:white;border:1px solid #99bbe8;padding:30px 45px;box-shadow:0 4px 18px #0002}.report-spinner{display:inline-block;width:34px;height:34px;border:4px solid #dbe7f7;border-top-color:#165bb0;border-radius:50%;animation:report-spin .8s linear infinite}@keyframes report-spin{to{transform:rotate(360deg)}}@media print{#report-loading{display:none!important}}
+</style><script>
 (function(){
     var combo=document.querySelector('.employee-combo');
     var boxes=Array.from(combo.querySelectorAll('input[type="checkbox"]'));
@@ -139,5 +168,13 @@ body{padding:6px;font:12px Tahoma,sans-serif;background:#f5f5f5;color:#15428b}h1
     });
     document.addEventListener('click',function(e){if(!combo.contains(e.target))combo.open=false;});
     caption();
+    var form=document.querySelector('form');
+    var loading=document.getElementById('report-loading');
+    form.addEventListener('submit',function(e){
+        if(e.submitter && e.submitter.name==='export') return;
+        loading.hidden=false;
+        form.setAttribute('aria-busy','true');
+    });
+    window.addEventListener('pageshow',function(){loading.hidden=true;form.removeAttribute('aria-busy');});
 })();
 </script></body></html>
