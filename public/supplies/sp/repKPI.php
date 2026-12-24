@@ -19,6 +19,11 @@ $ownerFilterSubmitted=isset($_GET['owner_filter']);
 $ownerInput=$_GET['owners'] ?? array();
 $selectedOwners=is_array($ownerInput)?array_values(array_unique(array_map('intval',array_filter($ownerInput,'is_scalar')))):array();
 $selectedMethod=max(0,(int)($_GET['method'] ?? 0));
+$methodFilterSubmitted=isset($_GET['method_filter']);
+$methodInput=$_GET['methods'] ?? array();
+$selectedMethods=is_array($methodInput)?array_values(array_unique(array_map('intval',array_filter($methodInput,'is_scalar')))):array();
+// Keep existing single-method report URLs usable.
+if (!$methodFilterSubmitted && $selectedMethod) { $methodFilterSubmitted=true; $selectedMethods=array($selectedMethod); }
 $selectedType=max(0,(int)($_GET['contract'] ?? 0));
 $selectedTypes=isset($_GET['type_filter'])?array_map('intval',array_filter((array)($_GET['types'] ?? array()),'is_scalar')):array(1,2,3);
 $reportView=($_GET['view'] ?? '')==='detail'?'detail':'summary';
@@ -50,7 +55,13 @@ if ($isExcelExport) {
             $params=array_merge($params,$selectedOwners);
         }
     }
-    if ($selectedMethod) { $where.=' AND s.tor_type_id=?'; $params[]=$selectedMethod; }
+    if ($methodFilterSubmitted) {
+        if (!$selectedMethods) $where.=' AND 1=0';
+        else {
+            $where.=' AND s.tor_type_id IN ('.implode(',',array_fill(0,count($selectedMethods),'?')).')';
+            $params=array_merge($params,$selectedMethods);
+        }
+    }
     if ($selectedType) { $where.=' AND s.i_type_contract=?'; $params[]=$selectedType; }
     if (isset($_GET['type_filter'])) {
         if (!$selectedTypes) $where.=' AND 1=0';
@@ -91,7 +102,7 @@ require_once __DIR__.'/reports/KpiHtmlResult.php';
 $population=count($rows); $summary=array(); $totals=array(0,0,0,0); $details=array(); $totalAmount=0;
 foreach ($rows as $r) {
     if ($ownerFilterSubmitted && !in_array((int)$r['sp_emp_id'],$selectedOwners,true)) continue;
-    if ($selectedMethod && (int)$r['tor_type_id']!==$selectedMethod) continue;
+    if ($methodFilterSubmitted && !in_array((int)$r['tor_type_id'],$selectedMethods,true)) continue;
     if ($selectedType && (int)$r['i_type_contract']!==$selectedType) continue;
     if (isset($_GET['type_filter']) && !in_array((int)$r['i_type_contract'],$selectedTypes,true)) continue;
     $outside=false;
@@ -154,9 +165,12 @@ body{padding:6px;font:12px Tahoma,sans-serif;background:#f5f5f5;color:#15428b}h1
 <?php foreach(array('contract_from'=>'วันที่ในสัญญา:','contract_to'=>'ถึงวันที่:','egp_from'=>'วันที่ประกาศแผน e-GP:','egp_to'=>'ถึงวันที่:') as $key=>$label): ?>
 <label><?=kpiHtml($label)?><input type="date" name="<?=kpiHtml($key)?>" value="<?=kpiHtml($dateFilters[$key])?>"></label>
 <?php endforeach ?>
-<?php foreach (array('method'=>array('วิธีดำเนินงาน',$methods,$selectedMethod)) as $key=>$filter): ?>
-<label><?=kpiHtml($filter[0])?>:<select name="<?=kpiHtml($key)?>"><option value="0">- เลือกทั้งหมด -</option><?php foreach ($filter[1] as $id=>$name): ?><option value="<?=kpiHtml($id)?>" <?=$filter[2]==$id?'selected':''?>><?=kpiHtml($name)?></option><?php endforeach ?></select></label>
-<?php endforeach ?>
+<input type="hidden" name="method_filter" value="1">
+<div class="filter-row"><span>วิธีดำเนินงาน:</span><details class="employee-combo" data-caption="วิธีดำเนินงาน"><summary>เลือกวิธีดำเนินงาน</summary><div class="employee-panel">
+<div class="employee-actions"><button type="button" data-employees="all">Select all</button><button type="button" data-employees="none">Deselect all</button></div>
+<?php foreach ($methods as $id=>$name): ?><label><input type="checkbox" name="methods[]" value="<?=kpiHtml($id)?>" <?=!$methodFilterSubmitted || in_array((int)$id,$selectedMethods,true)?'checked':''?>><?=kpiHtml($name)?></label><?php endforeach ?>
+<?php if (!$methods): ?><p>ไม่พบวิธีดำเนินงานในปีนี้</p><?php endif ?>
+</div></details></div>
 <input type="hidden" name="type_filter" value="1">
 <div class="filter-row"><span>ประเภทสัญญา:</span><div class="choices"><?php foreach(array(1=>'สัญญา',2=>'ใบสั่ง',3=>'จะซื้อจะขาย') as $id=>$label): ?><label><input type="checkbox" name="types[]" value="<?=$id?>" <?=in_array($id,$selectedTypes,true)?'checked':''?>><?=kpiHtml($label)?></label><?php endforeach ?></div></div>
 <div class="filter-row"><span>รายงาน:</span><div class="choices"><label><input type="radio" name="mode" value="working" <?=$mode==='working'?'checked':''?>>รายงานแบบสรุปรวม KPI (วันทำการ)</label><label><input type="radio" name="mode" value="calendar" <?=$mode==='calendar'?'checked':''?>>รายงานแบบสรุปรวม KPI (นับปฏิทิน)</label></div></div>
@@ -186,11 +200,12 @@ body{padding:6px;font:12px Tahoma,sans-serif;background:#f5f5f5;color:#15428b}h1
 #report-loading:not([hidden]){position:fixed;inset:0;z-index:9999;background:#ffffffcc;display:flex;align-items:center;justify-content:center;text-align:center;color:#15428b}#report-loading>div{background:white;border:1px solid #99bbe8;padding:30px 45px;box-shadow:0 4px 18px #0002}.report-spinner{display:inline-block;width:34px;height:34px;border:4px solid #dbe7f7;border-top-color:#165bb0;border-radius:50%;animation:report-spin .8s linear infinite}@keyframes report-spin{to{transform:rotate(360deg)}}@media print{#report-loading{display:none!important}}
 </style><script>
 (function(){
-    var combo=document.querySelector('.employee-combo');
+    document.querySelectorAll('.employee-combo').forEach(function(combo){
     var boxes=Array.from(combo.querySelectorAll('input[type="checkbox"]'));
     function caption(){
         var n=boxes.filter(function(b){return b.checked;}).length;
-        document.getElementById('employee-caption').textContent=n===0?'พนักงาน: ไม่ได้เลือก':n===boxes.length?'พนักงาน: ทั้งหมด ('+n+')':'พนักงาน: เลือก '+n+' คน';
+        var label=combo.dataset.caption || 'พนักงาน';
+        combo.querySelector('summary').textContent=label+': '+(n===0?'ไม่ได้เลือก':n===boxes.length?'ทั้งหมด ('+n+')':'เลือก '+n+' รายการ');
     }
     combo.addEventListener('change',caption);
     combo.querySelectorAll('[data-employees]').forEach(function(button){
@@ -198,6 +213,7 @@ body{padding:6px;font:12px Tahoma,sans-serif;background:#f5f5f5;color:#15428b}h1
     });
     document.addEventListener('click',function(e){if(!combo.contains(e.target))combo.open=false;});
     caption();
+    });
     var form=document.querySelector('form');
     var loading=document.getElementById('report-loading');
     form.addEventListener('submit',async function(e){
