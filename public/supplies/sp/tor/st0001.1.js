@@ -1570,35 +1570,11 @@ Ext.AppUx = function (app, menu) {
           text: "รับทราบและแก้ไขรายการ",
           iconCls: "icon-table_delete",
           handler: function () {
-            Ext.Ajax.request({
-              url: "tor/api/mnTorController.php",
-              params: {
-                mode: "Recognize_Reason",
-                id: Ext.selectRow.data.id,
-                sp_status_hdr_id: Ext.selectRow.data.tor_status_id,
-                c_comment_delete: Ext.getCmp("tor_delete_commentID").getValue(),
-                sp_emp_id: Ext.selectRow.data.sp_emp_id,
-                i_enabled: 2,
-              },
-              method: "GET",
-              success: function (result) {
-                var jsonData = Ext.util.JSON.decode(result.responseText);
-                if (jsonData.success) {
-                  Ext.getCmp("win-msg-cancel").destroy();
-                  // เคลียร์ flag ใน record ที่ถืออยู่ กัน popup เด้งซ้ำ แล้วเปิดฟอร์มแก้ไข
-                  Ext.selectRow.set("sp_tor_delete", 0);
-                  Ext.selectRow.set("tor_delete_comment", null);
-                  Ext.selectRow.commit();
-                  Ext.loadStore("edit", true);
-                  Ext.getCmp("tabpanel1").getStore().reload();
-                } else {
-                  Ext.MessageBox.alert("Failed", jsonData.msg);
-                }
-              },
-              failure: function (result) {
-                Ext.MessageBox.alert("Failed", result.responseText);
-              },
-            });
+            // ไม่ปิด flag แล้ว: PR ยังเป็นตัวแดง (แก้ไข) และดับเบิลคลิกเห็นหมายเหตุทุกครั้ง
+            // จนกว่าจะผ่านรายการ (UPDATENEXTSTEP ปิด flag ให้) -> แค่ปิดหน้าต่างแล้วเปิดฟอร์มแก้ไข
+            Ext.getCmp("win-msg-cancel").destroy();
+            Ext.reverseNoteAck = true;
+            Ext.loadStore("edit", true);
           },
         },
         {
@@ -1615,11 +1591,14 @@ Ext.AppUx = function (app, menu) {
   Ext.loadStore = function (status, show) {
     var statusx = status;
     var winx = show;
+    // กด "รับทราบและแก้ไขรายการ" แล้ว -> เปิดฟอร์มได้เลย ไม่โชว์หมายเหตุซ้ำ (ใช้ครั้งเดียว)
+    var noteAck = Ext.reverseNoteAck === true;
+    Ext.reverseNoteAck = false;
     if (statusx === "edit" && Ext.isEmpty(Ext.selectRow))
       Ext.Msg.alert("แจ้งเตือน", "กรุณา click เลือกข้อมูลที่จะแก้ไขใน data grid", function (form, action) {
         return false;
       });
-    else if (statusx === "edit" && Ext.selectRow && Ext.selectRow.get && Ext.selectRow.get("sp_tor_delete") == 1)
+    else if (statusx === "edit" && !noteAck && Ext.selectRow && Ext.selectRow.get && Ext.selectRow.get("sp_tor_delete") == 1)
       sp_tor_delete();
     else
       Ext.dc_cost.reload({

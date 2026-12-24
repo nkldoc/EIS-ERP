@@ -242,8 +242,8 @@ foreach ($checks as &$check) {
         && intval($check['resolved_overlap_year'] ?? 0) === intval($contract['i_yyyy_overlap2'] ?? 0)) {
         $overlap = intval($check['i_overlap'] ?? 0) ?: intval($contract['i_overlap2'] ?? $overlap);
     }
-    $check['fund_usage'] = $fundUsage[$overlap] ?? (intval($pr[0]['i_type_bg'] ?? 0) === 1
-        ? 'ใช้เงินปีงบปัจจุบัน' : 'โครงการต่อเนื่อง ใช้เงินปีงบปัจจุบัน');
+    $check['fund_usage'] = $fundUsage[$overlap] ?? (in_array(intval($pr[0]['i_type_bg'] ?? 0), array(2, 3), true)
+        ? 'โครงการต่อเนื่อง ใช้เงินปีงบปัจจุบัน' : 'ใช้เงินปีงบปัจจุบัน');
     $check['uses_second_overlap'] = checkingUsesSecondOverlap($check,$contract) ? 1 : 0;
 }
 unset($check);
