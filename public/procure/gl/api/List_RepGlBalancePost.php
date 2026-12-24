@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -32,7 +33,7 @@ function List_QueryParam() {
 	$i_type_report		= @$_REQUEST["i_type_report"];
 	
 	$c_costs			= $in_costs = "";
-	$dc_cost_id			= explode(";",@$_REQUEST["dc_cost_id"]);
+	$dc_cost_id			= array_map('sqlIdSafe', explode(";",@$_REQUEST["dc_cost_id"]));
 	if( !in_array( "0", $dc_cost_id ) ) {
 		$in_costs	= "";
 		foreach( $dc_cost_id as $val ) { $in_costs	.= ( $in_costs == "" )? $val : ", ".$val; }

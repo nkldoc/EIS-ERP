@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -36,8 +37,8 @@ $arrParam = array();
 if ($type == "medsup_purchase_track") {
     $wh = " and s.i_enabled = 1";
     if ($act == "SEARCH") {
-        $wh .= (!empty($_REQUEST['c_pr_no'])) ? " and s.c_pr_no like '%" . $_REQUEST['c_pr_no'] . "%'" : "";
-        $wh .= (!empty($_REQUEST['c_po_no'])) ? " and s.c_po_no like '%" . $_REQUEST['c_po_no'] . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_pr_no'])) ? " and s.c_pr_no like '%" . sqlStr($_REQUEST['c_pr_no'] ?? null) . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_po_no'])) ? " and s.c_po_no like '%" . sqlStr($_REQUEST['c_po_no'] ?? null) . "%'" : "";
     }
 
     $sqlTempTable = "select s.sp_medsup_purchase_track_id

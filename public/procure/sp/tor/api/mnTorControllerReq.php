@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -721,13 +722,13 @@ switch ($mode) {
         break;
     case "UPDATEDIT_TOR":
         // exit;
-        $sp_tor_id = $_REQUEST['id'];
+        $sp_tor_id = sqlIdSafe($_REQUEST['id']);
         $d_date = date("Y-m-d H:i:s");
         $sp_emp_id = $_SESSION['sp_emp_id'];
         $dc_cost_id = $_SESSION['dc_cost_id'];
         $sp_status_hdr_id = " not in (25,26,24,13)";
-        $DateEdit_tor = $_REQUEST['DateAdd2'];
-        $tor_type_id = $_REQUEST['tor_type_id'] ?? null; // วิธีการดำเนินงาน
+        $DateEdit_tor = str_replace(array("\r", "\n"), '', (string) ($_REQUEST['DateAdd2'] ?? ''));
+        $tor_type_id = sqlIdSafe($_REQUEST['tor_type_id'] ?? null); // วิธีการดำเนินงาน
         $arr = $db->GetDataBySQL("SELECT TOP 1 i_entrance, c_code,i_seq,sp_status_hdr_id
             FROM dbo.sp_status_hdr WHERE i_entrance=2 AND i_seq=1 AND sp_type_status_id=?", array($tor_type_id));
         // print_r($data["d_update"]);
@@ -839,7 +840,7 @@ switch ($mode) {
                     --SET d_sent_date = $DateEdit_tor
                     --WHERE  sp_status_hdr_id = 13 and tor_id =  {$sp_tor_id} ;
                     UPDATE dbo.sp_tor_item set d_sent_date ='{$d_update}'
-                    where tor_id ={$data['id']} and  sp_status_hdr_id = 13 ;
+                    where tor_id =" . sqlInt($data['id'] ?? null) . " and  sp_status_hdr_id = 13 ;
 
                     --update tor_table
                     UPDATE {$table}
@@ -880,15 +881,15 @@ switch ($mode) {
                         , ?
                         , ?
                         , ?
-                        , (SELECT d_tor_status_date FROM sp_tor_item WHERE tor_id = {$data["id"]}
+                        , (SELECT d_tor_status_date FROM sp_tor_item WHERE tor_id = " . sqlInt($data["id"] ?? null) . "
                                 AND sp_status_hdr_id = (
                                     SELECT CASE WHEN i_entry = 1 THEN
                                                 (
                                                     CASE
-                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 4 THEN 19 --e-bidding
-                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 3 THEN 12 --คัดเลือก
-                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 1 THEN 23 --เจาะจง
-                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 2 THEN 31 --e-market
+                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 4 THEN 19 --e-bidding
+                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 3 THEN 12 --คัดเลือก
+                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 1 THEN 23 --เจาะจง
+                                                        WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 2 THEN 31 --e-market
                                                     END
                                                 )
                                             ELSE i_before
@@ -1168,7 +1169,7 @@ switch ($mode) {
 
         $i_edit = $_REQUEST['i_edit'] ?? null; //1 ทางแยก 2 ทางร่วม
         $i_entrance = $_REQUEST['i_entrance'] ?? null; //1 ทางแยก 2 ทางร่วม
-        $tor_type_id = $_REQUEST['tor_type_id'] ?? null; // วิธีการดำเนินงาน
+        $tor_type_id = sqlIdSafe($_REQUEST['tor_type_id'] ?? null); // วิธีการดำเนินงาน
         $i_is_more = $_REQUEST['i_is_more'] ?? null; //
         $i_more = ($i_is_more == 1) ? 2 : 1; //เจาะจง 2 i_is_more = 1 มากว่า 5 แสน i_seq ในค่า config
         $case = 0;
@@ -1280,10 +1281,10 @@ switch ($mode) {
             $sql .= "
             UPDATE sp_tor_contract
             SET  i_contract_status = 1, d_update = '{$d_update}'
-            WHERE sp_tor_id = {$data["id"]};
+            WHERE sp_tor_id = " . sqlInt($data["id"] ?? null) . ";
 
                 DECLARE @sp_tor_contract_id int;
-                SET @sp_tor_contract_id = {$data["id"]}
+                SET @sp_tor_contract_id = " . sqlInt($data["id"] ?? null) . "
 
                 SET NOCOUNT ON
                 INSERT INTO sp_tor_item (
@@ -1437,7 +1438,7 @@ switch ($mode) {
             return true;
         }
 
-        $id = $_REQUEST["id"] ?? null;
+        $id = sqlIdSafe($_REQUEST["id"] ?? null);
 
         $fs = $db->GetDataBySQL("select a.i_purchase,a.i_type_contract "
                 . " from dbo.sp_tor a"
@@ -1494,17 +1495,17 @@ switch ($mode) {
     case "UPSTATUS_PO":
         $sql = "UPDATE sp_po_hdr
             SET  i_is_status = 2
-            WHERE sp_po_id = {$_REQUEST["id"]};";
+            WHERE sp_po_id = " . sqlInt($_REQUEST["id"]) . ";";
         $stmt = $db->QueryParam($sql, array());
         break;
     case "UPSTATUS_PO_HDR":
         $sql = "UPDATE sp_tor_contract
             SET  i_contract_status = 3
-            WHERE sp_tor_contract_id = {$_REQUEST["id"]};
+            WHERE sp_tor_contract_id = " . sqlInt($_REQUEST["id"]) . ";
 
             UPDATE sp_po_hdr
             SET  i_is_status = 1
-            WHERE i_is_po = 1 and sp_tor_contract_id = {$_REQUEST["id"]};";
+            WHERE i_is_po = 1 and sp_tor_contract_id = " . sqlInt($_REQUEST["id"]) . ";";
         $stmt = $db->QueryParam($sql, array());
         break;
     case "GENCODE":
@@ -1531,7 +1532,7 @@ switch ($mode) {
 
         if ($ret_id == $ref_id) {
 
-            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = {$_REQUEST['i_yyyy']}  WHERE {$keyName} = ? AND NULLIF(LTRIM(RTRIM(c_code)), '') IS NULL";
+            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = " . sqlInt($_REQUEST['i_yyyy']) . "  WHERE {$keyName} = ? AND NULLIF(LTRIM(RTRIM(c_code)), '') IS NULL";
             $arrParam3 = array($c_code, $ret_id);
             $stmt3 = $db->QueryParam($sql3, $arrParam3);
         }
@@ -1567,7 +1568,7 @@ switch ($mode) {
 
         if ($ret_id == $ref_id) {
 
-            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = {$_REQUEST['i_yyyy']}  WHERE {$keyName} = ? AND NULLIF(LTRIM(RTRIM(c_code)), '') IS NULL";
+            $sql3 = "UPDATE {$table} SET c_code=? , i_pr_year = " . sqlInt($_REQUEST['i_yyyy']) . "  WHERE {$keyName} = ? AND NULLIF(LTRIM(RTRIM(c_code)), '') IS NULL";
             $arrParam3 = array($c_code, $ret_id);
             $stmt3 = $db->QueryParam($sql3, $arrParam3);
         }
@@ -1918,7 +1919,7 @@ switch ($mode) {
         $i_post = $_REQUEST['i_post'] ?? null;
 
         // if ($type == "sp_working_dtl") {
-        $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+        $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
         $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
         $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -1931,11 +1932,11 @@ switch ($mode) {
             if ($_REQUEST["value"] != "") {
 
                 if ($_REQUEST["filter"] == "c_code") {
-                    $wh .= " AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_doc_ref") {
-                    $wh .= " AND a.d_doc_ref  LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.d_doc_ref  LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_name") {
-                    $wh .= " AND a.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.c_name LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 }
                 // } else if ($_REQUEST["filter"] == "c_arrive_code") {
                 //     $wh    .= " AND cc.c_arrive_code LIKE '%" . $_REQUEST["value"] . "%' ";
@@ -1948,19 +1949,19 @@ switch ($mode) {
                 // }
             }
             if ($_REQUEST["i_budget_year"] > 0) {
-                $wh .= " AND a.i_yyyy = " . $_REQUEST["i_budget_year"];
+                $wh .= " AND a.i_yyyy = " . sqlInt($_REQUEST["i_budget_year"]);
             }
             if ($_REQUEST["i_budget_year_overlap"] > 0) {
-                $wh .= " AND a.i_yyyy = " . $_REQUEST["i_budget_year_overlap"];
+                $wh .= " AND a.i_yyyy = " . sqlInt($_REQUEST["i_budget_year_overlap"]);
             }
             if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-                $wh .= " AND a.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+                $wh .= " AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"]);
             }
             if ($_REQUEST["dc_cost_id"] > 0) {
-                $wh .= " AND a.dc_cost2_id = " . $_REQUEST["dc_cost_id"];
+                $wh .= " AND a.dc_cost2_id = " . sqlInt($_REQUEST["dc_cost_id"]);
             }
             if ($_REQUEST["dc_cost_acc_id"] > 0) {
-                $wh .= " AND (select top 1  dc_cost_acc_id from " . DB_CENTER . "dc_cost where  dc_cost_id =  a.dc_cost2_id) =  " . $_REQUEST["dc_cost_acc_id"];
+                $wh .= " AND (select top 1  dc_cost_acc_id from " . DB_CENTER . "dc_cost where  dc_cost_id =  a.dc_cost2_id) =  " . sqlInt($_REQUEST["dc_cost_acc_id"]);
             }
             // if ($_REQUEST["i_year_contract"] > 0) {
             //     $wh .= " AND RIGHT(ac.c_code,4) like '%" . ($_REQUEST["i_year_contract"] + 543) . "%'";
@@ -1985,8 +1986,8 @@ switch ($mode) {
             INSERT INTO @TEMP_SP_USER_COST_SYS EXEC " . DB_CENTER . "SP_USER_COST_SYS "
                     . (@$_SESSION["dc_center_user"] ?? "null") . ","
                     . (@$_SESSION['i_type_user'] ?? "null") . ","
-                    . (@$_REQUEST["i_read"] ?? "null") . ","
-                    . (@$_REQUEST["C_CODE_SYS"] ? "'" . $_REQUEST["C_CODE_SYS"] . "'" : "null") . ";
+                    . sqlInt($_REQUEST["i_read"] ?? 0) . ","
+                    . (@$_REQUEST["C_CODE_SYS"] ? "'" . sqlStr($_REQUEST["C_CODE_SYS"]) . "'" : "null") . ";
 
             select
                 a.dc_cost_id as dc_cost_main_id

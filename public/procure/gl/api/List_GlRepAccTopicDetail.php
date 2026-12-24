@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -32,11 +33,11 @@ if($_REQUEST["type"] == "gl_rep_acc_sub_dtl") {
 	if($mode == "SEARCH") {
 		if($_REQUEST["value"] != "") {
 			if($_REQUEST["filter"] == "c_report") {
-				$con .= " AND a.c_name LIKE '%".$_REQUEST["value"]."%' ";
+				$con .= " AND a.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if($_REQUEST["filter"] == "c_report1") {
-				$con .= " AND b.c_name LIKE '%".$_REQUEST["value"]."%' ";
+				$con .= " AND b.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else {
-				$con .= " AND c.c_name LIKE '%".$_REQUEST["value"]."%' ";
+				$con .= " AND c.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			}
 		}
 	}

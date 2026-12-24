@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -36,8 +37,8 @@ switch( $type ) {
 		$date_end		= ( $d_doc_date2 == "" )? date("Y-m-d") : $d_doc_date2;
 
 		//===================================//
-		if ($filter != "" && $value != "") { $con	.= " AND a.{$filter} LIKE '%{$value}%'"; }
-		if ( $i_type_voucher > 0 ) { $con	.= " AND a.i_type_voucher = {$i_type_voucher}"; }
+		if ($filter != "" && $value != "") { $con	.= " AND a." . sqlIdent($filter) . " LIKE '%" . sqlStr($value) . "%'"; }
+		if ( $i_type_voucher > 0 ) { $con	.= " AND a.i_type_voucher = " . sqlInt($i_type_voucher) . ""; }
 		//===================================//
 		$sqlMain = "SET NOCOUNT ON
 					SELECT
@@ -74,7 +75,7 @@ switch( $type ) {
 						AND a.i_enable=1
 						AND a.c_code_pv LIKE 'PV%'
 						AND a.c_code_pv NOT IN (SELECT c_ref_doc FROM gl_tran_hdr WHERE i_enable=1 AND ISNULL(c_ref_doc,'0') LIKE 'PV%' AND LEFT(c_code,1)='G')
-						AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$date_start}',102) AND CONVERT(DATETIME,'{$date_end}'+' 23:59:59',102)
+						AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($date_start) . "',102) AND CONVERT(DATETIME,'" . sqlStr($date_end) . "'+' 23:59:59',102)
 						{$con}
 
 					SELECT * FROM #tempData a WHERE a.numrow > ? AND a.numrow <= ? ORDER BY a.numrow;

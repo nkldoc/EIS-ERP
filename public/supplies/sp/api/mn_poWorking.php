@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -77,9 +78,9 @@ switch ($mode) {
         $db->BeginTran();
 
         $msg    = "";
-        $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '{$_REQUEST["d_doc_date"]}') FROM dbo.po_working_item WHERE po_working_hdr_id = {$_REQUEST["id"]} AND i_status = ?;", array($_REQUEST["i_status"] - 1));
+        $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '" . sqlStr($_REQUEST["d_doc_date"]) . "') FROM dbo.po_working_item WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND i_status = ?;", array($_REQUEST["i_status"] - 1));
         if (!$date_back) {
-            $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '{$_REQUEST["d_doc_date"]}') FROM dbo.po_working_item WHERE po_working_hdr_id = {$_REQUEST["id"]} AND i_status = ?;", array($_REQUEST["i_status"] - 2));
+            $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '" . sqlStr($_REQUEST["d_doc_date"]) . "') FROM dbo.po_working_item WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND i_status = ?;", array($_REQUEST["i_status"] - 2));
         }
         if ($date_back >= 0) {
             if ($_REQUEST["i_status"] == 3) { //ทักท้วง
@@ -100,7 +101,7 @@ switch ($mode) {
                 $arrValue[] = $_REQUEST["id"];
                 $sql        = "UPDATE po_working_hdr SET " . substr($addField, 1) . " WHERE po_working_hdr_id = ?";
                 $para       = $db->QueryParam($sql, $arrValue);
-                $id         = $_REQUEST["id"];
+                $id         = sqlIdSafe($_REQUEST["id"]);
 
                 $msg = $CONF_I_STATUS[$_REQUEST["i_status"]] . "เรียบร้อย";
 
@@ -150,7 +151,7 @@ switch ($mode) {
                 $arrValue[] = $_REQUEST["id"];
                 $sql        = "UPDATE po_working_hdr SET " . substr($addField, 1) . " WHERE po_working_hdr_id = ?";
                 $para       = $db->QueryParam($sql, $arrValue);
-                $id         = $_REQUEST["id"];
+                $id         = sqlIdSafe($_REQUEST["id"]);
 
                 $msg = $CONF_I_STATUS[$_REQUEST["i_status"]] . "เรียบร้อย";
 
@@ -203,7 +204,7 @@ switch ($mode) {
                 $arrValue[] = $_REQUEST["id"];
                 $sql        = "UPDATE po_working_hdr SET " . substr($addField, 1) . " WHERE po_working_hdr_id = ?";
                 $para       = $db->QueryParam($sql, $arrValue);
-                $id         = $_REQUEST["id"];
+                $id         = sqlIdSafe($_REQUEST["id"]);
 
                 $msg = $CONF_I_STATUS[$_REQUEST["i_status"]] . "เรียบร้อย";
 
@@ -265,7 +266,7 @@ switch ($mode) {
 
             }
 
-            $po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = {$_REQUEST["id"]} AND i_status = ?;", array($_REQUEST["i_status"]));
+            $po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND i_status = ?;", array($_REQUEST["i_status"]));
 
             $data["d_doc_date"]                                       = $_REQUEST["d_doc_date"];
             $data["c_comment"]                                        = $_REQUEST["c_comment"];
@@ -275,7 +276,7 @@ switch ($mode) {
             }
             if ($_REQUEST["i_status"] == 5) {
                 // $data["c_comment"]                                        = $_REQUEST["c_comment1"];
-                $sql        = "UPDATE po_working_item SET c_comment = '{$_REQUEST["c_comment1"]}' WHERE po_working_hdr_id = {$_REQUEST["id"]} AND i_status in (1,2) ";
+                $sql        = "UPDATE po_working_item SET c_comment = '" . sqlStr($_REQUEST["c_comment1"]) . "' WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND i_status in (1,2) ";
                 $para = $db->QueryParam($sql, array());
             }
             $data["dc_user_update_id"]                                = $_SESSION["user_id"];
@@ -329,7 +330,7 @@ switch ($mode) {
                 $arrValue[] = $_REQUEST["id"];
                 $sql        = "UPDATE po_working_hdr SET " . substr($addField, 1) . " WHERE po_working_hdr_id = ?";
                 $para        = $db->QueryParam($sql, $arrValue);
-                $id            = $_REQUEST["id"];
+                $id            = sqlIdSafe($_REQUEST["id"]);
 
                 $msg = "แก้ไขเรียบร้อย";
             } else { // ADD
@@ -390,7 +391,7 @@ switch ($mode) {
                 $arrValue[] = $_REQUEST["id"];
                 $sql        = "UPDATE po_working_hdr SET " . substr($addField, 1) . " WHERE po_working_hdr_id = ?";
                 $para        = $db->QueryParam($sql, $arrValue);
-                $id            = $_REQUEST["id"];
+                $id            = sqlIdSafe($_REQUEST["id"]);
 
                 $msg = $CONF_I_STATUS[$_REQUEST["i_status"]] . "เรียบร้อย";
             }
@@ -419,10 +420,10 @@ switch ($mode) {
 
         $msg    = "";
 
-        $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '{$_REQUEST["d_receive_date"]}') FROM dbo.po_working_item WHERE po_working_hdr_id = {$_REQUEST["id"]} AND i_status = ?;", array(3)); // รับใบเบิก
+        $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '" . sqlStr($_REQUEST["d_receive_date"]) . "') FROM dbo.po_working_item WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND i_status = ?;", array(3)); // รับใบเบิก
         if ($date_back >= 0) {
 
-            $po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = {$_REQUEST["id"]} AND i_status = ?;", array(3));
+            $po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND i_status = ?;", array(3));
             $data["i_is_url_pdf_hdr"]                                 = $_REQUEST["i_is_url_pdf_hdr"];
             $data["i_is_url_pdf_dtl"]                                 = $_REQUEST["i_is_url_pdf_dtl"];
             if ($_REQUEST["i_is_url_pdf_hdr"] == null) {
@@ -466,7 +467,7 @@ switch ($mode) {
             // ============== //
 
             // =========================== UPDATE STATUS HDR =========================== //
-            $po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = {$_REQUEST["id"]} AND i_status = ?;", array(3));
+            $po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND i_status = ?;", array(3));
 
             if ($po_working_item_id > 0) {
                 $data["i_status_last"]                            = 2;
@@ -483,7 +484,7 @@ switch ($mode) {
                 $arrValue[] = $_REQUEST["id"];
                 $sql        = "UPDATE po_working_hdr SET " . substr($addField, 1) . " WHERE po_working_hdr_id = ?";
                 $para        = $db->QueryParam($sql, $arrValue);
-                $id            = $_REQUEST["id"];
+                $id            = sqlIdSafe($_REQUEST["id"]);
             }
 
             $msg = $CONF_I_STATUS[$_REQUEST["i_status"]] . "เรียบร้อย";
@@ -519,7 +520,7 @@ switch ($mode) {
         $db->BeginTran();
 
         if ($_REQUEST["i_cheque"] == 1) {
-            $po_working_cheque_id = $db->GetDataBySQL("SELECT po_working_cheque_id FROM dbo.po_working_cheque WHERE po_working_hdr_id = {$_REQUEST["po_working_hdr_id"]} AND c_cheque = ?;", array($_REQUEST["c_cheque"]));
+            $po_working_cheque_id = $db->GetDataBySQL("SELECT po_working_cheque_id FROM dbo.po_working_cheque WHERE po_working_hdr_id = " . sqlInt($_REQUEST["po_working_hdr_id"]) . " AND c_cheque = ?;", array($_REQUEST["c_cheque"]));
 
             $data["c_creditor"]                         = $_REQUEST["c_creditor"];
             $data["c_cheque"]                           = $_REQUEST["c_cheque"];

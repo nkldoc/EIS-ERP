@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -61,7 +62,7 @@ switch( $type ) {
 		
 		//===================================//
 		if ($filter != "" && $value != "") {
-			$sqlTempTable .= " and a.{$filter} like ? ";
+			$sqlTempTable .= " and a." . sqlIdent($filter) . " like ? ";
 			$arrParam[]	= "%{$value}%";
 			$arrCountParam[]	= "%{$value}%";
 		}

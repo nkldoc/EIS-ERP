@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configAp.php");
 include("../../gl/conf/configGl.php");
 include("../../lib/database/DatabaseServer.php");
@@ -34,7 +35,7 @@ if( $_REQUEST["type"] == "pay_status" ) {
 	$con	= "";
 	
 	if(@$_REQUEST["mode"] == "SEARCH") {
-		if(@$_REQUEST["value"] != "") { $con .= " AND ".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' "; }
+		if(@$_REQUEST["value"] != "") { $con .= " AND " . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' "; }
 	}
 	
 	$sqlMain	= "	SELECT * FROM dc_cost WHERE i_last=? AND i_delete=? AND i_enable=? AND c_name NOT LIKE '%CT%'

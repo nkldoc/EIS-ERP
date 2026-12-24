@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -36,15 +37,15 @@ switch ($mode) {
                                     ,dc_user_update_id
                                     ,dc_user_update_cost_id
                                     ,d_update) 
-                            SELECT ".$data['dc_acc_id']."
+                            SELECT " . sqlInt($data['dc_acc_id'] ?? null) . "
                                     ,dc_tax_method_id
                                     ,dc_section_tax_id
-                                    ,".$data['dc_user_update_id']."
-                                    ,".$data['dc_user_update_cost_id']."
-                                    ,'".$data['d_update']."'
-                                    ,".$data['dc_user_update_id']."
-                                    ,".$data['dc_user_update_cost_id']."
-                                    ,'".$data['d_update']."' 
+                                    ," . sqlInt($data['dc_user_update_id'] ?? null) . "
+                                    ," . sqlInt($data['dc_user_update_cost_id'] ?? null) . "
+                                    ,'" . sqlStr($data['d_update'] ?? null) . "'
+                                    ," . sqlInt($data['dc_user_update_id'] ?? null) . "
+                                    ," . sqlInt($data['dc_user_update_cost_id'] ?? null) . "
+                                    ,'" . sqlStr($data['d_update'] ?? null) . "' 
                             FROM {$table} where dc_acc_id=?";  
         $arrParam = array($_REQUEST['dc_acc_mapping_id']);
     break;

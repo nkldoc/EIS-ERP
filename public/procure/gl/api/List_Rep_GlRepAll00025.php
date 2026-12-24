@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -16,7 +17,7 @@ function List_QueryParam() {
 	$totalCount = 0;
 	
 	if ($_REQUEST ["d_date_start"] != "" && $_REQUEST ["d_date_end"] != "") {
-		$con .= " AND b.d_doc BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date_end"]}'+' 23:59:59',102)";
+		$con .= " AND b.d_doc BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'+' 23:59:59',102)";
 	}
 	 
 	$for_id = explode ( ";", $_REQUEST ["dc_expense_budget_type_id"] );
@@ -78,7 +79,7 @@ function List_QueryParam() {
 	}
 	else
 	{
-		$for_cr_id = explode(";", $_REQUEST["dc_acc_id_cr"]);
+		$for_cr_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_cr"]));
 		$in = "";
 		foreach ($for_cr_id as $val) {
 			$in .= ($in == "") ? $val : ", " . $val;

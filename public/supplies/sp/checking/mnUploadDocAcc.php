@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -57,14 +58,14 @@ $uploadPath  = $uploadBase . $uploadDir;           // full path for storing file
 
     $sql = "
         SET NOCOUNT ON
-        UPDATE {$DB_NAME}sp_check_period_disable_acc  set i_enable = 2 where  sp_check_period_hdr_id = '{$_REQUEST["sp_check_period_hdr_id"]}';
+        UPDATE {$DB_NAME}sp_check_period_disable_acc  set i_enable = 2 where  sp_check_period_hdr_id = '" . sqlStr($_REQUEST["sp_check_period_hdr_id"] ?? null) . "';
         INSERT INTO {$DB_NAME}sp_check_period_disable_acc (" . substr($addField, 1) . ")
         VALUES (" . substr($addValue, 1) . ");
         SELECT @@IDENTITY as id;
 
         UPDATE {$DB_NAME}sp_check_period_hdr
         SET sp_check_period_disable_acc_id = @@IDENTITY
-        WHERE sp_check_period_hdr_id = '{$_REQUEST["sp_check_period_hdr_id"]}';
+        WHERE sp_check_period_hdr_id = '" . sqlStr($_REQUEST["sp_check_period_hdr_id"] ?? null) . "';
     ";
 
     $stmt = $db->QueryParam($sql, $arrValue);

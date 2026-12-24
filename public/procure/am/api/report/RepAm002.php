@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -40,7 +41,7 @@ $asset_group = $_REQUEST["asset_group"];
 $asset_type = $_REQUEST["asset_type"];
 $cost_code1 = $_REQUEST["cost_code1"];
 $cost_code2 = $_REQUEST["cost_code2"];
-$dc_asset_method_id = $_REQUEST["dc_asset_method_id"];
+$dc_asset_method_id = sqlIdSafe($_REQUEST["dc_asset_method_id"]);
 
 $arrParam[] = ASSET_STATUS_WAIT;
 $arrParam[] = $asset_type."%";

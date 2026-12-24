@@ -1,4 +1,7 @@
 <?php
+// C6 (Security Audit รอบ 2): กรอง sort/dir/filter/start/limit ของทุก request ที่โหลดไฟล์นี้
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php';
+sqlSafeRequest();
  
 class DatabaseServer {
 

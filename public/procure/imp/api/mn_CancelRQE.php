@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -57,7 +58,7 @@ $arrValue	= array();
 			}
 			 
 			
-			$cancel_dtl_id 						= @$_REQUEST["dtl_id"]; 
+			$cancel_dtl_id 						= sqlIdSafe(@$_REQUEST["dtl_id"]); 
 			$dc_user_update_id 					= $_SESSION ["user_id"];
 			$dc_user_update_cost_id 			= $_SESSION ["dc_cost_id"];  
 			$gl_dc_book_type_general_id_fixed	= 3;
@@ -92,7 +93,7 @@ $arrValue	= array();
 						$sqlRequestCancel = "	
 											SET NOCOUNT ON
 											
-											DECLARE @d_save_date 					as varchar(10) 		= '{$d_save_jv_cancel}';
+											DECLARE @d_save_date 					as varchar(10) 		= '" . sqlStr($d_save_jv_cancel) . "';
 											DECLARE @strM 							as varchar(50) 		= '{$mmc1}';
 											DECLARE @strY 							as varchar(4) 		= '" . ($yyyyc1 + 543) . "';
 											DECLARE @create_id 						as bigint 			= '{$dc_user_update_id}';
@@ -305,7 +306,7 @@ $arrValue	= array();
 				$cancel_id 		= $arr_ins_log["log_id"];  
  
 				$sqlIMPDtls 	= " UPDATE $tb_dtl_name 
-									SET i_status = ?,imp_cancel_request_id = ?,d_save_jv_cancel=convert(datetime,'".$_REQUEST["d_save_jv_cancel"]."', 102),d_cancel_doc=GETDATE()
+									SET i_status = ?,imp_cancel_request_id = ?,d_save_jv_cancel=convert(datetime,'" . sqlStr($_REQUEST["d_save_jv_cancel"] ?? null) . "', 102),d_cancel_doc=GETDATE()
 									WHERE $tb_dtl_pk_name=?;";
  
 

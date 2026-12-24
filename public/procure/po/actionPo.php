@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 3) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 require_once('../conf/config.php') ;
 require_once("conf/configDc.php") ;  
 require_once(__DIR__ . '/../console/src/PhpConsole/__autoload.php') ;
@@ -8,7 +9,7 @@ $handler -> getConnector () -> setSourcesBasePath ( $_SERVER[ 'DOCUMENT_ROOT' ] 
 $handler -> debug ( 'Start Check ErrorTestClass' ) ; 
  
 try {
-   $id = $_GET["id"]??null;
+   $id = sqlIdSafe($_GET["id"]??null);
    
 //    throw new Exception('Some caught exception');
 } catch(Exception $exception) {

@@ -1,4 +1,5 @@
 <?php 
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -28,10 +29,10 @@ if( $_REQUEST["type"] == "imp_bank_account_detail_hdr") {
 	if($mode == "SEARCH") {
 		
 		if( $_REQUEST["value"] != "" ) {
-			$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}		
 		if($_REQUEST["d_doc_date1"] != "" && $_REQUEST["d_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
 	}
 	
@@ -76,7 +77,7 @@ if( $_REQUEST["type"] == "imp_bank_account_detail_hdr") {
 					,(SELECT bb.c_name FROM dc_user aa LEFT JOIN dc_emp bb ON aa.dc_emp_id = bb.dc_emp_id WHERE aa.dc_user_id = a.dc_user_update_id) AS dc_user_update
 					,(SELECT c_name FROM dc_cost aa WHERE dc_cost_id = a.dc_user_update_cost_id) AS dc_user_update_cost
 					,CONVERT(VARCHAR(30), a.d_update, 120) AS d_update
-				FROM {$_REQUEST["type"]} a
+				FROM " . sqlIdent($_REQUEST["type"] ?? null) . " a
 				WHERE a.i_enable = 1
 					{$con}
 
@@ -125,9 +126,9 @@ if( $_REQUEST["type"] == "imp_bank_account_detail_hdr") {
 	
 } else if( $_REQUEST["type"] == "imp_bank_account_detail_dtl" ) {
 	
-	$tableHdr	= $_REQUEST["table"]."_hdr";
-	$tableDtl	= $_REQUEST["table"]."_dtl";
-	$imp_hdr_id = $_REQUEST["id"];
+	$tableHdr	= sqlIdent($_REQUEST["table"] ?? '') . "_hdr";
+	$tableDtl	= sqlIdent($_REQUEST["table"] ?? '') . "_dtl";
+	$imp_hdr_id = sqlIdSafe($_REQUEST["id"]);
 	$sqlDtl = "SET NOCOUNT ON
 				DECLARE @hdr_id AS BIGINT;
 				SET @hdr_id = ?;
@@ -201,7 +202,7 @@ if( $_REQUEST["type"] == "imp_bank_account_detail_hdr") {
 							,a.f_cr
 							,ISNULL(a.c_comment, '') as c_comment
 						FROM imp_bank_account_detail_dtl a
-						WHERE a.imp_bank_account_detail_hdr_id = {$hdrID}";
+						WHERE a.imp_bank_account_detail_hdr_id = " . sqlInt($hdrID) . "";
 
 	$sqlMain = "SELECT * FROM ({$sqlTempTable}) a WHERE a.numrow > ? AND a.numrow <= ? ORDER BY a.numrow";
 

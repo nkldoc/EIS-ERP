@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
@@ -47,12 +48,12 @@ switch ($mode) {
     case "UPDATE":
 
 // Parameters
-$sp_tor_hdr_period_id = $_REQUEST['sp_tor_hdr_period_id']??null;
+$sp_tor_hdr_period_id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']??null);
 $dc_cost_id0 = $_REQUEST['dc_cost_id0']??null;
-$dc_cost_id =  $_REQUEST['dc_cost_id']??null;
-$i_budget_year =  $_REQUEST['i_budget_year']??null;
+$dc_cost_id =  sqlIdSafe($_REQUEST['dc_cost_id']??null);
+$i_budget_year =  sqlIdSafe($_REQUEST['i_budget_year']??null);
 $i_budget_yearTxt = $_REQUEST['i_budget_yearTxt']??null;
-$dc_expense_budget_type_id =$_REQUEST['dc_expense_budget_type_id']??null;
+$dc_expense_budget_type_id =sqlIdSafe($_REQUEST['dc_expense_budget_type_id']??null);
 $i_product_type =  $_REQUEST['i_product_type']??null;
 $line =  $_REQUEST['line']??null;
 $cost_items =  $_REQUEST['dc_cost_item_id']??null;

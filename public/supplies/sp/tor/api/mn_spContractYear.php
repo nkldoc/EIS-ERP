@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -75,7 +76,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE sp_contract_year SET " . substr($addField, 1) . " WHERE sp_contract_year_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 			} else {
 				$msg = "ปีสัญญาสามารถเปิดใช้งานได้แค่ 1 รายการ กรุณาปรับตัวที่ใช้งานอยู่เป็นไม่ใช้งาน !!";
 			}
@@ -234,7 +235,7 @@ switch ($mode) {
 
 					$para	= $db->QueryParam($sql, $arrValue);
 					$ss_id	= $db->Fetch($para);
-					$id			= $_REQUEST["sp_holiday_hdr_id"];
+					$id			= sqlIdSafe($_REQUEST["sp_holiday_hdr_id"]);
 
 					// ============== //
 					$addField	= null;
@@ -251,7 +252,7 @@ switch ($mode) {
 					$arrValue[] = $dtl["sp_holiday_dtl_id"];
 					$sql		= "UPDATE sp_holiday_dtl SET " . substr($addField, 1) . " WHERE sp_holiday_dtl_id = ?";
 					$para		= $db->QueryParam($sql, $arrValue);
-					$id			= $_REQUEST["sp_holiday_hdr_id"];
+					$id			= sqlIdSafe($_REQUEST["sp_holiday_hdr_id"]);
 
 					// ============== //
 					$addField	= null;

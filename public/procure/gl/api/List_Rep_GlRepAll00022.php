@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -16,7 +17,7 @@ function List_QueryParam() {
 	$totalCount = 0;
 	
 	if ($_REQUEST ["d_date_start"] != "" && $_REQUEST ["d_date_end"] != "") {
-		$con .= " AND b.d_doc BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date_end"]}'+' 23:59:59',102)";
+		$con .= " AND b.d_doc BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'+' 23:59:59',102)";
 	}
 	
  
@@ -68,12 +69,12 @@ function List_QueryParam() {
 	}
 	
 	if($_REQUEST["i_type_year"] > 0) {
-		$con .= " AND b.i_type_year = ".$_REQUEST["i_type_year"];
-		$con .= " AND b.c_budget_year = ".$_REQUEST["c_budget_year"];
+		$con .= " AND b.i_type_year = " . sqlInt($_REQUEST["i_type_year"] ?? null);
+		$con .= " AND b.c_budget_year = " . sqlInt($_REQUEST["c_budget_year"] ?? null);
 	}
 	
 	if($_REQUEST["i_cal_gl"] > 0) {
-		$con .= " AND b.i_cal_gl = ".$_REQUEST["i_cal_gl"]; 
+		$con .= " AND b.i_cal_gl = " . sqlInt($_REQUEST["i_cal_gl"] ?? null); 
 	}
 
 	//ต้นฉบับ = E-Phis

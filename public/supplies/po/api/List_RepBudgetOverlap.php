@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -90,7 +91,7 @@ function List_QueryParam()
 	// 	}
 	// }
 
-	$i_year = $_REQUEST["i_year"];
+	$i_year = sqlIdSafe($_REQUEST["i_year"]);
 	$d_date_start = $_REQUEST["d_date_start"];
 	$d_date_end = $_REQUEST["d_date_end"];
 	$i_status = $_REQUEST["i_status"];
@@ -98,8 +99,8 @@ function List_QueryParam()
 	$con2 = "";
 
 	if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-		$con1 .= " AND aa.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
-		$con2 .= " AND bb.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+		$con1 .= " AND aa.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
+		$con2 .= " AND bb.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 	}
 	$sqlMain = "
 		SET NOCOUNT ON
@@ -111,7 +112,7 @@ function List_QueryParam()
 		SET @i_year = ?;
 		SET @d_start = CONVERT(DATETIME, ? , 102);
 		SET @d_end = CONVERT(DATETIME, ? , 102);
-		SET @i_status = {$i_status};
+		SET @i_status = " . sqlInt($i_status) . ";
 		
 		SELECT a.po_expense_id
 			, a.f_total

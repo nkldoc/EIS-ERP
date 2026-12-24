@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../conf/config.php") ;
 include("../conf/configDc.php") ;
@@ -12,7 +13,7 @@ $db     = new DatabaseServer() ;
 $date   = new i_date() ;
 $util   = new apiUtil() ;
 $export = new exportUtil() ;
-$c_yyyy = $_REQUEST[ 'i_yyyy' ] ?? 2019 ;
+$c_yyyy = sqlIdSafe($_REQUEST[ 'i_yyyy' ] ?? 2019) ;
 
 
 $s_title = true ;

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -52,12 +53,12 @@ if ($_REQUEST["type"] == "dc_user") {
 			SELECT
 				DISTINCT a.i_status
 			FROM dbo.po_working_item a
-			WHERE a.dc_user_create_id = {$_REQUEST["dc_user_id"]}
+			WHERE a.dc_user_create_id = " . sqlInt($_REQUEST["dc_user_id"] ?? null) . "
 			UNION ALL
 			SELECT
 				DISTINCT 12 AS i_status
 			FROM dbo.po_working_cheque a
-			WHERE a.dc_user_update_id_cheque = {$_REQUEST["dc_user_id"]};", array());
+			WHERE a.dc_user_update_id_cheque = " . sqlInt($_REQUEST["dc_user_id"] ?? null) . ";", array());
 		while ($row = $db->Fetch($stmt)) {
 			if (
 				$row["i_status"] != 1

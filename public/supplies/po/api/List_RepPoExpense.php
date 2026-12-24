@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../gl/conf/configGl.php");
@@ -19,10 +20,10 @@ function List_QueryParam()
 
 	// ========================================================================================== //
 	if ($_REQUEST["po_expense_id"] > 0) {
-		$con .= " AND aa.c_code_tree LIKE (SELECT LEFT(aaa.c_code_tree,2) FROM dbo.po_expense aaa WHERE aaa.po_expense_id = {$_REQUEST["po_expense_id"]} )+'%'";
+		$con .= " AND aa.c_code_tree LIKE (SELECT LEFT(aaa.c_code_tree,2) FROM dbo.po_expense aaa WHERE aaa.po_expense_id = " . sqlInt($_REQUEST["po_expense_id"] ?? null) . " )+'%'";
 	}
 	if ($_REQUEST["i_enable"] > 0) {
-		$con .= " AND aa.i_enable = " . $_REQUEST["i_enable"];
+		$con .= " AND aa.i_enable = " . sqlInt($_REQUEST["i_enable"] ?? null);
 	}
 
 	$sqlMain	= "	SET NOCOUNT ON

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -37,7 +38,7 @@ switch ($mode) {
         $i_is_book = ($i_is_book == '- ไม่มีการค้ำประกัน -' || $i_is_book === '0' || $i_is_book === 0 || $i_is_book === '') ? NULL : $i_is_book;
         $g = ($i_is_book === NULL) ? NULL : (string)$i_is_book; // '1'=เงินสด, '8'=แคชเชียร์เช็ค, '9'=หนังสือค้ำประกัน
 
-        $COUNT_EDIT = $db->GetDataBySQL("select COUNT(sp_tor_id) as sp_tor_id  from sp_tor_contract_edit where i_enabled = 1  and sp_tor_id = {$_REQUEST['sp_tor_id']} group by sp_tor_id  ", array($_REQUEST["sp_tor_id"]));
+        $COUNT_EDIT = $db->GetDataBySQL("select COUNT(sp_tor_id) as sp_tor_id  from sp_tor_contract_edit where i_enabled = 1  and sp_tor_id = " . sqlInt($_REQUEST['sp_tor_id'] ?? null) . " group by sp_tor_id  ", array($_REQUEST["sp_tor_id"]));
         $stmt3 = $db->QueryParam("select
         CONVERT(VARCHAR, d_doc_date, 120) AS d_doc_date
         ,CONVERT(VARCHAR, d_due_date, 120) AS d_due_date
@@ -60,7 +61,7 @@ switch ($mode) {
         ,cashiercheque_seq
         ,d_cashiercheque_data
         ,f_warranty_cashiercheque
-        from sp_tor_contract where  sp_tor_contract_id = {$_REQUEST['sp_tor_contract_id']} ;", array($_REQUEST["sp_tor_contract_id"]));
+        from sp_tor_contract where  sp_tor_contract_id = " . sqlInt($_REQUEST['sp_tor_contract_id'] ?? null) . " ;", array($_REQUEST["sp_tor_contract_id"]));
         $row = $db->Fetch($stmt3);
         $arrParam["sp_tor_id"] = $_REQUEST["sp_tor_id"];
         $arrParam["sp_tor_contract_id"] = $_REQUEST["sp_tor_contract_id"];
@@ -285,7 +286,7 @@ switch ($mode) {
             $arrValue[] = $_REQUEST["sp_tor_hdr_period_id"];
             $stmt = $db->QueryParam($sql, $arrValue);
 
-            $re_id = $_REQUEST['sp_tor_hdr_period_id'];
+            $re_id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']);
             $i_period = $data["i_period"];
             $d_period_date = $data['d_period_date'];
             $f_total_amt = $data["f_total_amt"];
@@ -314,7 +315,7 @@ switch ($mode) {
 
             $stmt2 = $db->QueryParam($sql2, $arrValue2);
             // $sql2 เป็น UPDATE ไม่มี result set จึงไม่ต้อง Fetch (เดิมเรียก Fetch แล้วอ่าน $ss_id["id"] ทำให้ PHP fatal / HTTP 500)
-            $re_id = $_REQUEST["sp_tor_hdr_period_id"];
+            $re_id = sqlIdSafe($_REQUEST["sp_tor_hdr_period_id"]);
             $dc_creditor_name = $db->GetDataBySQL(
                 "SELECT c.c_name FROM dbo.sp_tor_hdr_period p
                  INNER JOIN dbo.sp_tor_contract ct ON ct.sp_tor_contract_id = p.sp_tor_contract_id
@@ -405,7 +406,7 @@ switch ($mode) {
             // f_total_amt
             $data["period_status_id"] = 4; //รอส่งมอบงาน
             $data["sp_emp_id"] = $_SESSION["sp_emp_id"];
-            $tor_id = $_REQUEST['tor_id'] ?? null;
+            $tor_id = sqlIdSafe($_REQUEST['tor_id'] ?? null);
             $row = $db->GetDataBySQL("select left(c_code,len(c_code)-5) as front,right(c_code,5) as back from dbo.sp_tor_contract where sp_tor_id=?", array($tor_id));
             $data['already_withdrawn'] = $_REQUEST['already_withdrawn'] ?? null;
             $data['i_pr_type1'] = $_REQUEST['i_pr_type1'];
@@ -443,10 +444,10 @@ switch ($mode) {
                             , act_cost_id
                             , act_date_dt
                         ) VALUES (
-                            (SELECT sp_tor_id FROM sp_tor_contract WHERE sp_tor_contract_id = {$data["sp_tor_contract_id"]})
-                            ,{$data['sp_tor_contract_id']}
+                            (SELECT sp_tor_id FROM sp_tor_contract WHERE sp_tor_contract_id = " . sqlInt($data["sp_tor_contract_id"] ?? null) . ")
+                            ," . sqlInt($data['sp_tor_contract_id'] ?? null) . "
                             ,@@IDENTITY
-                            ,'{$data['d_period_date']}'
+                            ,'" . sqlStr($data['d_period_date'] ?? null) . "'
                             ,{$_SESSION["user_id"]}
                             ,{$_SESSION["dc_cost_id"]}
                             ,'{$d_update}'

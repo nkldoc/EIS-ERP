@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -18,7 +19,7 @@ $addField	= null;
 $addValue	= null;
 $arrValue	= array();
   
-$step		= $_REQUEST["step"];	// เริมต้น = 0
+$step		= sqlIdSafe($_REQUEST["step"]);	// เริมต้น = 0
 $stepAll	= 2;					// step Processed ทั้งหมด
 $d_doc		= substr($_REQUEST["ddate"],0,10); 
 $c_yyyy		= substr($_REQUEST["ddate"],0,4);

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -56,7 +57,7 @@ if (!$util->get($sort)) {  	$sort 	= "ar_so_hdr_id DESC,dc_debtor_id"; }
 							$arrParam[] ="%{$value}%";	
 							$arrCountParam[] = "%{$value}%";
 						}else{
-							$wh .=" and ".$_REQUEST['filter']." like ?";
+							$wh .=" and " . sqlIdent($_REQUEST['filter'] ?? null) . " like ?";
 							$arrParam[] ="%{$value}%";	
 							$arrCountParam[] = "%{$value}%"; 
 						} 	

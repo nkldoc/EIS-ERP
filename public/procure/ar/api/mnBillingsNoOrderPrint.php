@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 	include("../../conf/config.php");
 	include("../../lib/database/DatabaseServer.php");
 	include("../../lib/database/apiUtil.php");
@@ -132,14 +133,14 @@
 								, bl_code					='{$arCode[0]}' 
 								, json_print_dtl			= '{$jsonDtl}' 
 								, i_is_status 				= 1 
-								, c_invoice_item			= '{$c_invoice_item}'
+								, c_invoice_item			= '" . sqlStr($c_invoice_item) . "'
 								, f_net_cost 				= ".(floatval(preg_replace('/[^\d.]/', '', $m->f_net_cost)))."
 								, f_before_edit_vat 		= ".(floatval(preg_replace('/[^\d.]/', '', $m->f_before_edit_vat)))."
 								, f_vat_amt 				= ".(floatval(preg_replace('/[^\d.]/', '', $m->f_vat_amt)))."
 								, f_tax_amt 				= ".(floatval(preg_replace('/[^\d.]/', '', $m->f_tax_amt)))."
 								, dc_user_update_id 		= ".$_SESSION["user_id"]."
 								, dc_user_update_cost_id 	= ".$_SESSION["dc_cost_id"]."
-								, d_update ='".date("Y-m-d H:i:s")."' WHERE {$keyName} = '{$_REQUEST["id"]}'"; 		
+								, d_update ='".date("Y-m-d H:i:s")."' WHERE {$keyName} = '" . sqlInt($_REQUEST["id"] ?? null) . "'"; 		
 			$stmt2 = $db->Query($sql);
 			//check 
 			$f1 = $db->GetDataBySQL("select * from ar_bill_invoice_hdr where ar_bill_invoice_hdr_id=?", array($_REQUEST["id"]));

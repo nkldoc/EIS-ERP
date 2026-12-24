@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum
 include("../../conf/config.php");
 include("../conf/configAp.php");
 include("../../lib/database/DatabaseServer.php");
@@ -29,7 +30,7 @@ function check_date() {
 	if( $AP == "" ) {
 
 		// CHECK วันที่บันทึก
-		$status_doc	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = YEAR('".$_REQUEST["d_doc_date"]."') AND c_mm = MONTH('".$_REQUEST["d_doc_date"]."') AND i_system = 3 AND i_last_period = 1", array(null));
+		$status_doc	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = YEAR('" . sqlStr($_REQUEST["d_doc_date"]) . "') AND c_mm = MONTH('" . sqlStr($_REQUEST["d_doc_date"]) . "') AND i_system = 3 AND i_last_period = 1", array(null));
 		
 		if( $status_doc == 1 ) {
 			$msg	.= "";
@@ -40,7 +41,7 @@ function check_date() {
 		}
 		
 		// CHECK เดือน/ปีปฏิบัติงาน
-		$status_c_yyyy_mm	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = '".$_REQUEST["c_yyyy"]."' AND c_mm = '".sprintf("%02d",$_REQUEST["c_mm"])."' AND i_system = 3 AND i_last_period = 1", array(null));
+		$status_c_yyyy_mm	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = '" . sqlStr($_REQUEST["c_yyyy"]) . "' AND c_mm = '".sprintf("%02d",$_REQUEST["c_mm"])."' AND i_system = 3 AND i_last_period = 1", array(null));
 		if( $status_c_yyyy_mm == 1 ) {
 			$msg	.= "";
 		} else if ( $status_c_yyyy_mm == 2 ) {
@@ -138,7 +139,7 @@ switch ( $mode ) {
 				$arrValue[] = $_REQUEST["id"];
 				$sql		= "UPDATE {$table} SET ".substr($addField, 1)." WHERE {$pk_id} = ?";
 				$para		= $db->QueryParam($sql, $arrValue);
-				$id			= $_REQUEST["id"];
+				$id			= sqlIdSafe($_REQUEST["id"]);
 				
 				// ============== //
 				$addField	= null;
@@ -205,7 +206,7 @@ switch ( $mode ) {
 		$msg	= "";
 		
 		// CHECK วันที่บันทึก
-		$status_doc	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = YEAR('".$_REQUEST["d_doc_date"]."') AND c_mm = MONTH('".$_REQUEST["d_doc_date"]."') AND i_system = 3 AND i_last_period = 1", array(null));
+		$status_doc	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = YEAR('" . sqlStr($_REQUEST["d_doc_date"]) . "') AND c_mm = MONTH('" . sqlStr($_REQUEST["d_doc_date"]) . "') AND i_system = 3 AND i_last_period = 1", array(null));
 		
 		if( $status_doc == 1 ) {
 			$msg	.= "";
@@ -216,7 +217,7 @@ switch ( $mode ) {
 		}
 		
 		// CHECK เดือน/ปีปฏิบัติงาน
-		$status_c_yyyy_mm	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = '".$_REQUEST["c_yyyy"]."' AND c_mm = '".sprintf("%02d",$_REQUEST["c_mm"])."' AND i_system = 3 AND i_last_period = 1", array(null));
+		$status_c_yyyy_mm	= $db->GetDataBySQL("SELECT i_status FROM gl_dc_period WHERE c_yyyy = '" . sqlStr($_REQUEST["c_yyyy"]) . "' AND c_mm = '".sprintf("%02d",$_REQUEST["c_mm"])."' AND i_system = 3 AND i_last_period = 1", array(null));
 		if( $status_c_yyyy_mm == 1 ) {
 			$msg	.= "";
 		} else if ( $status_c_yyyy_mm == 2 ) {
@@ -504,7 +505,7 @@ switch ( $mode ) {
 			$sql		= "UPDATE {$table} SET ".substr($addField, 1)." WHERE {$pk_id}=?;";
 			
 			$stmt		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["ap_expen_hdr_id"];
+			$id			= sqlIdSafe($_REQUEST["ap_expen_hdr_id"]);
 			
 			if ( $stmt ) {
 				$re = array("success"				=> true,

@@ -1,4 +1,5 @@
-<?php include("../../../conf/config.php");
+<?phprequire_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
+ include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php"); 
@@ -13,7 +14,7 @@ include("../../../lib/date/i_date.class.php");
 
 	// ========================================================================================== //
 
-	$dc_acc_id	= explode(";", $_REQUEST["dc_acc_id"]); 
+	$dc_acc_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"])); 
 		$in_acc	= "";
 		foreach( $dc_acc_id as $val ) { 
 			if($val!="0")
@@ -22,7 +23,7 @@ include("../../../lib/date/i_date.class.php");
 		$con2	.= " AND b.dc_acc_id IN (".$in_acc.")";
 		$con3	.= " AND a.dc_acc_id IN (".$in_acc.")";
  
-	$dc_cost_id	= explode(";", $_REQUEST["dc_cost_id"]);
+	$dc_cost_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_cost_id"]));
 	if( !in_array( "0", $dc_cost_id ) ) {
 		$in_cost	= "";
 		foreach( $dc_cost_id as $val ) { $in_cost	.= ( $in_cost == "" )? $val : ", ".$val; }

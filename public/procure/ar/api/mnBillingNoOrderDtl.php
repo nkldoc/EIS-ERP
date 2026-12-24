@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -133,7 +134,7 @@ function InvoiceDtl($id,$fq=null){
  //UPDATE
 
            //SO
-            $ret_id = $_REQUEST['hdrID']; 
+            $ret_id = sqlIdSafe($_REQUEST['hdrID']); 
             
             $f1  = $db->GetDataBySQL("select count(ar_so_dtl_id) as ct
                 , isnull(sum(f_total_cost),0) as f_total_cost 

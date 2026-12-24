@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -21,7 +22,7 @@ switch ( $mode ) {
 	
 		$table	= "imp_receive_statement";
 		
-		$sql		= "DELETE {$table} WHERE imp_receive_hdr_id = ".$_REQUEST["hdr_id"]." and paidby = '".$_REQUEST["paidby"]."'; ";
+		$sql		= "DELETE {$table} WHERE imp_receive_hdr_id = " . sqlInt($_REQUEST["hdr_id"] ?? null) . " and paidby = '" . sqlStr($_REQUEST["paidby"] ?? null) . "'; ";
 		$para		= $db->QueryParam($sql, array());
 		if($para) {
 	

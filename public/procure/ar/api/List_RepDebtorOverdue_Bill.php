@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -98,8 +99,8 @@ function List_QueryParam()
 			LEFT JOIN ar_treat_right b ON a.ar_treat_right_id = b.ar_treat_right_id
 			LEFT JOIN ar_cost c ON a.ar_cost_id = c.ar_cost_id
 		WHERE a.ar_bill_dtl_id IS NOT NULL
-			AND a.ar_bill_hdr_id = {$_REQUEST["ar_bill_hdr_id"]}
-			AND a.ar_treat_right_id = {$_REQUEST["ar_treat_right_id"]}
+			AND a.ar_bill_hdr_id = " . sqlInt($_REQUEST["ar_bill_hdr_id"] ?? null) . "
+			AND a.ar_treat_right_id = " . sqlInt($_REQUEST["ar_treat_right_id"] ?? null) . "
 		ORDER BY a.c_hn, a.i_count_bill_dtl;";
 
 	$stmt = $db->QueryParam($sqlMain, array());

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include_once './../../../conf/config.php';
 include_once './../../../access/checkSession.php';
@@ -132,7 +133,7 @@ function interlizeCondionSQLMain() {
                 $arrParam[] = "%{$value}%";
                 $arrCountParam[] = "%{$value}%";
             } else {
-                $wh .= " and " . $_POST['filter'] . " like ?";
+                $wh .= " and " . sqlIdent($_POST['filter'] ?? null) . " like ?";
                 $arrParam[] = "%{$value}%";
                 $arrCountParam[] = "%{$value}%";
             }

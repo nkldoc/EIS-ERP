@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -188,8 +189,8 @@ if ($type == "APSTEPSAUDIT01") {
 
             
     if ($pr_code != '' && $group != '') {
-        $waudit .= " and a.c_code = '{$pr_code}'";
-        $waudit .= " and a.document_type_id = {$group}";
+        $waudit .= " and a.c_code = '" . sqlStr($pr_code) . "'";
+        $waudit .= " and a.document_type_id = " . sqlInt($group) . "";
     }
             
     $arrParam[] = $start;

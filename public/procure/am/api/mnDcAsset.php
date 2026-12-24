@@ -1,19 +1,20 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 $db = new DatabaseServer();
 
 $mode	= $_REQUEST["mode"];
-$ref_id = $_REQUEST["ref_id"];
+$ref_id = sqlIdSafe($_REQUEST["ref_id"]);
 
-$move_id = $_REQUEST["move_id"];
+$move_id = sqlIdSafe($_REQUEST["move_id"]);
 $i_move = $_REQUEST["i_move"];
 
 $c_code = $_REQUEST["c_code"];
 $c_name = $_REQUEST["c_name"];
 $c_address = $_REQUEST["c_address"];
-$dc_area_id = $_REQUEST["dc_area_id"];
-$dc_cost_acc_id = $_REQUEST["dc_cost_acc_id"];
+$dc_area_id = sqlIdSafe($_REQUEST["dc_area_id"]);
+$dc_cost_acc_id = sqlIdSafe($_REQUEST["dc_cost_acc_id"]);
 $i_enable = $_REQUEST["i_enable"];
 $c_comment = $_REQUEST["c_comment"];
 $i_gl_department = $_REQUEST["i_gl_department"];

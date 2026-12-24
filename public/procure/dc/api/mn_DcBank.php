@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -8,7 +9,7 @@ $db		= new DatabaseServer();
 $date	= new i_date();
 $util	= new apiUtil();
 
-$id			= @$_REQUEST["id"];
+$id			= sqlIdSafe(@$_REQUEST["id"]);
 $mode		= @$_REQUEST["mode"];
 
 $table		= "dc_bank"; 

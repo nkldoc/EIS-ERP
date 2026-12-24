@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
  include("../../../conf/config.php");
  include("../../../lib/database/DatabaseServer.php");
@@ -15,7 +16,7 @@
 
  $mode = $_REQUEST["mode"] ?? NULL;
  //{mode: "EDIT", fldName: "i_is_upload", fldVal: 1, tblName: "sp_tor_hdr_period", keyName: "sp_tor_hdr_period_id", idVal: id},
- $table = "EIS_PROCURE.dbo." . $_REQUEST["tblName"];
+ $table = "EIS_PROCURE.dbo." . sqlIdent($_REQUEST["tblName"] ?? '');
 $fldName = $_REQUEST["fldName"] ?? null;
 $fldUpName = $_REQUEST["fldUpName"] ?? null;
 $fldVal = $_REQUEST["fldVal"] ?? null;
@@ -35,7 +36,7 @@ switch ($mode) {
          $stmt3 = true;
          $arrParam = array();
          $upField = "";
-        $sql = "UPDATE {$table} SET {$fldName} = ? , upload_name = ? WHERE {$keyName} = ?";
+        $sql = "UPDATE {$table} SET " . sqlIdent($fldName) . " = ? , upload_name = ? WHERE " . sqlIdent($keyName) . " = ?";
         $arrParam[] = $fldVal;
         $arrParam[] = $fldUpName;
         $arrParam[] = $idVal;

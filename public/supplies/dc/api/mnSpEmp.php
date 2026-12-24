@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../conf/configDc.php");
 include("../../lib/database/DatabaseServer.php");
@@ -181,7 +182,7 @@ switch ($mode) {
                 WHERE {$keyName} = ?
 
                 UPDATE sp_emp
-                SET i_level = ? ,dc_department_id = ? , c_name = '{$data["c_name"]}' , i_enable = {$data["i_enable"]}
+                SET i_level = ? ,dc_department_id = ? , c_name = '" . sqlStr($data["c_name"] ?? null) . "' , i_enable = " . sqlInt($data["i_enable"] ?? null) . "
                 WHERE {$keyName} = ?";
         //$arrParam[] = $data["id"];
 //        echo $sql; print_r($arrParam); exit;

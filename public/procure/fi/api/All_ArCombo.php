@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 	include("../../conf/config.php");
 	include("../../lib/database/DatabaseServer.php");
 	include("../../lib/database/apiUtil.php");
@@ -58,7 +59,7 @@
 // 			$value = (isset($_REQUEST['query']) && !empty($_REQUEST['query']))?$_REQUEST['query']:$value;
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 
@@ -300,7 +301,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 
@@ -353,7 +354,7 @@
 		if($mode=="SEARCH"){
  			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 
@@ -417,7 +418,7 @@
 			
  			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 
@@ -492,7 +493,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(DELETE_FALSE, "%{$value}%", $start, $limit); 
@@ -531,7 +532,7 @@
 		$root	= "data";
 		$data	= array();
 		if(isset($_REQUEST['i_year'])){
-			$i_year = $_REQUEST['i_year'];
+			$i_year = sqlIdSafe($_REQUEST['i_year']);
 		}else{
 			$i_year = date("Y")+543; // Now Buddha
 		}
@@ -557,7 +558,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array($i_year-1,$i_year,"%{$value}%", $start, $limit); 
@@ -639,7 +640,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array($_REQUEST['bg_hdr_id'],$_REQUEST['i_year'],"%{$value}%", $start, $limit); 
@@ -856,7 +857,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(DELETE_FALSE, "%{$value}%", $start, $limit); 
@@ -945,7 +946,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 
@@ -996,7 +997,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 
@@ -1062,7 +1063,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(0, "%{$value}%", $start, $limit); 
@@ -1123,7 +1124,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(1, "%{$value}%", $start, $limit); 
@@ -1170,7 +1171,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array($_REQUEST['id'], "%{$value}%", $start, $limit); 
@@ -1217,7 +1218,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 
@@ -1265,7 +1266,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(1,1,$_REQUEST['dc_product_type_id'], "%{$value}%", $start, $limit); 
@@ -1315,7 +1316,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(1,2,$_REQUEST['i_group_type'],$_REQUEST['dc_cost_id'], "%{$value}%", $start, $limit); 
@@ -1364,7 +1365,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(1,2,$_REQUEST['i_group_type'], "%{$value}%", $start, $limit); 
@@ -1410,7 +1411,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array($_REQUEST['dc_cost_id'], "%{$value}%", $start, $limit); 
@@ -1459,7 +1460,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array($_REQUEST['dc_cost_id'], "%{$value}%", $start, $limit); 
@@ -1579,7 +1580,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and b.".$filter." like ?"; 
+				$sqlTempTable .= " and b." . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array(STATUS_ENABLE, "%{$value}%", $start, $limit); 

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -128,8 +129,8 @@ function moveDataApi($arr)
 	// api to nmu ar hdr dtl
 	$sql = "
 		DECLARE @table VARCHAR(255) = '{$table}_api';
-		DECLARE @date_start DATETIME = '{$_REQUEST["d_start"]} 00:00:00.000';
-		DECLARE @date_end DATETIME = '{$_REQUEST["d_end"]} 23:59:59.000';
+		DECLARE @date_start DATETIME = '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000';
+		DECLARE @date_end DATETIME = '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';
 		DECLARE @field VARCHAR(50) = '{$field}';
 		
 		BEGIN TRANSACTION;
@@ -201,7 +202,7 @@ function ar_bill_temp($obj)
 			$data["lastname"]           = $row["lastname"];
 
 			foreach ($data as $fld => $value) {
-				$addValue .= ($value != "") ? ", '" . $value . "'" : ", null";
+				$addValue .= ($value != "") ? ", '" . sqlStr($value) . "'" : ", null";
 				$addField .= ", {$fld}";
 			}
 
@@ -276,7 +277,7 @@ function ar_bill_cancel_temp($obj)
 			$data["cancelname"]         = $row["cancelname"];
 
 			foreach ($data as $fld => $value) {
-				$addValue .= ($value != "") ? ", '" . $value . "'" : ", null";
+				$addValue .= ($value != "") ? ", '" . sqlStr($value) . "'" : ", null";
 				$addField .= ", {$fld}";
 			}
 
@@ -355,7 +356,7 @@ function ar_cut_temp($obj)
 			$data["lastname"]           = $row["lastname"];
 
 			foreach ($data as $fld => $value) {
-				$addValue .= ($value != "") ? ", '" . $value . "'" : ", null";
+				$addValue .= ($value != "") ? ", '" . sqlStr($value) . "'" : ", null";
 				$addField .= ", {$fld}";
 			}
 
@@ -437,7 +438,7 @@ function ar_cut_cancel_temp($obj)
 			$data["cancelname"]         = $row["cancelname"];
 
 			foreach ($data as $fld => $value) {
-				$addValue .= ($value != "") ? ", '" . $value . "'" : ", null";
+				$addValue .= ($value != "") ? ", '" . sqlStr($value) . "'" : ", null";
 				$addField .= ", {$fld}";
 			}
 
@@ -517,7 +518,7 @@ function ar_receipt_temp($obj)
 			$data["rcptname"]           = $row["rcptname"];
 
 			foreach ($data as $fld => $value) {
-				$addValue .= ($value != "") ? ", '" . $value . "'" : ", null";
+				$addValue .= ($value != "") ? ", '" . sqlStr($value) . "'" : ", null";
 				$addField .= ", {$fld}";
 			}
 
@@ -587,7 +588,7 @@ switch ($mode) {
 		}
 
 		if (moveDataApi($arr)) {
-			$sql = "DELETE dbo.{$table}_temp WHERE {$field} BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';";
+			$sql = "DELETE dbo.{$table}_temp WHERE {$field} BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';";
 			$db->QueryParam($sql, array());
 
 			$re = array(

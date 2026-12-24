@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -20,7 +21,7 @@ function List_QueryParam()
 
 	// GL_BOOK_TYPE
 	if ($_REQUEST['gl_dc_book_type_id'] > 0) {
-		$gl_book_type	= " AND a.gl_dc_book_type_id = " . $_REQUEST['gl_dc_book_type_id'];
+		$gl_book_type	= " AND a.gl_dc_book_type_id = " . sqlInt($_REQUEST['gl_dc_book_type_id'] ?? null);
 	} else {
 		$gl_book_type	= null;
 	}
@@ -29,26 +30,26 @@ function List_QueryParam()
 	if ($_REQUEST['i_is_post'] == '1') {
 		$i_is_post		= " AND a.i_is_post IN (2,3)";
 	} else {
-		$i_is_post		= " AND a.i_is_post IN (" . $_REQUEST['i_is_post'] . ")";
+		$i_is_post		= " AND a.i_is_post IN (" . sqlInt($_REQUEST['i_is_post'] ?? null) . ")";
 	}
 	 
 	// dc_user_id  
 	$dc_user_id_create = $in_user	= "";
-	$dc_user_id	= explode(";", $_REQUEST["dc_user_id"]);  
+	$dc_user_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_user_id"]));  
 	foreach( $dc_user_id as $val ) { $in_user	.= ( $in_user == "" )? $val : ", ".$val; }
 	$dc_user_id_create	.= " AND a.dc_user_create_id IN (".$in_user.")";
 		  
 	// C_REF_DOC
 	if ($_REQUEST['c_ref_doc']!="") {
-		$text_c_ref_doc	= " AND a.c_ref_doc like '%" . $_REQUEST['c_ref_doc']."%'";
+		$text_c_ref_doc	= " AND a.c_ref_doc like '%" . sqlStr($_REQUEST['c_ref_doc'] ?? null) . "%'";
 	} else {
 		$text_c_ref_doc	= null;
 	}
 	
 	$sqlMain = "
 		SET NOCOUNT ON;
-		DECLARE @d_save_date_start VARCHAR(100) = '{$_REQUEST["date_start"]}';
-		DECLARE @d_save_date_end VARCHAR(100) = '{$_REQUEST["date_end"]}';
+		DECLARE @d_save_date_start VARCHAR(100) = '" . sqlStr($_REQUEST["date_start"] ?? null) . "';
+		DECLARE @d_save_date_end VARCHAR(100) = '" . sqlStr($_REQUEST["date_end"] ?? null) . "';
 
 		/* DATA */
 		SELECT

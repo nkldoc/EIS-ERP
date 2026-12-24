@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -20,7 +21,7 @@ $arrValue	= array();
 
 $table	= "gl_dc_period";
 $fld_id	= "gl_dc_period_id";
-$step	= $_REQUEST["step"];
+$step	= sqlIdSafe($_REQUEST["step"]);
 $year	= $_REQUEST["year"];
 $month	= sprintf("%02d%",$step,"");
 $total	= 12;

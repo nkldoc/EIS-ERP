@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -44,7 +45,7 @@ function List_QueryParam() {
 						LEFT JOIN dc_acc c ON b.dc_acc_id = c.dc_acc_id
 						LEFT JOIN dc_product d ON b.dc_product_id = d.dc_product_id
 						LEFT JOIN dc_cost e ON b.dc_cost_acc_id = e.dc_cost_id
-					WHERE a.c_yyyy={$_REQUEST["year"]}
+					WHERE a.c_yyyy=" . sqlInt($_REQUEST["year"] ?? null) . "
 						AND a.i_is_close_year=".GL_CLOSE_YEAR_PERIOD."
 						AND a.i_enable=".STATUS_ENABLE."
 						AND a.i_is_post IN (".BOOK_ACC_GX.",".BOOK_ACC_GL.")

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -32,7 +33,7 @@ switch ($mode) {
             
             $sql = "UPDATE sp_bg_billing SET c_name = ? , c_code = ? , i_yyyy = ? , d_update = ? where sp_bg_billing_id = ?";
             $para = $db->QueryParam($sql, $arrValue);
-            $id = $_REQUEST["id"];
+            $id = sqlIdSafe($_REQUEST["id"]);
             
             $addValue = null;
             unset($data);
@@ -153,7 +154,7 @@ switch ($mode) {
             $arrValue[] = $_REQUEST["id"];
             $sql = "UPDATE dbo.sp_bg_billing_dtl SET " . substr($addField, 1) . " WHERE sp_bg_billing_dtl_id = ?";
             $para = $db->QueryParam($sql, $arrValue);
-            $id = $_REQUEST["id"];
+            $id = sqlIdSafe($_REQUEST["id"]);
             $msg = "แก้ไขรายการเรียบร้อย";
         }
 
@@ -224,7 +225,7 @@ switch ($mode) {
 
                     $para = $db->QueryParam($sql, $arrValue);
                     $ss_id = $db->Fetch($para);
-                    $id = $_REQUEST["sp_holiday_hdr_id"];
+                    $id = sqlIdSafe($_REQUEST["sp_holiday_hdr_id"]);
 
                     // ============== //
                     $addField = null;
@@ -241,7 +242,7 @@ switch ($mode) {
                     $arrValue[] = $dtl["sp_holiday_dtl_id"];
                     $sql = "UPDATE sp_holiday_dtl SET " . substr($addField, 1) . " WHERE sp_holiday_dtl_id = ?";
                     $para = $db->QueryParam($sql, $arrValue);
-                    $id = $_REQUEST["sp_holiday_hdr_id"];
+                    $id = sqlIdSafe($_REQUEST["sp_holiday_hdr_id"]);
 
                     // ============== //
                     $addField = null;

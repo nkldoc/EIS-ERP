@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -32,9 +33,9 @@ switch ($mode) {
                 unset($arrValue);
                 // ============== //
 
-                $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '{$_REQUEST["d_doc_date"]}') FROM dbo.po_working_item WHERE po_working_hdr_id = {$id} AND i_status = 10;", array());
+                $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '" . sqlStr($_REQUEST["d_doc_date"] ?? null) . "') FROM dbo.po_working_item WHERE po_working_hdr_id = {$id} AND i_status = 10;", array());
                 if (!$date_back) {
-                    $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '{$_REQUEST["d_doc_date"]}') FROM dbo.po_working_item WHERE po_working_hdr_id = {$id} AND i_status = 9;", array());
+                    $date_back = $db->GetDataBySQL("SELECT DATEDIFF(DAY, d_doc_date, '" . sqlStr($_REQUEST["d_doc_date"] ?? null) . "') FROM dbo.po_working_item WHERE po_working_hdr_id = {$id} AND i_status = 9;", array());
                 }
                 if ($date_back >= 0) {
 

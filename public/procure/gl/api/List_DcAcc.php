@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -18,7 +19,7 @@ if($gl) {
 	$Condition	= null;
 	
 	$mode	= @$_REQUEST["mode"];
-	$ref_id = @$_REQUEST["ref_id"];
+	$ref_id = sqlIdSafe(@$_REQUEST["ref_id"]);
 	
 	$mode	= ($mode == "")? "ListTree" : $mode;
 	$ref_id	= ($ref_id == "")? 0 : $ref_id;

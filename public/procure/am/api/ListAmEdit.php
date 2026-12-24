@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -123,12 +124,12 @@ if($type == "HDR") {
 	exit;
 } else if($type == "LIST_ASSET") {
 	
-	$am_edit_hdr_id = $_REQUEST["am_edit_hdr_id"];
+	$am_edit_hdr_id = sqlIdSafe($_REQUEST["am_edit_hdr_id"]);
 	
 	$sd_code = @$_REQUEST["sd_code"];
 	$c_code = @$_REQUEST["c_code"];
 	$c_name = @$_REQUEST["c_name"];
-	$dc_cost_id = @$_REQUEST["dc_cost_id"];
+	$dc_cost_id = sqlIdSafe(@$_REQUEST["dc_cost_id"]);
 
 	$sqlTempTable = "select ROW_NUMBER() OVER (ORDER BY a.c_code ASC) AS numrow 
                             , a.dc_asset_id

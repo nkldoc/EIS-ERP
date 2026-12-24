@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -183,7 +184,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE imp_request_ephis_hdr SET " . substr($addField, 1) . " WHERE imp_request_ephis_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -729,7 +730,7 @@ switch ($mode) {
 						$dc_cost_acc_id2	= 36; /* 0104020200 : ฝ่ายการคลัง */
 	
 						$sqlBankDtl	= "	
-							DECLARE @imp_request_ephis_hdr_id AS BIGINT = " . $_REQUEST["id"] . ";
+							DECLARE @imp_request_ephis_hdr_id AS BIGINT = " . sqlInt($_REQUEST["id"] ?? null) . ";
 							DECLARE @hdr_id AS BIGINT = " . $gl_tran_hdr_id_creditor . ";
 							DECLARE @dc_cost_acc_id1 AS BIGINT = " . $dc_cost_acc_id1 . ";
 							DECLARE @dc_cost_acc_id2 AS BIGINT = " . $dc_cost_acc_id1 . ";
@@ -874,7 +875,7 @@ switch ($mode) {
 
 		$msg	= "";
 
-		$sql = "UPDATE gl_tran_hdr SET i_enable = " . STATUS_DISABLE . ",i_cancel_doc_expense=5 WHERE table_name = 'imp_request_ephis_hdr' AND table_pk_id = " . $_REQUEST["id"] . ";";
+		$sql = "UPDATE gl_tran_hdr SET i_enable = " . STATUS_DISABLE . ",i_cancel_doc_expense=5 WHERE table_name = 'imp_request_ephis_hdr' AND table_pk_id = " . sqlInt($_REQUEST["id"] ?? null) . ";";
 
 		$stmt = $db->QueryParam($sql, array());
 

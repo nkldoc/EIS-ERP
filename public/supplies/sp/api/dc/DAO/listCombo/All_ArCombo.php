@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 7) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../../../conf/config.php");
 //include("../../../../../access/checkSession.php");
@@ -65,7 +66,7 @@ if ($i_class_type == AR_CLASS_TYPE_RADIO && $i_type_region == AR_PROCUT_TYPE_REG
 //echo $view;
 //exit;
 if ($_REQUEST['type'] == "bh_contract") {
-    $dc_cnt_id = $_REQUEST["dc_cnt_id"] ?? null;
+    $dc_cnt_id = sqlIdSafe($_REQUEST["dc_cnt_id"] ?? null);
     $arrParam[] = $dc_cnt_id;
     $arrParam[] = STATUS_ENABLE;
 
@@ -124,7 +125,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select a.* from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -175,7 +176,7 @@ if ($_REQUEST['type'] == "bh_contract") {
     if ($mode == "SEARCH") {
 // 			$value = (isset($_REQUEST['query']) && !empty($_REQUEST['query']))?$_REQUEST['query']:$value;
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select *"
                 . " , (select top 1 c_name from dbo.dc_business_area where dc_area_id=a.dc_area_id) as c_area_name"
@@ -229,7 +230,7 @@ if ($_REQUEST['type'] == "bh_contract") {
     if ($mode == "SEARCH") {
 // 			$value = (isset($_REQUEST['query']) && !empty($_REQUEST['query']))?$_REQUEST['query']:$value;
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select *"
                 . " , (select top 1 c_name from dbo.dc_business_area where dc_area_id=a.dc_area_id) as c_area_name"
@@ -362,7 +363,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -410,7 +411,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -465,7 +466,7 @@ if ($_REQUEST['type'] == "bh_contract") {
     if ($mode == "SEARCH") {
 
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select *"
                 . ", "
@@ -548,7 +549,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [DELETE_FALSE, "%{$value}%", $start, $limit];
@@ -582,7 +583,7 @@ if ($_REQUEST['type'] == "bh_contract") {
     $root = "data";
     $data = [];
     if (isset($_REQUEST['i_year'])) {
-        $i_year = $_REQUEST['i_year'];
+        $i_year = sqlIdSafe($_REQUEST['i_year']);
     } else {
         $i_year = date("Y") + 543; // Now Buddha
     }
@@ -607,7 +608,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [$i_year - 1, $i_year, "%{$value}%", $start, $limit];
@@ -683,7 +684,7 @@ if ($_REQUEST['type'] == "bh_contract") {
     /*  select bg_dtl_id,c_name from bg_dtl where bg_hdr_id = '$po_hdr[bg_hdr_id]' and i_year='$po_hdr[i_year]' and is_expense='-1' */
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [$_REQUEST['bg_hdr_id'], $_REQUEST['i_year'], "%{$value}%", $start, $limit];
@@ -886,7 +887,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [DELETE_FALSE, "%{$value}%", $start, $limit];
@@ -968,7 +969,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -1021,7 +1022,7 @@ if ($_REQUEST['type'] == "bh_contract") {
       t_update_dt */
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -1081,7 +1082,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [0, "%{$value}%", $start, $limit];
@@ -1137,7 +1138,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [1, "%{$value}%", $start, $limit];
@@ -1187,7 +1188,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [0, "%{$value}%", $start, $limit];
@@ -1238,7 +1239,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [1, "%{$value}%", $start, $limit];
@@ -1278,7 +1279,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [$_REQUEST['id'], "%{$value}%", $start, $limit];
@@ -1324,7 +1325,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -1367,11 +1368,11 @@ if ($_REQUEST['type'] == "bh_contract") {
 			, c_name
 			, ROW_NUMBER() OVER (ORDER BY c_code DESC) as row FROM {$table}
 		where isnull(i_enabled,0) = ?
-		and dc_product_type_id=" . $_REQUEST["dc_product_type_id"] . "";
+		and dc_product_type_id=" . sqlInt($_REQUEST["dc_product_type_id"] ?? null) . "";
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -1418,7 +1419,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [1, 1, $_REQUEST['dc_product_type_id'], "%{$value}%", $start, $limit];
@@ -1471,7 +1472,7 @@ if ($_REQUEST['type'] == "bh_contract") {
     //i_type_id ,i_class_id ,i_group_id ,dc_cost_id
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, 2, $_REQUEST['i_group_type'], $_REQUEST['dc_cost_id'], "%{$value}%", $start, $limit];
@@ -1524,7 +1525,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, AR_CLASS_TYPE_RADIO
@@ -1575,7 +1576,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [$_REQUEST['dc_cost_id'], "%{$value}%", $start, $limit];
@@ -1619,7 +1620,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [$_REQUEST['dc_cost_id'], "%{$value}%", $start, $limit];
@@ -1647,7 +1648,7 @@ if ($_REQUEST['type'] == "bh_contract") {
     $debug = 'storeSoCntPart >>>';
 } else if ($_REQUEST['type'] == 'typeProductStore2') {
 
-    $id = $_REQUEST['ar_so_hdr_id'] ?? null;
+    $id = sqlIdSafe($_REQUEST['ar_so_hdr_id'] ?? null);
     $i_class_type = $_REQUEST['i_class_type'] ?? null;
     $event = $_REQUEST['event'] ?? null;
 
@@ -1683,9 +1684,9 @@ if ($_REQUEST['type'] == "bh_contract") {
     $totalCount = $i;
     $debug = 'typeProductStore2 >>>';
 } else if ($_REQUEST['type'] == 'typeProductStore') {
-    $id = $_REQUEST['id'] ?? null;
-    $ar_so_hdr_id = $_REQUEST['ar_so_hdr_id'] ?? null;
-    $dc_product_type_id = $_REQUEST['dc_product_type_id'] ?? null;
+    $id = sqlIdSafe($_REQUEST['id'] ?? null);
+    $ar_so_hdr_id = sqlIdSafe($_REQUEST['ar_so_hdr_id'] ?? null);
+    $dc_product_type_id = sqlIdSafe($_REQUEST['dc_product_type_id'] ?? null);
     $i_class_type = $_REQUEST['i_class_type'] ?? null;
 
     $unionEvent = ($dc_product_type_id) ? "
@@ -1791,7 +1792,7 @@ if ($_REQUEST['type'] == "bh_contract") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and b." . $filter . " like ?";
+            $sqlTempTable .= " and b." . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];

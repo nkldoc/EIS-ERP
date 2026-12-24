@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -61,7 +62,7 @@ if($_REQUEST['type'] == 'storeAcc') {
 	if($mode=="SEARCH"){
 		if(isset($value) && $value !="")
 		{ 
-			$sqlTempTable .= " and ".$filter." like ?"; 
+			$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			$arrParam[] = "%{$value}%";
 			$arrCountParam[] = "%{$value}%";
 		}
@@ -116,7 +117,7 @@ if($_REQUEST['type'] == 'storeAcc') {
 	if($mode=="SEARCH"){
 		if(isset($value) && $value !="")
 		{ 
-			$sqlTempTable .= " and ".$filter." like ?"; 
+			$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 		}
 		$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 		$arrParam 		=  array(1, "%{$value}%", $start, $limit); 
@@ -200,7 +201,7 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
                     WHERE i_level = 0 AND i_enable = ?";
     if($mode=="SEARCH"){
         if(isset($value) && $value !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }
         else {
             $sqlTempTable .= " and c_code like ?";
@@ -364,7 +365,7 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
 						AND i_enable = ? ";
 	if($mode=="SEARCH"){
 		if(isset($value) && $value !=""){ 
-			$sqlTempTable .= " and ".$filter." like ?"; 
+			$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 		}
 		else {
 			$sqlTempTable .= " and c_code like ?";
@@ -420,7 +421,7 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
                                 AND i_enable = ? ";
 	if($mode=="SEARCH"){
             if(isset($value) && $value !=""){ 
-                    $sqlTempTable .= " and ".$filter." like ?"; 
+                    $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
             }
             else {
                     $sqlTempTable .= " and c_code like ?";
@@ -474,7 +475,7 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
 						AND i_enable = ? ";
 	if($mode=="SEARCH"){
 		if(isset($value) && $value !=""){ 
-			$sqlTempTable .= " and ".$filter." like ?"; 
+			$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 		}
 		else {
 			$sqlTempTable .= " and c_code like ?";
@@ -539,7 +540,7 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
 
     if($mode=="SEARCH"){
         if(isset($value) && $value !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }
         else {
             $sqlTempTable .= " and c_name like ?";
@@ -590,7 +591,7 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
                         WHERE i_enable = ? ";
 	if($mode=="SEARCH"){
             if(isset($value) && $value !=""){ 
-                $sqlTempTable .= " and ".$filter." like ?"; 
+                $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
             }
             else {
                 $sqlTempTable .= " and c_name like ?";
@@ -717,7 +718,7 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
                                     WHERE i_enable = ? and i_last= ? ";
     if($mode=="SEARCH"){
             if(isset($value) && $value !=""){ 
-                    $sqlTempTable .= " and ".$filter." like ?"; 
+                    $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
             }else {
                     $sqlTempTable .= " and c_code like ?";
             }
@@ -766,9 +767,9 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
 
     if($mode=="SEARCH"){
         if(isset($value) && $value !=""){
-            $sqlWhere = " and ".$filter." like '%{$value}%'";
+            $sqlWhere = " and " . sqlIdent($filter) . " like '%" . sqlStr($value) . "%'";
         }else {
-            $sqlWhere = " and c_code like '%{$value}%'";
+            $sqlWhere = " and c_code like '%" . sqlStr($value) . "%'";
         }
     }
 
@@ -876,11 +877,11 @@ else if($_REQUEST['type'] == 'storeAssetGroup') {
 	$root	= "data";
 	$data	= array();
 	$arrParam = array();
-	$dc_cost_id = @$_REQUEST["dc_cost_id"];
-	$i_start_month = @$_REQUEST["i_start_month"];
-	$i_start_year = @$_REQUEST["i_start_year"];
-	$i_end_month = @$_REQUEST["i_end_month"];
-	$i_end_year = @$_REQUEST["i_end_year"];
+	$dc_cost_id = sqlIdSafe(@$_REQUEST["dc_cost_id"]);
+	$i_start_month = sqlIdSafe(@$_REQUEST["i_start_month"]);
+	$i_start_year = sqlIdSafe(@$_REQUEST["i_start_year"]);
+	$i_end_month = sqlIdSafe(@$_REQUEST["i_end_month"]);
+	$i_end_year = sqlIdSafe(@$_REQUEST["i_end_year"]);
 		
 	$sqlTempTable = "select a.am_tran_rg_hdr_id, a.c_code, a.c_name 
                             , ROW_NUMBER() OVER (ORDER BY a.c_code ASC) as row

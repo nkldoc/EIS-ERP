@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -85,7 +86,7 @@ switch ($mode) {
 
     case "WITHDRAWSPTORITEMS":
             $now = date('Y-m-d');
-            $sp_check_period_hdr_id = $_REQUEST['sp_check_period_hdr_id']??null;
+            $sp_check_period_hdr_id = sqlIdSafe($_REQUEST['sp_check_period_hdr_id']??null);
                         $f2 = $db->GetDataBySQL("select sp_check_period_hdr_id
                 , (select sp_tor_id from dbo.sp_tor_contract where sp_tor_contract_id = sp_check_period_hdr.sp_tor_contract_id) as tor_id
 		, sp_mn_contract_hdr_id
@@ -103,14 +104,14 @@ switch ($mode) {
             .", d_update = '{$now2}'"
             .", dc_user_update_id = {$user_id} "
             .", dc_user_create_cost_id = {$dc_cost_id} "
-            ."where sp_check_period_hdr_id = {$_REQUEST['sp_check_period_hdr_id']}" ; 
+            ."where sp_check_period_hdr_id = " . sqlInt($_REQUEST['sp_check_period_hdr_id'] ?? null) . "" ; 
             $stmt = $db->QueryParam($sql3, array());
             RunStatusPeriod(10040,$f2["sp_tor_hdr_period_id"]);
             break;
 //************************************************************************************
 case "WITHDRAWSPTORITEMS_PR":
     $now = date('Y-m-d');
-    $sp_withdraw_id = $_REQUEST['sp_withdraw_id']??null;
+    $sp_withdraw_id = sqlIdSafe($_REQUEST['sp_withdraw_id']??null);
     // print_r ($_REQUEST['sp_withdraw_id']) ;
     // // exit;
 //                 $f2 = $db->GetDataBySQL("select sp_check_period_hdr_id
@@ -120,7 +121,7 @@ case "WITHDRAWSPTORITEMS_PR":
 // , sp_tor_contract_id  
 //      from dbo.sp_check_period_hdr where sp_check_period_hdr_id = ?", array($_REQUEST['sp_check_period_hdr_id']));
 
-    $sql2 = "update dbo.sp_tor_item set d_sent_date = '{$now}' where sp_status_hdr_id = 9 and sp_withdraw_id = {$sp_withdraw_id} "; 
+    $sql2 = "update dbo.sp_tor_item set d_sent_date = '{$now}' where sp_status_hdr_id = 9 and sp_withdraw_id = " . sqlInt($sp_withdraw_id) . " "; 
     $stmt = $db->QueryParam($sql2, array());
 
     // RunStatusPeriod(10040,$f2["sp_tor_hdr_period_id"]);
@@ -162,7 +163,7 @@ case "WITHDRAWSPTORITEMS_PR":
                     . ", sp_status_hdr_id = " . $f1['sp_status_hdr_id']
                     . ", i_menu = 1 "
                     . ", c_arrive_code= '{$c_code}' "
-                    . "WHERE {$keyName} = {$data["sp_check_period_hdr_id"]};";
+                    . "WHERE {$keyName} = " . sqlInt($data["sp_check_period_hdr_id"] ?? null) . ";";
                
              $d_update      = date("Y-m-d H:i:s"); 
              $d_tor_update  = date("Y-m-d"); 

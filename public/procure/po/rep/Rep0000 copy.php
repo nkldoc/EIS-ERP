@@ -1,4 +1,5 @@
     <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
     include("../../conf/config.php") ;
     include("../conf/configDc.php") ;
@@ -14,7 +15,7 @@
     $export = new exportUtil() ;
 
 
-    $c_yyyy = $_REQUEST[ 'i_yyyy' ] ?? 2020 ;
+    $c_yyyy = sqlIdSafe($_REQUEST[ 'i_yyyy' ] ?? 2020) ;
 
     $s_title = true ;
     $title   = CUSTOMER_NAME_TH ;
@@ -40,8 +41,8 @@
 //---------------------------------------------------
     $wh     = "";
     $c_code = $_POST["c_code"]??null;
-    $bg_expense_group_id = $_POST["bg_expense_group_id"]??null;
-    $dc_expense_budget_type_id = $_POST["dc_expense_budget_type_id"]??null;
+    $bg_expense_group_id = sqlIdSafe($_POST["bg_expense_group_id"]??null);
+    $dc_expense_budget_type_id = sqlIdSafe($_POST["dc_expense_budget_type_id"]??null);
     $id22 = $_POST["id2"]??null;
     $id11 = $_POST["id1"]??null;   
 //---------------------------------------------------

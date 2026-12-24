@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -83,7 +84,7 @@ switch ($mode) {
                 . ", i_menu =  2 "
                 . ",dc_user_update_id = " . $data["dc_user_update_id"]
                 . ",dc_user_update_cost_id  = " . $data["dc_user_update_cost_id"]
-                . ",d_update  = '" . $data["d_update"] . "' WHERE {$keyName} = {$data["sp_check_period_hdr_id"]}";
+                . ",d_update  = '" . sqlStr($data["d_update"] ?? null) . "' WHERE {$keyName} = " . sqlInt($data["sp_check_period_hdr_id"] ?? null) . "";
 //        echo $sql2;
 //        exit();
         $stmt2 = $db->QueryParam($sql2, array());
@@ -116,7 +117,7 @@ switch ($mode) {
                 . ", i_menu =  3"
                 . ",dc_user_update_id = " . $data["dc_user_update_id"]
                 . ",dc_user_update_cost_id  = " . $data["dc_user_update_cost_id"]
-                . ",d_update  = '" . $data["d_update"] . "' WHERE {$keyName} = {$data["sp_check_period_hdr_id"]}";
+                . ",d_update  = '" . sqlStr($data["d_update"] ?? null) . "' WHERE {$keyName} = " . sqlInt($data["sp_check_period_hdr_id"] ?? null) . "";
 //        echo $sql2;
 //        exit();
         $stmt2 = $db->QueryParam($sql2, array());

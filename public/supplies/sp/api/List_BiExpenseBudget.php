@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -30,14 +31,14 @@ function List_QueryParam()
 	if($_SESSION['i_level'] == 3 ){
 		$dc_cost_id = ' AND aa.dc_cost_id = '. $_SESSION['dc_cost_id'];
 		$dc_cost_id2 = ' AND bb.dc_cost_id = '. $_SESSION['dc_cost_id'];
-		$cost3 = ($_REQUEST["dc_cost_id"] > 0) ? " AND CASE WHEN ISNULL(bb.dc_cost_ref_id,0) = 0 THEN bb.dc_cost_id ELSE bb.dc_cost_ref_id END = {$_REQUEST["dc_cost_id"]}" : "";
+		$cost3 = ($_REQUEST["dc_cost_id"] > 0) ? " AND CASE WHEN ISNULL(bb.dc_cost_ref_id,0) = 0 THEN bb.dc_cost_id ELSE bb.dc_cost_ref_id END = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "" : "";
 
 		// echo($dc_cost_id);
 		// exit;
 	} else {
 		$dc_cost_id = ' AND aa.dc_cost_id = '. $_REQUEST['dc_cost_id'];
 		$dc_cost_id2 = ' AND bb.dc_cost_id = '. $_REQUEST['dc_cost_id'];
-		$cost3 = ($_REQUEST["dc_cost_id"] > 0) ? " AND CASE WHEN ISNULL(bb.dc_cost_ref_id,0) = 0 THEN bb.dc_cost_id ELSE bb.dc_cost_ref_id END = {$_REQUEST["dc_cost_id"]}" : "";
+		$cost3 = ($_REQUEST["dc_cost_id"] > 0) ? " AND CASE WHEN ISNULL(bb.dc_cost_ref_id,0) = 0 THEN bb.dc_cost_id ELSE bb.dc_cost_ref_id END = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "" : "";
 
 	}
 	$full_join2  = null;
@@ -48,7 +49,7 @@ function List_QueryParam()
 	$column3_sum  = null;
 	$sql2  = null;
 	$sql3  = null;
-		$for_id_budget = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+		$for_id_budget = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 		if (!in_array("0", $for_id_budget)) {
 			$in = "";
 			if (is_array($for_id_budget)) {
@@ -60,16 +61,16 @@ function List_QueryParam()
 			}
 		}
 	$cost2 = null ; 
-	$dc_expense_budget_type_name1 = explode(";",$_REQUEST["dc_expense_budget_type_id"])[0]; 
-	$dc_expense_budget_type_name2 = explode(";",$_REQUEST["dc_expense_budget_type_id"])[1]??null; 
-	$dc_expense_budget_type_name3 = explode(";",$_REQUEST["dc_expense_budget_type_id"])[2]??null; 
+	$dc_expense_budget_type_name1 = array_map('sqlIdSafe', explode(";",$_REQUEST["dc_expense_budget_type_id"]))[0]; 
+	$dc_expense_budget_type_name2 = array_map('sqlIdSafe', explode(";",$_REQUEST["dc_expense_budget_type_id"]))[1]??null; 
+	$dc_expense_budget_type_name3 = array_map('sqlIdSafe', explode(";",$_REQUEST["dc_expense_budget_type_id"]))[2]??null; 
 
 	$budget1a = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = {$dc_expense_budget_type_name1}" : "";
 	$budget22 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND bb.dc_expense_budget_type_id =  {$dc_expense_budget_type_name1}" : "";
 
 	$expense_budget_type_name1 = $db->GetDataBySQL("SELECT c_name FROM dc_expense_budget_type WHERE dc_expense_budget_type_id = {$dc_expense_budget_type_name1}",array($dc_expense_budget_type_name1 ));
 	if($dc_expense_budget_type_name2 != null){
-		$budget2 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
+		$budget2 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
 		$expense_budget_type_name2 = $db->GetDataBySQL("SELECT c_name FROM dc_expense_budget_type WHERE dc_expense_budget_type_id = {$dc_expense_budget_type_name2}",array($dc_expense_budget_type_name2 ));
 		$sql = '';
 		$budget2a = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = {$dc_expense_budget_type_name2}" : "";
@@ -266,7 +267,7 @@ function List_QueryParam()
 	}  
 	if($dc_expense_budget_type_name3 != null){
 		$expense_budget_type_name3 = $db->GetDataBySQL("SELECT c_name FROM dc_expense_budget_type WHERE dc_expense_budget_type_id = {$dc_expense_budget_type_name3}",array($dc_expense_budget_type_name3 ));
-		$budget3 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
+		$budget3 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
 		$budget3a = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = {$dc_expense_budget_type_name3}" : "";
 		$sql3 = "
 		-------------------------------------------------------------- รัฐบาล ----------------------------------------------------------------------------------------------------------

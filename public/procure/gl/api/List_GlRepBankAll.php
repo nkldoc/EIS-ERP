@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -33,7 +34,7 @@ function List_QueryParam()
 	$SqlBankAccountDetail	= "";
 	$sqlGlBank				= "";
 
-	$for_id = explode(";", $_REQUEST["dc_bank_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_bank_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {
@@ -44,7 +45,7 @@ function List_QueryParam()
 		$conCheque .= ($in != "") ? " AND e.dc_bank_id IN (" . $in . ") " : "";
 	}
 
-	$for_id = explode(";", $_REQUEST["dc_bank_acc_company_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_bank_acc_company_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {
@@ -520,8 +521,8 @@ function List_QueryParam()
 	//=============================================================//
 	$sqlMain	= "	SET NOCOUNT ON
 	
-					DECLARE @date_start	VARCHAR(250) = '{$_REQUEST["date_start"]}';
-					DECLARE @date_end	VARCHAR(250) = '{$_REQUEST["date_end"]}';
+					DECLARE @date_start	VARCHAR(250) = '" . sqlStr($_REQUEST["date_start"] ?? null) . "';
+					DECLARE @date_end	VARCHAR(250) = '" . sqlStr($_REQUEST["date_end"] ?? null) . "';
 	
 					/*i_report(1=รายงาน บัญชีย่อยเงินฝากธนาคาร(บัญชี))*/
 					/*i_report(2=รายงาน บัญชีย่อยเงินฝากธนาคาร(รายได้)*/

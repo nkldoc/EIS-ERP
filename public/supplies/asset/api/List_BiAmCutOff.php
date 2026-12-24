@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -16,7 +17,7 @@ function List_QueryParam()
 {
 	global $db, $date, $root, $data, $con, $arr_status;
 	$DB_NAME = '';
-	$for_id = explode(";", $_REQUEST["dc_acc_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {

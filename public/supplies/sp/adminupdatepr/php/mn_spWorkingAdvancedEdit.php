@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -44,7 +45,7 @@ switch ($mode) {
 
     case "SETDISABLED":
         $val = $_REQUEST['i_enabled'] ?? null;
-        $id = $_REQUEST['id'] ?? null;
+        $id = sqlIdSafe($_REQUEST['id'] ?? null);
         $arrValue = [$val, $info[1], $info[2], $info[3], $id];
         $sql = " UPDATE dbo.sp_tor SET i_enabled = ? , "
                 . " dc_user_update_id =?   , "
@@ -194,7 +195,7 @@ switch ($mode) {
         $sql = "UPDATE sp_mn_contract_hdr  SET " . substr($addField, 1) . " WHERE sp_mn_contract_hdr_id = ?;";
         $para = $db->QueryParam($sql, $arrValue);
 
-        $id = $_REQUEST["id"];
+        $id = sqlIdSafe($_REQUEST["id"]);
 
         // ============== //
         $addField = null;
@@ -219,7 +220,7 @@ switch ($mode) {
         break;
 
     case "DELETE":
-        $sql = "/* " . $_POST['c_code_ref'] . " */
+        $sql = "/* " . str_replace(array('*', '/'), '', (string) ($_POST['c_code_ref'] ?? '')) . " */
 			DECLARE @id AS bigint; SET @id = ?;
 			DECLARE @dc_user_del_id AS bigint; SET @dc_user_del_id = ?;
 			DECLARE @dc_user_del_cost_id AS bigint; SET @dc_user_del_cost_id = ?;
@@ -285,7 +286,7 @@ switch ($mode) {
             }
 
             $arrValue[] = $flds["id"];
-            $sql = "UPDATE po_working_item SET " . substr($addField, 1) . " WHERE po_working_hdr_id = {$_REQUEST["id"]} AND po_working_item_id = ?;";
+            $sql = "UPDATE po_working_item SET " . substr($addField, 1) . " WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . " AND po_working_item_id = ?;";
             $db->QueryParam($sql, $arrValue);
             // ============== //
             $addField = null;
@@ -302,7 +303,7 @@ switch ($mode) {
                     $addField .= ", {$fld} = ?";
                 }
 
-                $sql = "UPDATE po_working_dtl SET " . substr($addField, 1) . " WHERE po_working_hdr_id = {$_REQUEST["id"]};";
+                $sql = "UPDATE po_working_dtl SET " . substr($addField, 1) . " WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"]) . ";";
                 $db->QueryParam($sql, $arrValue);
                 // ============== //
                 $addField = null;
@@ -462,7 +463,7 @@ switch ($mode) {
 						DELETE po_working_cheque WHERE po_working_hdr_id = ?;";
         $para = $db->QueryParam($sql, $arrValue);
 
-        $id = $_REQUEST["id"];
+        $id = sqlIdSafe($_REQUEST["id"]);
 
         // ============== //
         $addField = null;

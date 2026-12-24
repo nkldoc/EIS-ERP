@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -42,7 +43,7 @@ function List_QueryParam() {
 									,0 AS f_cr_before
 								FROM gl_tran_hdr aa
 									INNER JOIN gl_tran_dtl bb ON aa.gl_tran_hdr_id = bb.gl_tran_hdr_id
-								WHERE aa.c_yyyy_mm BETWEEN ".($_REQUEST["year"]-1)."10 AND ".$_REQUEST["year"]."09
+								WHERE aa.c_yyyy_mm BETWEEN ".(sqlInt($_REQUEST["year"] ?? null)-1)."10 AND " . sqlInt($_REQUEST["year"] ?? null) . "09
 									AND aa.i_is_post=".BOOK_ACC_GL."
 									AND aa.i_is_close_year=".GL_CLOSE_YEAR_NONE."
 									AND aa.i_enable=".STATUS_ENABLE."
@@ -56,7 +57,7 @@ function List_QueryParam() {
 									,bb.f_cr AS f_cr_before
 								FROM gl_tran_hdr aa
 									INNER JOIN gl_tran_dtl bb ON aa.gl_tran_hdr_id = bb.gl_tran_hdr_id
-								WHERE aa.c_yyyy_mm BETWEEN ".($_REQUEST["year"]-2)."10 AND ".($_REQUEST["year"]-1)."09
+								WHERE aa.c_yyyy_mm BETWEEN ".(sqlInt($_REQUEST["year"] ?? null)-2)."10 AND ".(sqlInt($_REQUEST["year"] ?? null)-1)."09
 									AND aa.i_is_post=".BOOK_ACC_GL."
 									AND aa.i_is_close_year=".GL_CLOSE_YEAR_NONE."
 									AND aa.i_enable=".STATUS_ENABLE.") a
@@ -81,7 +82,7 @@ function List_QueryParam() {
 									,0 AS f_cr_before
 								FROM gl_balance_cost aa
 								WHERE
-									aa.c_yyyy_mm BETWEEN ".($_REQUEST["year"]-1)."10 AND ".$_REQUEST["year"]."09
+									aa.c_yyyy_mm BETWEEN ".(sqlInt($_REQUEST["year"] ?? null)-1)."10 AND " . sqlInt($_REQUEST["year"] ?? null) . "09
 									AND aa.i_is_post=".BOOK_ACC_GL."
 									AND aa.i_is_close_year=".GL_CLOSE_YEAR_NONE."
 									AND 1=".STATUS_ENABLE."
@@ -95,7 +96,7 @@ function List_QueryParam() {
 									,aa.f_end_cr AS f_cr_before
 								FROM gl_balance_cost aa
 								WHERE
-									aa.c_yyyy_mm BETWEEN ".($_REQUEST["year"]-2)."10 AND ".($_REQUEST["year"]-1)."09
+									aa.c_yyyy_mm BETWEEN ".(sqlInt($_REQUEST["year"] ?? null)-2)."10 AND ".(sqlInt($_REQUEST["year"] ?? null)-1)."09
 									AND aa.i_is_post=".BOOK_ACC_GL."
 									AND aa.i_is_close_year=".GL_CLOSE_YEAR_NONE."
 									AND 1=".STATUS_ENABLE."

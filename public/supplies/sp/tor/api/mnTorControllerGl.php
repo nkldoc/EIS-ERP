@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -143,7 +144,7 @@ switch ($mode) {
         $data = array();
         $temp = array();
         $con = null;
-        $sp_tor_id = $_REQUEST['sp_tor_id'] ; 
+        $sp_tor_id = sqlIdSafe($_REQUEST['sp_tor_id']) ; 
         // print_r ($con);
        /* $sqlMain = "SELECT
                         a.sp_gl_monthly_dtl_id
@@ -170,7 +171,7 @@ switch ($mode) {
                         ,a.d_update
                     FROM sp_gl_monthly_dtl a
                     inner JOIN sp_gl_monthly_hdr b on a.sp_gl_monthly_hdr_id = b.sp_gl_monthly_hdr_id
-                    WHERE a.sp_gl_monthly_hdr_id = ?  and b.sp_tor_id = {$sp_tor_id}   AND a.i_enabled = 1            
+                    WHERE a.sp_gl_monthly_hdr_id = ?  and b.sp_tor_id = " . sqlInt($sp_tor_id) . "   AND a.i_enabled = 1            
                     ORDER BY a.i_month  ; "; */   //sql เก่า
                             $sqlMain = "SELECT COUNT(a.bg_expense_id) as  bg_expense_count
                             ,COUNT(c.gl_sp_bg_hdr_id) as  gl_sp_bg_hdr_count
@@ -199,7 +200,7 @@ switch ($mode) {
                                 FROM  sp_gl_monthly_dtl a
                                     inner JOIN sp_gl_monthly_hdr b on a.sp_gl_monthly_hdr_id = b.sp_gl_monthly_hdr_id
                                     left join  NMU..gl_sp_bg_hdr c on a.bg_expense_id = c.bg_expense_id
-                                    WHERE a.sp_gl_monthly_hdr_id = ?  and b.sp_tor_id =  {$sp_tor_id} AND a.i_enabled = 1            
+                                    WHERE a.sp_gl_monthly_hdr_id = ?  and b.sp_tor_id =  " . sqlInt($sp_tor_id) . " AND a.i_enabled = 1            
                                     GROUP BY a.sp_gl_monthly_dtl_id 
                                     , a.bg_expense_id 
                                     ,a.sp_gl_monthly_hdr_id 
@@ -261,12 +262,12 @@ switch ($mode) {
             $Arr_delete_id = json_decode($_REQUEST["data"], true);
             foreach ($Arr_delete_id as $fldd_delete) {
                 if ($fldd_delete["sp_gl_monthly_dtl_id"] > 0) {
-                    $id_dalete .= "," . $fldd_delete["sp_gl_monthly_dtl_id"];
+                    $id_dalete .= "," . sqlInt($fldd_delete["sp_gl_monthly_dtl_id"]);
                     $count_loop++;
                 }
             }
             $in_not = $count_loop > 0 ? " AND sp_gl_monthly_dtl_id NOT IN (" . substr($id_dalete, 1) . ")" : "";
-            $sql = "DELETE sp_gl_monthly_dtl WHERE sp_gl_monthly_hdr_id = {$_REQUEST["sp_gl_monthly_hdr_id"]}" . $in_not;
+            $sql = "DELETE sp_gl_monthly_dtl WHERE sp_gl_monthly_hdr_id = " . sqlInt($_REQUEST["sp_gl_monthly_hdr_id"] ?? null) . "" . $in_not;
             $stmt = $db->QueryParam($sql, array());
         }
 
@@ -324,7 +325,7 @@ switch ($mode) {
             }
             $arrValue[] = $_REQUEST["sp_gl_monthly_hdr_id"] ?? null;
             $sql = "UPDATE sp_gl_monthly_hdr SET " . substr($addField, 1) . " WHERE sp_gl_monthly_hdr_id = ?";
-            $re_id = $_REQUEST["sp_gl_monthly_hdr_id"];
+            $re_id = sqlIdSafe($_REQUEST["sp_gl_monthly_hdr_id"]);
 
             $stmt = $db->QueryParam($sql, $arrValue);
         }
@@ -443,12 +444,12 @@ switch ($mode) {
                 $Arr_delete_id = json_decode($_REQUEST["data"], true);
                 foreach ($Arr_delete_id as $fldd_delete) {
                     if ($fldd_delete["sp_gl_monthly_dtl_id"] > 0) {
-                        $id_dalete .= "," . $fldd_delete["sp_gl_monthly_dtl_id"];
+                        $id_dalete .= "," . sqlInt($fldd_delete["sp_gl_monthly_dtl_id"]);
                         $count_loop++;
                     }
                 }
                 $in_not = $count_loop > 0 ? " AND sp_gl_monthly_dtl_id NOT IN (" . substr($id_dalete, 1) . ")" : "";
-                $sql = "DELETE sp_gl_monthly_dtl WHERE sp_gl_monthly_hdr_id = {$_REQUEST["sp_gl_monthly_hdr_id"]}" . $in_not;
+                $sql = "DELETE sp_gl_monthly_dtl WHERE sp_gl_monthly_hdr_id = " . sqlInt($_REQUEST["sp_gl_monthly_hdr_id"] ?? null) . "" . $in_not;
                 $stmt = $db->QueryParam($sql, array());
             }
     
@@ -506,7 +507,7 @@ switch ($mode) {
                 }
                 $arrValue[] = $_REQUEST["sp_gl_monthly_hdr_id"] ?? null;
                 $sql = "UPDATE sp_gl_monthly_hdr SET " . substr($addField, 1) . " WHERE sp_gl_monthly_hdr_id = ?";
-                $re_id = $_REQUEST["sp_gl_monthly_hdr_id"];
+                $re_id = sqlIdSafe($_REQUEST["sp_gl_monthly_hdr_id"]);
     
                 $stmt = $db->QueryParam($sql, $arrValue);
             }

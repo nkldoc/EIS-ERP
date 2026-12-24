@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -31,7 +32,7 @@ switch ($mode) {
     case "GENCODECHECKING":
         $data['dc_user_create_cost_id'] = $_SESSION['dc_cost_id'];
         $data['dc_user_create_id'] = $_SESSION['user_id'];
-        $ret_id = $_REQUEST["sp_check_period_hdr_id"] ?? null;
+        $ret_id = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"] ?? null);
 
 //        $code_dc = (string) $c_code_gen;
 //        $sql = "EXEC dbo.SP_GEN_CODE ?,?,?,?,?;";

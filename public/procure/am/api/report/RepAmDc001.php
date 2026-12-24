@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -45,8 +46,8 @@ $strWhere = "";
 if ($asset_code != "" || $i_status > 0)
 {
 	$strWhere = "WHERE 1=1 ";
-	$strWhere .= ($asset_code != "")? " AND c_code LIKE '{$asset_code}%'" : "";
-	$strWhere .= ($i_status > 0)? " AND i_enable = '{$i_status}'" : "";
+	$strWhere .= ($asset_code != "")? " AND c_code LIKE '" . sqlStr($asset_code) . "%'" : "";
+	$strWhere .= ($i_status > 0)? " AND i_enable = '" . sqlStr($i_status) . "'" : "";
 }
 
 $sql = "SELECT *
@@ -105,7 +106,7 @@ $str .= "<tr bgcolor='#E2E8E9'>"
     ."</table>";
 
 //-------------------------------------
-$sqlGet = "SELECT c_code+' '+c_name FROM vw_dc_asset_type WHERE c_code = {$asset_code}";
+$sqlGet = "SELECT c_code+' '+c_name FROM vw_dc_asset_type WHERE c_code = " . sqlInt($asset_code) . "";
 $invTypeName = ($asset_code != "")? $db->GetDataBySQL($sqlGet, array($asset_code)) : "ทุกหน่วยงาน";
 $str = '<table cellspacing="0" cellpadding="0" width="100%" border="0" style="border-collapse:collapse;border:none;mso-border-alt:solid windowtext .1pt;mso-padding-alt:0cm 1.0pt 0cm 1.0pt">
 			<tr><th colspan="6">รายงานข้อมูลหลักสินทรัพย์ถาวร</th></tr>

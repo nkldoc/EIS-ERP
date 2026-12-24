@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../api/List_Rep_GlRepAll00025.php");
 include("../../lib/export/exportUtil.php");
 
@@ -6,7 +7,7 @@ $export = new exportUtil();
 $s_title = true;
 $title = CUSTOMER_NAME_TH;
 
-$for_cr_id = explode(";", $_REQUEST["dc_acc_id_cr"]);
+$for_cr_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_cr"]));
 if (!in_array("0", $for_cr_id)) {
 	$in = "";
 	foreach ($for_cr_id as $val) {
@@ -264,7 +265,7 @@ if (is_array ( $data_dtl ) && count ( $data_dtl ["data"] ) > 0) {
 	if ($s_title == true)
 		echo "<div align='center'><strong>" . $title . "</strong></div>";
 
-	$for_id = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		foreach ($for_id as $val) {
@@ -287,7 +288,7 @@ if (is_array ( $data_dtl ) && count ( $data_dtl ["data"] ) > 0) {
 
 	// =======================================//
 	if ($_REQUEST["i_show_acc"] == 1) {
-		$for_id = explode(";", $_REQUEST["dc_acc_id_parent"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			foreach ($for_id as $val) {
@@ -306,7 +307,7 @@ if (is_array ( $data_dtl ) && count ( $data_dtl ["data"] ) > 0) {
 			$parent_name = "รายการบัญชีคุม Lv4 : <font color='blue'>เลือกทั้งหมด</font>";
 		}
 	} else if ($_REQUEST["i_show_acc"] == 3) {
-		$for_id = explode(";", $_REQUEST["dc_acc_id_parent_lv5"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent_lv5"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			foreach ($for_id as $val) {
@@ -325,7 +326,7 @@ if (is_array ( $data_dtl ) && count ( $data_dtl ["data"] ) > 0) {
 			$parent_name_lv5 = "รายการบัญชีคุม Lv5 : <font color='blue'>เลือกทั้งหมด</font>";
 		}
 	} else {
-		$for_id = explode(";", $_REQUEST["dc_acc_id"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			foreach ($for_id as $val) {

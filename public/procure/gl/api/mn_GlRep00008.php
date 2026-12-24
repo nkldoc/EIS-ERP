@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -25,9 +26,9 @@ switch ( $mode ) {
 		$msg	= "";
 		$sql	= "";
 		
-		$pk_dtl_id			= $_REQUEST["pk_dtl_id"];
-		$i_type_year		= $_REQUEST["i_type_year"];
-		$c_budget_year		= $_REQUEST["c_budget_year"];
+		$pk_dtl_id			= sqlIdSafe($_REQUEST["pk_dtl_id"]);
+		$i_type_year		= sqlIdSafe($_REQUEST["i_type_year"]);
+		$c_budget_year		= sqlIdSafe($_REQUEST["c_budget_year"]);
 		$gl_tran_dtl_id		= ($_REQUEST["gl_tran_dtl_id"] > 0)? $_REQUEST["gl_tran_dtl_id"] : 0;
 		$gl_i_type_year		= ($_REQUEST["gl_i_type_year"] > 0)? $_REQUEST["gl_i_type_year"] : 0;
 		$gl_c_budget_year	= ($_REQUEST["gl_c_budget_year"] > 0)? $_REQUEST["gl_c_budget_year"] : 0;
@@ -133,16 +134,16 @@ switch ( $mode ) {
 				if(!is_array($gx)) {
 					$sql	= "	UPDATE imp_expense_dtl
 								SET
-									dc_expense_group_id = {$_REQUEST["expense_group_id"]}
-									,dc_expense_id = {$_REQUEST["expense_id"]}
-								WHERE imp_expense_dtl_id = {$pk_dtl_id}; ";					
+									dc_expense_group_id = " . sqlInt($_REQUEST["expense_group_id"] ?? null) . "
+									,dc_expense_id = " . sqlInt($_REQUEST["expense_id"] ?? null) . "
+								WHERE imp_expense_dtl_id = " . sqlInt($pk_dtl_id) . "; ";					
 				}
 				
 				/*e-phis*/
 				$sql	.= "
-							DECLARE @imp_dtl_id INT = {$pk_dtl_id};
-							DECLARE @i_type_year INT = {$i_type_year};
-							DECLARE @c_budget_year INT = {$c_budget_year};
+							DECLARE @imp_dtl_id INT = " . sqlInt($pk_dtl_id) . ";
+							DECLARE @i_type_year INT = " . sqlInt($i_type_year) . ";
+							DECLARE @c_budget_year INT = " . sqlInt($c_budget_year) . ";
 							DECLARE @gl_tran_dtl_id INT = {$gl_tran_dtl_id};
 							DECLARE @gl_i_type_year INT = {$gl_i_type_year};
 							DECLARE @gl_c_budget_year INT = {$gl_c_budget_year};
@@ -194,17 +195,17 @@ switch ( $mode ) {
 				if(!is_array($gx)) {
 					$sql	= "	UPDATE imp_expense_vsn_dtl
 								SET
-									dc_expense_group_vsn_id = {$_REQUEST["expense_group_id"]}
-									,dc_expense_vsn_id = (SELECT aa.dc_expense_vsn_id FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = {$_REQUEST["expense_id"]})
-									,dc_expense_acc_vsn_id = {$_REQUEST["expense_id"]}
-								WHERE imp_expense_vsn_dtl_id = {$pk_dtl_id}; ";					
+									dc_expense_group_vsn_id = " . sqlInt($_REQUEST["expense_group_id"] ?? null) . "
+									,dc_expense_vsn_id = (SELECT aa.dc_expense_vsn_id FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = " . sqlInt($_REQUEST["expense_id"] ?? null) . ")
+									,dc_expense_acc_vsn_id = " . sqlInt($_REQUEST["expense_id"] ?? null) . "
+								WHERE imp_expense_vsn_dtl_id = " . sqlInt($pk_dtl_id) . "; ";					
 				}
 				
 				/*vision net*/
 				$sql	.= "
-							DECLARE @imp_dtl_id INT = {$pk_dtl_id};
-							DECLARE @i_type_year INT = {$i_type_year};
-							DECLARE @c_budget_year INT = {$c_budget_year};
+							DECLARE @imp_dtl_id INT = " . sqlInt($pk_dtl_id) . ";
+							DECLARE @i_type_year INT = " . sqlInt($i_type_year) . ";
+							DECLARE @c_budget_year INT = " . sqlInt($c_budget_year) . ";
 							DECLARE @gl_tran_dtl_id INT = {$gl_tran_dtl_id};
 							DECLARE @gl_i_type_year INT = {$gl_i_type_year};
 							DECLARE @gl_c_budget_year INT = {$gl_c_budget_year};

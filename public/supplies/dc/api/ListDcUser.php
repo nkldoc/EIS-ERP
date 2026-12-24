@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -54,7 +55,7 @@ where ISNULL({$table}.i_delete,".DELETE_FALSE.") = ?".$util->viewAcc($i_read,"{$
 if($mode=="SEARCH"){
 	if (isset($filter) && $filter!="" && $value!="")
 	{
-		$sqlTempTable .= " and ".$filter." like ?";
+		$sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
 	}
 	
 	$sqlMain	= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
@@ -67,7 +68,7 @@ else if ($mode == "ExportExcel")
 {
 	if (isset($filter)&&$filter!="")
 	{
-		$sqlTempTable .= " and {$table}.".$filter." like ?";
+		$sqlTempTable .= " and {$table}." . sqlIdent($filter) . " like ?";
 	}
 	$sqlMain	= "select * from ({$sqlTempTable}) a";
 	

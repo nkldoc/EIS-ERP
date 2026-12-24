@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 	include("../../../conf/config.php");
 	include("../../../lib/database/DatabaseServer.php");
 	include("../../../lib/database/apiUtil.php");
@@ -37,7 +38,7 @@
         $arrParam	= array(); 
         $arrParam[]	= STATUS_ENABLE;
         $wh             = "";
-        $last_id = $_POST['last_status_id']??22;
+        $last_id = sqlIdSafe($_POST['last_status_id']??22);
         if($last_id){
             $wh = " and i_seq > (select i_seq from dbo.po_status_hdr where po_status_hdr_id= $last_id)";   
         }

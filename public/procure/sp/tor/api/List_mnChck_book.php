@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -55,7 +56,7 @@ $tor_type_show = $_REQUEST['tor_type_show'] ?? null;
 $i_post = $_REQUEST['i_post'] ?? null;
 if ($type == "po_money_overlap") {
        
-$po_id = $_REQUEST["po_id"]?? 0;
+$po_id = sqlIdSafe($_REQUEST["po_id"]?? 0);
 // The PR editor must also find PR-stage reservations that have not acquired a PO yet.
 $lookupByPr = ($_REQUEST['lookup_scope'] ?? '') === 'pr';
 $lookupId = intval($lookupByPr ? ($_REQUEST['pr_id'] ?? 0) : $po_id);
@@ -138,7 +139,7 @@ echo json_encode(array(
     exit();
 }else if ($type == "po_money") {
     
-$pr_id = $_REQUEST["pr_id"]?? 0;
+$pr_id = sqlIdSafe($_REQUEST["pr_id"]?? 0);
 
 // =============================
 // SQL

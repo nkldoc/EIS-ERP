@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -27,7 +28,7 @@ $data['dc_cost_id'] = $data['dc_cost_id'] ?? 38;
 $data["c_comment"] = $data["c_comment"] ?? NULL;
 switch ($mode) {
     case "LISTDTL":
-        $id = $_REQUEST['tor_id'] ?? null;
+        $id = sqlIdSafe($_REQUEST['tor_id'] ?? null);
 
         $f1 = $db->GetDataBySQL("select dc_expense_budget_type_id ,f_type_amt from dbo.sp_tor where tor_id=?", array($id));
 //        $f2 = $db->GetDataBySQL("select dc_expense_budget_type2_id ,f_type2_amt  from dbo.sp_tor where tor_id=?", array($id));

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -70,7 +71,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE dc_creditor SET " . substr($addField, 1) . " WHERE dc_creditor_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -111,7 +112,7 @@ switch ($mode) {
 		$arrValue[] = $_REQUEST["id"];
 		$sql		= "UPDATE dc_creditor SET " . substr($addField, 1) . " WHERE dc_creditor_id = ?";
 		$para		= $db->QueryParam($sql, $arrValue);
-		$id			= $_REQUEST["id"];
+		$id			= sqlIdSafe($_REQUEST["id"]);
 
 		if (@$para) {
 			$re = array(

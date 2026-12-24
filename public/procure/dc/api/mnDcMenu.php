@@ -1,14 +1,15 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 $db = new DatabaseServer();
 
 $mode	= $_REQUEST["mode"];
-$ref_id = $_REQUEST["ref_id"];
+$ref_id = sqlIdSafe($_REQUEST["ref_id"]);
 $c_name = $_REQUEST["c_name"];
 $c_filelocation = $_REQUEST["c_filelocation"];
 $i_enable = $_REQUEST["i_enable"];
-$move_id = $_REQUEST["move_id"];
+$move_id = sqlIdSafe($_REQUEST["move_id"]);
 $i_move = $_REQUEST["i_move"];
 
 $table = "dc_menu";

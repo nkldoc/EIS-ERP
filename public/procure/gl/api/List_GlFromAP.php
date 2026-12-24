@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configGl.php");
 include("../../conf/config.php");
 include("../../ap/conf/configAp.php");
@@ -34,11 +35,11 @@ switch( $type ) {
 		$value			= @$_REQUEST["value"];
 		$d_doc_date1 	= @$_REQUEST["d_doc_date1"];
 		$d_doc_date2 	= @$_REQUEST["d_doc_date2"];
-		$dc_cost_id 	= @$_REQUEST["dc_cost_id"];
-		$sMonth 		= @$_REQUEST["sMonth"];
-		$sYear 			= @$_REQUEST["sYear"];
-		$eMonth 		= @$_REQUEST["eMonth"];
-		$eYear 			= @$_REQUEST["eYear"];
+		$dc_cost_id 	= sqlIdSafe(@$_REQUEST["dc_cost_id"]);
+		$sMonth 		= sqlIdSafe(@$_REQUEST["sMonth"]);
+		$sYear 			= sqlIdSafe(@$_REQUEST["sYear"]);
+		$eMonth 		= sqlIdSafe(@$_REQUEST["eMonth"]);
+		$eYear 			= sqlIdSafe(@$_REQUEST["eYear"]);
 		$i_enable		= @$_REQUEST["i_enable"];
 
 		$arrParam[]	= ( $d_doc_date1 == "" )? date("Y-m-d", mktime(0,0,0,(date("m")-2),1,date("Y"))) : $d_doc_date1;
@@ -49,7 +50,7 @@ switch( $type ) {
 		//===================================//
 		$strWhere = "";
 		if ($filter != "" && $value != "") {
-			$strWhere .= " and a.{$filter} like ? ";
+			$strWhere .= " and a." . sqlIdent($filter) . " like ? ";
 			$arrParam[]	= "%{$value}%";
 		}
 
@@ -59,8 +60,8 @@ switch( $type ) {
 		}
 
 		if ( $sMonth != "" && $sYear != "" && $eMonth != "" && $eYear != "" ) {
-			$strWhere .= " AND a.c_yyyy_mm between (CAST({$sYear} AS varchar(4))+CAST(RIGHT('0'+CAST({$sMonth} AS varchar(2)),2) AS varchar(2)))
-								AND (CAST({$eYear} AS varchar(4))+CAST(RIGHT('0'+CAST({$eMonth} AS varchar(2)),2) AS varchar(2)))";
+			$strWhere .= " AND a.c_yyyy_mm between (CAST(" . sqlInt($sYear) . " AS varchar(4))+CAST(RIGHT('0'+CAST(" . sqlInt($sMonth) . " AS varchar(2)),2) AS varchar(2)))
+								AND (CAST(" . sqlInt($eYear) . " AS varchar(4))+CAST(RIGHT('0'+CAST(" . sqlInt($eMonth) . " AS varchar(2)),2) AS varchar(2)))";
 		}
 		
 		if ( $i_enable == STATUS_ENABLE || $i_enable == STATUS_DISABLE ) {

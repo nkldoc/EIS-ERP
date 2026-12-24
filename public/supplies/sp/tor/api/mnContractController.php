@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -45,7 +46,7 @@ switch ($mode) {
     case "UPDATESTATUSCONTRACT":
 
         $data['sp_tor_contract_id'] = $_REQUEST["id"] ?? null;
-        $id = $_REQUEST["id"] ?? null;
+        $id = sqlIdSafe($_REQUEST["id"] ?? null);
         $data['i_is_complete'] = $_REQUEST['i_is_complete'] ?? NULL;
         //$data['i_contract_status'] = 2; //ปิดสัญญา
         if ($data['i_is_complete'] == 1 && $data["i_is_close"] == 0) {

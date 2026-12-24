@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -18,10 +19,10 @@ function List_QueryParam()
 
 	$sqlMain = "
 		SET NOCOUNT ON
-		DECLARE @ID AS INT = {$_REQUEST["po_working_hdr_id"]};
-		DECLARE @ISTATUS AS INT = {$_REQUEST["i_status"]};
-		DECLARE @d_start AS DATE = DATEADD(DAY, 1, '{$_REQUEST["d_start"]}');
-		DECLARE @d_end AS DATE = '{$_REQUEST["d_end"]}';
+		DECLARE @ID AS INT = " . sqlInt($_REQUEST["po_working_hdr_id"] ?? null) . ";
+		DECLARE @ISTATUS AS INT = " . sqlInt($_REQUEST["i_status"] ?? null) . ";
+		DECLARE @d_start AS DATE = DATEADD(DAY, 1, '" . sqlStr($_REQUEST["d_start"] ?? null) . "');
+		DECLARE @d_end AS DATE = '" . sqlStr($_REQUEST["d_end"] ?? null) . "';
 		DECLARE @i_holiday AS INT;
 		DECLARE @c_name AS VARCHAR(255);
 		DECLARE @TABLE TABLE (d_date DATETIME, c_name VARCHAR(255), i_holiday INT);

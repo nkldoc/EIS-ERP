@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -19,14 +20,14 @@ function List_QueryParam()
 
 	$con_1 = null;
 	$totalCount = 0;
-	$budget = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
+	$budget = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
 	// $Income_Lv = $_REQUEST["i_year"] < 2022 ? '2' : '4';
 	// $Income_Lv_null = $_REQUEST["i_year"] < 2022 ? '_lv2' : '';
 	// $Lv4_enable = $_REQUEST["i_year"] < 2022 ? '--' : '';
 	// $Lv2_enable = $_REQUEST["i_year"] < 2022 ? '' : '--';
 
 	$sqlMain = "SET NOCOUNT ON
-		DECLARE @i_year AS numeric = {$_REQUEST["i_year"]};
+		DECLARE @i_year AS numeric = " . sqlInt($_REQUEST["i_year"] ?? null) . ";
 		select * into #temp_vw_bg_expense_with_parent from {$DBNAMENMU}vw_bg_expense_with_parent
 
 		

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -25,7 +26,7 @@ $db->BeginTran();
 switch ($mode) {
 
     case "Goooooooo":
-        $dc_menu_hdr_id = $_REQUEST["dc_menu_hdr_id"];
+        $dc_menu_hdr_id = sqlIdSafe($_REQUEST["dc_menu_hdr_id"]);
         $Arr = json_decode($_REQUEST["data"], true);
         if ($Arr) {
             $msg = "";
@@ -43,7 +44,7 @@ switch ($mode) {
                 , a.i_per_delete = b.i_per_delete
                 FROM dc_user_menu a
                     INNER JOIN dc_menu_dtl b ON a.dc_menu_id = b.dc_menu_id 
-                                        AND b.dc_menu_hdr_id = {$dc_menu_hdr_id} 
+                                        AND b.dc_menu_hdr_id = " . sqlInt($dc_menu_hdr_id) . " 
                                         AND a.dc_user_id = {$dc_user_id};
                     
                 INSERT INTO dc_user_menu
@@ -52,7 +53,7 @@ switch ($mode) {
                     , i_show, i_read_self, i_read_cost, i_read_all, 0 as i_read_overall
                     , i_per_add, i_per_update, i_per_delete 
                 FROM dc_menu_dtl 
-                WHERE dc_menu_hdr_id = {$dc_menu_hdr_id}
+                WHERE dc_menu_hdr_id = " . sqlInt($dc_menu_hdr_id) . "
                     AND dc_menu_id NOT IN (SELECT dc_menu_id FROM dc_user_menu 
                                             WHERE dc_user_id = {$dc_user_id});
                 ";

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../api/List_AeRep00003.php");
 include("../../lib/export/exportUtil.php");
 
@@ -88,7 +89,7 @@ if( $_REQUEST["i_acc"] == 1 ) {
 	
 } else {
 
-	$dc_acc_id_r	= explode(";", $_REQUEST["dc_acc_id_r"]);
+	$dc_acc_id_r	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_r"]));
 	if( !in_array( "0", $dc_acc_id_r ) ) {
 		$in_acc	= "";
 		foreach( $dc_acc_id_r as $val ) { $in_acc	.= ( $in_acc == "" )? $val : ", ".$val; }
@@ -117,7 +118,7 @@ if( $_REQUEST["i_acc"] == 1 ) {
 		$estimate_name	= "หน่วยงาน : <font color='blue'>".$db->GetDataBySQL("SELECT c_name FROM gl_dc_group_admin_hdr WHERE gl_dc_group_admin_hdr_id=?", array($_REQUEST["dc_cost_seg"]))."</font>";
 	} else {
 	
-		$dc_cost_id_r	= explode(";", $_REQUEST["dc_cost_id_r"]);
+		$dc_cost_id_r	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_cost_id_r"]));
 		if( !in_array( "0", $dc_cost_id_r ) ) {
 			$in_cost	= "";
 			foreach( $dc_cost_id_r as $val ) {

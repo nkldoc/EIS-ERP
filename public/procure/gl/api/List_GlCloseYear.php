@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -34,9 +35,9 @@ if($_REQUEST["type"] == "gl_tran_hdr") {
 	}
 	
 	if($mode == "SEARCH") {
-		if($_REQUEST["value"] != "") { $con .= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' "; }
+		if($_REQUEST["value"] != "") { $con .= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' "; }
 		
-		if($s_save_date1 != "" && $s_save_date2 != "") { $con .= " AND a.d_save_date between '{$s_save_date1}' and '{$s_save_date2}' "; }
+		if($s_save_date1 != "" && $s_save_date2 != "") { $con .= " AND a.d_save_date between '" . sqlStr($s_save_date1) . "' and '" . sqlStr($s_save_date2) . "' "; }
 		
 	}
 

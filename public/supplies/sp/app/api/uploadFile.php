@@ -1,4 +1,5 @@
 <?PHP
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 require_once("../../../conf/config.php");
 require_once("../../../lib/database/DatabaseServer.php");
@@ -27,7 +28,7 @@ function mnUpdateSql($c_code, $document_type_id, $c_x, $c_y,$page) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { 
     $response = ['success' => false, 'message' => 'SAVE failed']; 
     $c_code = $_REQUEST['c_code'];
-    $document_type_id = $_REQUEST['document_type_id'];
+    $document_type_id = sqlIdSafe($_REQUEST['document_type_id']);
     $c_x = $_REQUEST['c_x'];
     $c_y = $_REQUEST['c_y']; 
     $show_page = $_REQUEST['show_page']; 

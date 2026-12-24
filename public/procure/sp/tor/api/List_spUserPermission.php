@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
@@ -38,11 +39,11 @@ if ($_REQUEST["type"] == "dc_user") {
 	if ($mode == "SEARCH") {
 
 		if ($_REQUEST["value"] != "") {
-			$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 	if (@$_REQUEST["dc_cost_acc_id"]) {
-		$con_c = " AND c.dc_cost_acc_id = " . $_REQUEST["dc_cost_acc_id"];
+		$con_c = " AND c.dc_cost_acc_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 	}
 
 	$sqlMain = "
@@ -59,8 +60,8 @@ if ($_REQUEST["type"] == "dc_user") {
         SELECT
 			a.numrow
 			,b.dc_user_id
-			,(select top 1 c_name from " . DB_CENTER . "dc_cost aa where aa.dc_cost_id = " . $_REQUEST["dc_cost_acc_id"] . ") as dc_cost_acc_name
-			," . $_REQUEST["dc_cost_acc_id"] . " as dc_cost_acc_id
+			,(select top 1 c_name from " . DB_CENTER . "dc_cost aa where aa.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null) . ") as dc_cost_acc_name
+			," . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null) . " as dc_cost_acc_id
 			,b.c_full_name AS c_name
 			,ISNULL(c.i_approve,0) AS i_approve
 			,ISNULL(c.i_executive,0) AS i_executive

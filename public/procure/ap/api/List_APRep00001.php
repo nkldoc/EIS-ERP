@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php"); 
 include("../../lib/date/i_date.class.php");
@@ -19,7 +20,7 @@ function List_QueryParam() {
 	
 	// GL_BOOK_TYPE
 	if($_REQUEST['dc_bg_type_id'] > 0) {
-		$gl_book_type	= " AND a.dc_bg_type_id = ".$_REQUEST['dc_bg_type_id'];
+		$gl_book_type	= " AND a.dc_bg_type_id = " . sqlInt($_REQUEST['dc_bg_type_id'] ?? null);
 	} else {
 		$gl_book_type	= null;
 	}
@@ -29,7 +30,7 @@ function List_QueryParam() {
 	if($_REQUEST['i_is_post'] == '1') {
 		$i_is_post		= " AND a.i_is_post IN (2,3)";
 	} else {
-		$i_is_post		= " AND a.i_is_post IN (".$_REQUEST['i_is_post'].")";
+		$i_is_post		= " AND a.i_is_post IN (" . sqlInt($_REQUEST['i_is_post'] ?? null) . ")";
 	}
 	*/
 	

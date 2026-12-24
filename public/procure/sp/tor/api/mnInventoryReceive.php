@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -152,7 +153,7 @@ switch ($mode) {
 
                 $sql = "
                 declare @id as bigint;     
-                select * INTO #TempDestinationTable1 from sp_tor_dtl_period  where sp_tor_hdr_period_id = {$data['sp_tor_hdr_period_id']}     
+                select * INTO #TempDestinationTable1 from sp_tor_dtl_period  where sp_tor_hdr_period_id = " . sqlInt($data['sp_tor_hdr_period_id'] ?? null) . "     
                 INSERT INTO dbo.sp_tor_hdr_period (sp_tor_contract_id
                                     ,sp_po_id
                                     ,sp_mn_contract_hdr_id
@@ -251,13 +252,13 @@ switch ($mode) {
                             , act_cost_id
                             , act_date_dt
                         ) VALUES (
-                            (SELECT sp_tor_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id = {$data["sp_tor_contract_id"]})
-                            , {$data['sp_tor_contract_id']}
+                            (SELECT sp_tor_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id = " . sqlInt($data["sp_tor_contract_id"] ?? null) . ")
+                            , " . sqlInt($data['sp_tor_contract_id'] ?? null) . "
                             , @id
-                            , {$data['d_period_date']}
-                            , {$data["dc_user_update_id"]}
-                            , {$data["dc_user_update_cost_id"]}
-                            , {$data["d_update"]}
+                            , " . sqlInt($data['d_period_date'] ?? null) . "
+                            , " . sqlInt($data["dc_user_update_id"] ?? null) . "
+                            , " . sqlInt($data["dc_user_update_cost_id"] ?? null) . "
+                            , " . sqlInt($data["d_update"] ?? null) . "
                         ); */
                     drop table TempDestinationTable1";
 

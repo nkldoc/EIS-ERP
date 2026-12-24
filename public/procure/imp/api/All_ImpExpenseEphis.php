@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -11,7 +12,7 @@ $con = null;
 if ($_REQUEST["type"] == "dc_expense_acc_vsn") {
 
 	if (@$_REQUEST["full"] == "full") { } else {
-		$con = ($_REQUEST["dc_expense_group_vsn_id"] > 0) ? " AND b.dc_expense_group_vsn_id = {$_REQUEST["dc_expense_group_vsn_id"]}" : " AND b.dc_expense_group_vsn_id = 0";
+		$con = ($_REQUEST["dc_expense_group_vsn_id"] > 0) ? " AND b.dc_expense_group_vsn_id = " . sqlInt($_REQUEST["dc_expense_group_vsn_id"] ?? null) . "" : " AND b.dc_expense_group_vsn_id = 0";
 	}
 
 	$sqlMain = "
@@ -58,7 +59,7 @@ else if ($_REQUEST["type"] == "imp_request_ephis_dtl_gx") {
 	/*
 	if (@$_REQUEST["full"] == "full") {
 	} else {
-		$con = ($_REQUEST["dc_expense_group_vsn_id"] > 0) ? " AND b.dc_expense_group_vsn_id = {$_REQUEST["dc_expense_group_vsn_id"]}" : " AND b.dc_expense_group_vsn_id = 0";
+		$con = ($_REQUEST["dc_expense_group_vsn_id"] > 0) ? " AND b.dc_expense_group_vsn_id = " . sqlInt($_REQUEST["dc_expense_group_vsn_id"] ?? null) . "" : " AND b.dc_expense_group_vsn_id = 0";
 	}
 	*/
 

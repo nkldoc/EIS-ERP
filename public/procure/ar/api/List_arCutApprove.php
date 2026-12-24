@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -43,10 +44,10 @@ if ($_REQUEST["type"] == "ar_cut") {
 		// 	$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
 		// }
 		if ($_REQUEST["value"] != "") {
-			$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		if ($_REQUEST["d_start"] != "" && $_REQUEST["d_end"] != "") {
-			$con .= " AND c.lastdate BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_end"]}'+' 23:59:59',102)";
+			$con .= " AND c.lastdate BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_end"] ?? null) . "'+' 23:59:59',102)";
 		}
 		// if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
 		// 	$con .= " AND b.dc_expense_budget_type_id=" . $_REQUEST["dc_expense_budget_type_id"];
@@ -91,7 +92,7 @@ if ($_REQUEST["type"] == "ar_cut") {
 			) a2 ON b.ar_treat_right_id = a2.ar_treat_right_id
 			LEFT JOIN dbo.ar_cost a3 ON c.ar_cost_id = a3.ar_cost_id
 		WHERE b.i_status IN (0, 1)
-			AND 0 = (SELECT DISTINCT i_success_approve FROM dbo.ar_cut_log aa WHERE aa.d_action_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_end"]}'+' 23:59:59',102))
+			AND 0 = (SELECT DISTINCT i_success_approve FROM dbo.ar_cut_log aa WHERE aa.d_action_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_end"] ?? null) . "'+' 23:59:59',102))
 			{$con}
 		GROUP BY
 			a.ar_cut_hdr_id
@@ -178,7 +179,7 @@ if ($_REQUEST["type"] == "ar_cut") {
 				AND b.i_enable = 1 AND b.i_status IN (0,1)
 			INNER JOIN dbo.ar_cut_item c ON b.ar_cut_dtl_id = c.ar_cut_dtl_id
 				AND c.i_enable = 1
-				AND c.lastdate BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';";
+				AND c.lastdate BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';";
 	$f_total = $db->GetDataBySQL($sqlMain, array());
 
 	$sqlMain = "
@@ -190,7 +191,7 @@ if ($_REQUEST["type"] == "ar_cut") {
 				AND b.i_enable = 1 AND b.i_status = 1
 			INNER JOIN dbo.ar_cut_item c ON b.ar_cut_dtl_id = c.ar_cut_dtl_id
 				AND c.i_enable = 1
-				AND c.lastdate BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';";
+				AND c.lastdate BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';";
 
 	$f_approve = $db->GetDataBySQL($sqlMain, array());
 

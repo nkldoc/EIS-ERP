@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -39,24 +40,24 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 	if ($mode == "SEARCH") {
 
 		if ($_REQUEST["filter"] == "c_code_ref") {
-			$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_approve") {
-			$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con .= " AND b.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+			$con .= " AND b.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 		}
 		if ($_REQUEST["po_creditor_id"] > 0) {
-			$con .= " AND b.po_creditor_id = " . $_REQUEST["po_creditor_id"];
+			$con .= " AND b.po_creditor_id = " . sqlInt($_REQUEST["po_creditor_id"] ?? null);
 		}
 		if ($_REQUEST["i_booking"] > 0) {
 			$con .= " AND b.c_booking IS NOT NULL";
 		}
 		if ($_REQUEST["i_budget_year"] > 0) {
-			$con .= " AND b.i_budget_year = " . $_REQUEST["i_budget_year"];
+			$con .= " AND b.i_budget_year = " . sqlInt($_REQUEST["i_budget_year"] ?? null);
 		}
 		if ($_REQUEST["i_budget_year_overlap"] > 0) {
-			$con .= " AND b.i_budget_year_overlap = " . $_REQUEST["i_budget_year_overlap"];
+			$con .= " AND b.i_budget_year_overlap = " . sqlInt($_REQUEST["i_budget_year_overlap"] ?? null);
 		}
 	}
 

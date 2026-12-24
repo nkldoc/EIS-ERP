@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -18,10 +19,10 @@ if ($_REQUEST["type"] == "ar_cut_adjust") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["c_code_cut"] != "") {
-			$con .= " AND a.c_code_cut LIKE '%{$_REQUEST["c_code_cut"]}%'";
+			$con .= " AND a.c_code_cut LIKE '%" . sqlStr($_REQUEST["c_code_cut"] ?? null) . "%'";
 		}
 		if ($_REQUEST["c_hn"] != "") {
-			$con .= " AND b.c_hn LIKE '%{$_REQUEST["c_hn"]}%'";
+			$con .= " AND b.c_hn LIKE '%" . sqlStr($_REQUEST["c_hn"] ?? null) . "%'";
 		}
 	}
 
@@ -128,10 +129,10 @@ if ($_REQUEST["type"] == "ar_cut_adjust") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["c_code_cut"] != "") {
-			$con .= " AND a.c_code_cut LIKE '%{$_REQUEST["c_code_cut"]}%'";
+			$con .= " AND a.c_code_cut LIKE '%" . sqlStr($_REQUEST["c_code_cut"] ?? null) . "%'";
 		}
 		if ($_REQUEST["c_hn"] != "") {
-			$con .= " AND b.c_hn LIKE '%{$_REQUEST["c_hn"]}%'";
+			$con .= " AND b.c_hn LIKE '%" . sqlStr($_REQUEST["c_hn"] ?? null) . "%'";
 		}
 	}
 

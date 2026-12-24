@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
  include("../../conf/config.php");
  include("../conf/configDc.php");
  include("../../lib/database/DatabaseServer.php");
@@ -87,7 +88,7 @@
              $sqlTempTable .= " and dc_cost_id in (select dc_cost_id from dbo.dc_cost where c_name like ?)";
              $arrParam[] = "%{$value}%";
          } else {
-             $sqlTempTable .= " and " . $filter . " like ?";
+             $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
              $arrParam[] = "%{$value}%";
          }
      }

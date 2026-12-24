@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -39,7 +40,7 @@ function List_QueryParam() {
  	else if ($i_type_report==1)  //รายงานยอดคงเหลือบัญชีแยกประเภท (ตามศูนย์ต้นทุน)
  		$i_is_post			=  " AND b.i_is_post in (".BOOK_ACC_GX.",".BOOK_ACC_GL.")";
  
-	$dc_acc_id	= explode(";", $_REQUEST["dc_acc_id"]);
+	$dc_acc_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 	if( !in_array( "0", $dc_acc_id ) ) {
 		$in_acc	= "";
 		foreach( $dc_acc_id as $val ) {
@@ -48,7 +49,7 @@ function List_QueryParam() {
 		$dc_acc_code	= " AND a.dc_acc_id IN (".$in_acc.")";
 	} else { $dc_acc_code	= null; }
 		
-	$dc_cost_id	= explode(";", $_REQUEST["dc_cost_id"]);
+	$dc_cost_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_cost_id"]));
 	if( !in_array( "0", $dc_cost_id ) ) {
 		$in_cost	= "";
 		foreach( $dc_cost_id as $val ) {

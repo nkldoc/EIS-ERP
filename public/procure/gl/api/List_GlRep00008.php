@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -36,7 +37,7 @@ function List_QueryParam()
 		$order_show		= "b.d_date,";
 	}
 
-	$arr_id = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+	$arr_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 	if (!in_array("0", $arr_id)) {
 		$in = "";
 		if (is_array($arr_id)) {
@@ -49,7 +50,7 @@ function List_QueryParam()
 
 	if ($_REQUEST["i_show_acc"] == 1) { // บัญชีคุม Lv4
 
-		$ss_id	= explode(";", $_REQUEST["dc_acc_id_parent"]);
+		$ss_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 		if (!in_array("0", $ss_id)) {
 			$in	= "";
 			foreach ($ss_id as $val) {
@@ -59,7 +60,7 @@ function List_QueryParam()
 		}
 	} else if ($_REQUEST["i_show_acc"] == 3) { // บัญชีคุม Lv5
 
-		$ss_id	= explode(";", $_REQUEST["dc_acc_id_parent_lv5"]);
+		$ss_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent_lv5"]));
 		if (!in_array("0", $ss_id)) {
 			$in	= "";
 			foreach ($ss_id as $val) {
@@ -69,7 +70,7 @@ function List_QueryParam()
 		}
 	} else if ($_REQUEST["i_show_acc"] == 2) { // บัญชีย่อย
 
-		$ss_id	= explode(";", $_REQUEST["dc_acc_id"]);
+		$ss_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 		if (!in_array("0", $ss_id)) {
 			$in	= "";
 			foreach ($ss_id as $val) {
@@ -445,9 +446,9 @@ function List_QueryParam()
 	}
 
 	$sqlMain = "SET NOCOUNT ON;
-				DECLARE @d_begin AS VARCHAR(10) = '" . $_REQUEST["date_start"] . "';
-				DECLARE @d_end AS VARCHAR(10) = '" . $_REQUEST["date_end"] . "';
-				DECLARE @i_year as int = '" . $_REQUEST["year"] . "';
+				DECLARE @d_begin AS VARCHAR(10) = '" . sqlStr($_REQUEST["date_start"] ?? null) . "';
+				DECLARE @d_end AS VARCHAR(10) = '" . sqlStr($_REQUEST["date_end"] ?? null) . "';
+				DECLARE @i_year as int = '" . sqlStr($_REQUEST["year"] ?? null) . "';
 						
 				SELECT * INTO #imp_data FROM({$subSql}) a
 					
@@ -920,7 +921,7 @@ if ($_REQUEST["type"] == "imp_expense") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["value"] != "") {
-			$con .= " AND aaa.c_approve = '" . $_REQUEST["value"] . "' ";
+			$con .= " AND aaa.c_approve = '" . sqlStr($_REQUEST["value"] ?? null) . "' ";
 		}
 	}
 

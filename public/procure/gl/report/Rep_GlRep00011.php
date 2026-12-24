@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -15,7 +16,7 @@ $caption	= "ค่าใช้จ่ายคณะแพทยศาสตร�
 
 if($_REQUEST["type"] == "excel") { $export->headerExcel($caption); }
 
-$i_year 	= $_REQUEST["year"];
+$i_year 	= sqlIdSafe($_REQUEST["year"]);
 $d_start 	= $_REQUEST["date_start"];
 $d_end		= $_REQUEST["date_end"];
 

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -21,8 +22,8 @@ function List_QueryParam()
 	$sqlMain = "
 		SET NOCOUNT ON
 		DECLARE @c_yyyy_mm AS VARCHAR(6) = '{$mm_start}'; /*เปลี่ยนปีเดือนที่คิดค่าเสื่อม*/
-		DECLARE @am_mode_id AS BIGINT = {$_REQUEST['am_mode_id']}; /*ID หมวดบัญชีสินทรัพย์*/
-		DECLARE @in_year AS tinyint = {$_REQUEST['in_year']}; /*1=สินทรัพย์ในปี, 2=สินทรัพย์ก่อนปี*/
+		DECLARE @am_mode_id AS BIGINT = " . sqlInt($_REQUEST['am_mode_id'] ?? null) . "; /*ID หมวดบัญชีสินทรัพย์*/
+		DECLARE @in_year AS tinyint = " . sqlInt($_REQUEST['in_year'] ?? null) . "; /*1=สินทรัพย์ในปี, 2=สินทรัพย์ก่อนปี*/
 		
 		
 		/*หายอดยกมา*/

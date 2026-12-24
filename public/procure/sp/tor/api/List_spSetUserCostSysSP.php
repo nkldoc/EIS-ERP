@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
@@ -30,7 +31,7 @@ if ($_REQUEST["type"] == "dc_user_cost_sys_hdr") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["value"] != "") {
-			$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
@@ -45,7 +46,7 @@ if ($_REQUEST["type"] == "dc_user_cost_sys_hdr") {
 		inner join (
 			select dc_user_id
 			from " . DB_CENTER . "dc_user_cost_sys a 
-			where a.c_code_sys = '" . $_REQUEST["c_code_sys"] . "' 
+			where a.c_code_sys = '" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "' 
 			group by dc_user_id
 		) b on a.dc_user_id = b.dc_user_id 
 		where 
@@ -68,7 +69,7 @@ if ($_REQUEST["type"] == "dc_user_cost_sys_hdr") {
 		inner join (
 			select dc_user_id, i_type_view, count(*) as count
 			from " . DB_CENTER . "dc_user_cost_sys a 
-			where a.c_code_sys = '" . $_REQUEST["c_code_sys"] . "' 
+			where a.c_code_sys = '" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "' 
 			group by dc_user_id,i_type_view
 		) b on a.dc_user_id = b.dc_user_id 
         WHERE temp.numrow > ? AND temp.numrow <= ? ORDER BY temp.numrow;

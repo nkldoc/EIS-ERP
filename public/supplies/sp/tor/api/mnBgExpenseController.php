@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -23,7 +24,7 @@ $stmt2 = true;
 $stmt3 = true;
 $stmt4 = true;
 $db->BeginTran();
-$ret_id = $_REQUEST["tor_id"] ?? null;
+$ret_id = sqlIdSafe($_REQUEST["tor_id"] ?? null);
 
 $arrParam[] = $data['dc_expense_budget_type_id'];
 $arrParam[] = !empty($data["f_type_amt"]) ? str_replace(',', '', $data['f_type_amt']) : 0;

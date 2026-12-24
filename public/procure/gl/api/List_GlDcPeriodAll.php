@@ -17,8 +17,8 @@ if($_REQUEST["type"] == "vw_gl_dc_period") {
 	$mode				= @$_REQUEST["mode"];
 	$i_read				= @$_REQUEST["i_read"];
 
-	$i_system	= $_REQUEST["i_system"];
-	$c_yyyy		= (@$_REQUEST["c_yyyy"] != "")? $_REQUEST["c_yyyy"] : date("Y");
+	$i_system	= sqlIdSafe($_REQUEST["i_system"]);
+	$c_yyyy		= sqlIdSafe((@$_REQUEST["c_yyyy"] != "")? $_REQUEST["c_yyyy"] : date("Y"));
 	
 	$limit 	= @$_REQUEST["limit"];
 	$start 	= @$_REQUEST["start"];

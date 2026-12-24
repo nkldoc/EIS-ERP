@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -52,7 +53,7 @@ $arrValue	= array();
 			}
 			 
 			
-			$cancel_dtl_id 						= @$_REQUEST["dtl_id"]; 
+			$cancel_dtl_id 						= sqlIdSafe(@$_REQUEST["dtl_id"]); 
 			$dc_user_update_id 					= $_SESSION ["user_id"];
 			$dc_user_update_cost_id 			= $_SESSION ["dc_cost_id"];  
 			$c_date_now							= date("Y-m-d H:i:s");

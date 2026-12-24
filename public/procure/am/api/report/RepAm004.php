@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -60,10 +61,10 @@ $asset_group = $_REQUEST["asset_group"];
 $asset_type = $_REQUEST["asset_type"];
 $cost_code1 = $_REQUEST["cost_code1"];
 $cost_code2 = $_REQUEST["cost_code2"];
-$dc_asset_method_id = $_REQUEST["dc_asset_method_id"];
+$dc_asset_method_id = sqlIdSafe($_REQUEST["dc_asset_method_id"]);
 $i_start_month = sprintf("%02d",$_REQUEST["i_start_month"]);
 $i_end_month = sprintf("%02d",$_REQUEST["i_end_month"]);
-$i_start_year = $_REQUEST["i_start_year"];
+$i_start_year = sqlIdSafe($_REQUEST["i_start_year"]);
 $i_expire = $_REQUEST["i_expire"];
 $i_enable = $_REQUEST["i_enable"];
 

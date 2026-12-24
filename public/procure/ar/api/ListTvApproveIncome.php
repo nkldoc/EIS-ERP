@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -57,7 +58,7 @@ if(isset($_REQUEST['mode']) && $_REQUEST['mode']=="SEARCH")
                 
 		if($value!=''){
  
-            $wh .=" and ".$_REQUEST['filter']." like ?";
+            $wh .=" and " . sqlIdent($_REQUEST['filter'] ?? null) . " like ?";
 			$arrParam[] ="%{$value}%";	
 			$arrCountParam[] = "%{$value}%"; 
      

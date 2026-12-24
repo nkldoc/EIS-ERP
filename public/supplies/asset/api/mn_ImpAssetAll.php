@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -70,7 +71,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE {$DATABASE_NAME} imp_assetall_hdr SET " . substr($addField, 1) . " WHERE imp_assetall_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -196,7 +197,7 @@ switch ($mode) {
 				// ============== //
 			}
 			 $sql = "
-			EXEC {$DATABASE_NAME} SP_COPY_IMP_TO_ASSET {$_REQUEST["id"]}";
+			EXEC {$DATABASE_NAME} SP_COPY_IMP_TO_ASSET " . sqlInt($_REQUEST["id"] ?? null) . "";
 
 			 $para	= $db->QueryParam($sql, array());
 			$re	= array("success" => true, "id" => $_REQUEST["id"]);

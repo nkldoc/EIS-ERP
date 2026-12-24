@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php"); 
 include("../../gl/conf/configGl.php");
@@ -17,9 +18,9 @@ function List_QueryParam() {
 	$idx			= 1;
 
 	// ========================================================================================== //
- 	if( $_REQUEST["i_group"] > 0 )  { $con .= " AND aa.i_group=".$_REQUEST["i_group"]; 		}
- 	if( $_REQUEST["i_last"] > 0 )   { $con .= " AND aa.i_last=".$_REQUEST["i_last"]; 		}
- 	if( $_REQUEST["i_enable"] > 0 ) { $con .= " AND aa.i_enable=".$_REQUEST["i_enable"]; 	}
+ 	if( $_REQUEST["i_group"] > 0 )  { $con .= " AND aa.i_group=" . sqlInt($_REQUEST["i_group"] ?? null); 		}
+ 	if( $_REQUEST["i_last"] > 0 )   { $con .= " AND aa.i_last=" . sqlInt($_REQUEST["i_last"] ?? null); 		}
+ 	if( $_REQUEST["i_enable"] > 0 ) { $con .= " AND aa.i_enable=" . sqlInt($_REQUEST["i_enable"] ?? null); 	}
 	
 	$sqlMain	= "	SET NOCOUNT ON
 					SELECT

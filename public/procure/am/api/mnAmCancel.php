@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -9,7 +10,7 @@ $date 	= new i_date();
 $util	= new apiUtil();
 
 $data = $util->mnUser($_REQUEST);
-$am_tran_rg_hdr_id  = $_REQUEST["am_tran_rg_hdr_id"];
+$am_tran_rg_hdr_id  = sqlIdSafe($_REQUEST["am_tran_rg_hdr_id"]);
 $cancel_name        = $_REQUEST["cancel_name"];
 $cancel_comment     = $_REQUEST["c_comment"];
 $user_id            = $data["dc_user_create_id"];

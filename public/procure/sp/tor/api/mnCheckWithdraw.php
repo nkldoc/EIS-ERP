@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -57,15 +58,15 @@ function upItemsStatus($data, $arr, $db) {
                     , ?, ?
                     , ?, ?, ?
                     , ?, ?, ?,
-                    (SELECT d_tor_status_date FROM sp_tor_item WHERE tor_id = {$data["id"]}
+                    (SELECT d_tor_status_date FROM sp_tor_item WHERE tor_id = " . sqlInt($data["id"] ?? null) . "
 						AND sp_status_hdr_id = (
 							SELECT CASE WHEN i_entry = 1 THEN
 										(
 											CASE
-												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 4 THEN 19 --e-bidding
-												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 3 THEN 12 --คัดเลือก
-												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 1 THEN 23 --เจาะจง
-												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = {$data["id"]}) = 2 THEN 31 --e-market
+												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 4 THEN 19 --e-bidding
+												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 3 THEN 12 --คัดเลือก
+												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 1 THEN 23 --เจาะจง
+												WHEN (SELECT tor_type_id FROM sp_tor WHERE tor_id = " . sqlInt($data["id"] ?? null) . ") = 2 THEN 31 --e-market
 											END
 										)
 									ELSE i_before
@@ -156,7 +157,7 @@ function upAlert($data, $arr, $db) {
     return $db->QueryParam($sql, $arrParam4);
 }
 
-$id = $_REQUEST["sp_check_period_hdr_id"] ?? null;
+$id = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"] ?? null);
 
 function checkItemsToTranf($check_id, $data = array()) {
     global $db;
@@ -214,9 +215,9 @@ switch ($mode) {
         $id = $data["id"];
         $sql = "UPDATE dbo.sp_check_period_hdr "
                 . " SET i_step =? , c_comment2 =? "
-                . ",  dc_user_update_id = {$data['dc_user_update_id']} "
-                . ",  dc_user_update_cost_id = {$data['dc_user_update_cost_id']} "
-                . ",  d_update = '{$data['d_update']}' "
+                . ",  dc_user_update_id = " . sqlInt($data['dc_user_update_id'] ?? null) . " "
+                . ",  dc_user_update_cost_id = " . sqlInt($data['dc_user_update_cost_id'] ?? null) . " "
+                . ",  d_update = '" . sqlStr($data['d_update'] ?? null) . "' "
                 . " WHERE sp_check_period_hdr_id = ?;";
 
 //        echo $sql . "\n";

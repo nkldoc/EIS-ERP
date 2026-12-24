@@ -1,4 +1,5 @@
  <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configGl.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -34,7 +35,7 @@ function List_QueryParam() {
 	if(!in_array("0",$dc_acc_id) && $_REQUEST["dc_acc_id"] != "") {
 		$in_acc	= '';
 		foreach($dc_acc_id as $val){
-			$in_acc	.= ($in_acc == '')? $val : ", ".$val;
+			$in_acc	.= ($in_acc == '')? sqlInt($val) : ", ".sqlInt($val);
 		}
 		$dc_acc_code	= " AND b.dc_acc_lv2_id IN (".$in_acc.")";
 	} else { $dc_acc_code	= null; }
@@ -43,7 +44,7 @@ function List_QueryParam() {
 	if(!in_array("0",$dc_cost_id)) {
 		$in_cost	= '';
 		foreach($dc_cost_id as $val){
-			$in_cost	.= ($in_cost == '')? $val : ", ".$val;
+			$in_cost	.= ($in_cost == '')? sqlInt($val) : ", ".sqlInt($val);
 		}
 		$dc_cost_code	= " AND a.dc_cost_acc_id IN (".$in_cost.")";
 	} else { $dc_cost_code	= null; }
@@ -54,8 +55,8 @@ function List_QueryParam() {
 	 
  	$sqlMain = "DECLARE @start int = {$start};
 				DECLARE @limit int = {$limit};
-				DECLARE @i_year INT = {$_REQUEST["year_start"]};
-				DECLARE @i_type INT = {$_REQUEST["i_show"]};
+				DECLARE @i_year INT = " . sqlInt($_REQUEST["year_start"] ?? null) . ";
+				DECLARE @i_type INT = " . sqlInt($_REQUEST["i_show"] ?? null) . ";
 				
 				SET NOCOUNT ON
 				DECLARE @Gl_data TABLE(

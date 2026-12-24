@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -215,7 +216,7 @@ if ($_REQUEST["type"] == "po_user_permission") {
         }
     }
 } else if ($_REQUEST["type"] == "dc_district") {
-    $con = @$_REQUEST["dc_province_id"] > 0 ? " AND dc_province_id =" . $_REQUEST["dc_province_id"] : "";
+    $con = @$_REQUEST["dc_province_id"] > 0 ? " AND dc_province_id =" . sqlInt($_REQUEST["dc_province_id"] ?? null) : "";
 
     $sqlMain = "
 		SELECT
@@ -240,7 +241,7 @@ if ($_REQUEST["type"] == "po_user_permission") {
         }
     }
 } else if ($_REQUEST["type"] == "dc_tambon") {
-    $con = @$_REQUEST["dc_district_id"] > 0 ? " AND dc_district_id =" . $_REQUEST["dc_district_id"] : "";
+    $con = @$_REQUEST["dc_district_id"] > 0 ? " AND dc_district_id =" . sqlInt($_REQUEST["dc_district_id"] ?? null) : "";
 
     $sqlMain = "
 		SELECT
@@ -351,9 +352,9 @@ if ($_REQUEST["type"] == "po_user_permission") {
         $con_ = "";
         $con_group_ = "";
 
-        $i_budget_year = $_REQUEST["i_budget_year"];
-        $con_ .= " AND dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"] . "\n";
-        $con_ .= " AND dc_cost_acc_id = " . $_REQUEST["dc_cost_acc_id"] . "\n";
+        $i_budget_year = sqlIdSafe($_REQUEST["i_budget_year"]);
+        $con_ .= " AND dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "\n";
+        $con_ .= " AND dc_cost_acc_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null) . "\n";
         if ($_REQUEST["dc_cost_acc_id"] == 77) {
             $cost_identity = array();
             if ($_REQUEST["i_working_type"] != 1) {
@@ -385,7 +386,7 @@ if ($_REQUEST["type"] == "po_user_permission") {
                 );
             }
             if (in_array($_REQUEST["dc_cost_id"], $cost_identity)) {
-                $con_ .= " AND dc_cost_id = " . $_REQUEST["dc_cost_id"] . "\n";
+                $con_ .= " AND dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "\n";
             } else {
                 $con_ .= " AND dc_cost_id = 77\n";
             }
@@ -489,9 +490,9 @@ if ($_REQUEST["type"] == "po_user_permission") {
         $con_ = "";
         $con_group_ = "";
 
-        $i_budget_year = $_REQUEST["i_budget_year"];
-        $con_ .= " AND dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"] . "\n";
-        $con_ .= " AND dc_cost_acc_id = " . $_REQUEST["dc_cost_acc_id"] . "\n";
+        $i_budget_year = sqlIdSafe($_REQUEST["i_budget_year"]);
+        $con_ .= " AND dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "\n";
+        $con_ .= " AND dc_cost_acc_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null) . "\n";
         if ($_REQUEST["dc_cost_acc_id"] == 77) {
             $cost_identity = array();
             if ($_REQUEST["i_working_type"] != 1) {
@@ -523,7 +524,7 @@ if ($_REQUEST["type"] == "po_user_permission") {
                 );
             }
             if (in_array($_REQUEST["dc_cost_id"], $cost_identity)) {
-                $con_ .= " AND dc_cost_id = " . $_REQUEST["dc_cost_id"] . "\n";
+                $con_ .= " AND dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "\n";
             } else {
                 $con_ .= " AND dc_cost_id = 77\n";
             }
@@ -548,14 +549,14 @@ if ($_REQUEST["type"] == "po_user_permission") {
 
         if ($mode == "SEARCH") {
             if ($_REQUEST["filter"] == "c_code") {
-                $con .= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+                $con .= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             } else if ($_REQUEST["filter"] == "c_name") {
-                $con .= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+                $con .= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             }
         }
         $con_or = "";
         if (@$_REQUEST["id"] > 0) {
-            $con_or .= " OR a.bg_overlap_hdr_extend_group_id = " . $_REQUEST["id"];
+            $con_or .= " OR a.bg_overlap_hdr_extend_group_id = " . sqlInt($_REQUEST["id"] ?? null);
         }
 
         $sql_have = "
@@ -696,18 +697,18 @@ if ($_REQUEST["type"] == "po_user_permission") {
     $con = "";
     if ($mode == "SEARCH") {
         if ($_REQUEST["filter"] == "c_contract_code") {
-            $con .= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%'\n";
+            $con .= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%'\n";
         }
     }
 
     if (@$_REQUEST["sp_sbill_hdr_id"]) {
-        $con .= " AND ISNULL(a.sp_sbill_hdr_id,0) = " . $_REQUEST["sp_sbill_hdr_id"] . "\n";
+        $con .= " AND ISNULL(a.sp_sbill_hdr_id,0) = " . sqlInt($_REQUEST["sp_sbill_hdr_id"] ?? null) . "\n";
     } else {
         $con .= " AND ISNULL(b.po_working_hdr_id,0) = 0\n";
     }
 
     if (@$_REQUEST["dc_cost_id"]) {
-        $con .= " AND a.dc_cost_id = " . $_REQUEST["dc_cost_id"] . "\n";
+        $con .= " AND a.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "\n";
     }
 
     $sqlMain = "
@@ -879,10 +880,10 @@ if ($_REQUEST["type"] == "po_user_permission") {
 			INNER JOIN " . DB_CENTER . "bg_expense e ON b.bg_expense_id = e.bg_expense_id AND e.i_level = 4
 				AND e.i_enable = 1
 		WHERE a.i_enable = ?
-			AND a.i_year = {$_REQUEST["i_year"]}
-			AND a.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}
-			AND b.dc_cost_id = {$_REQUEST["dc_cost_id"]}
-			AND b.bg_expense_id = {$_REQUEST["bg_expense_id"]}
+			AND a.i_year = " . sqlInt($_REQUEST["i_year"] ?? null) . "
+			AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "
+			AND b.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "
+			AND b.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null) . "
 		ORDER BY b.c_code_ref";
 
     $arrParam = array(STATUS_ENABLE);
@@ -921,8 +922,8 @@ if ($_REQUEST["type"] == "po_user_permission") {
 				INSERT INTO @TEMP_SP_USER_COST_SYS EXEC " . DB_CENTER . "SP_USER_COST_SYS "
                     . (@$_SESSION["user_id"] ?? "null") . ","
                     . (@$_SESSION['i_type_user'] ?? "null") . ","
-                    . (@$_REQUEST["i_read"] ?? "null") . ","
-                    . (@$_REQUEST["c_code_sys"] ? "'" . $_REQUEST["c_code_sys"] . "'" : "null") . ";
+                    . sqlInt($_REQUEST["i_read"] ?? 0) . ","
+                    . (@$_REQUEST["c_code_sys"] ? "'" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "'" : "null") . ";
 
 				DECLARE  @TEMP_SP_COST_TO_BG_TYPE TABLE (dc_expense_budget_type_id BIGINT);
 				SELECT @dc_cost_id_s = STRING_AGG(CAST(dc_cost_id AS VARCHAR), ',') FROM @TEMP_SP_USER_COST_SYS;

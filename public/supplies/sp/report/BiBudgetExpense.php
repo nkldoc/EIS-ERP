@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../api/List_BiBudgetExpense.php");
 
 include("../../lib/export/exportUtil.php");
@@ -42,22 +43,22 @@ if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
     $budget_name = "แหล่งเงิน : <font color='blue'>" . $budget_type . "</font>";
 }
 if ($_REQUEST["i_expense"] == 1) {
-$for_id = explode(";", $_REQUEST["bg_expense_id_lv1"]);
+$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv1"]));
 $bg_expense1 = $for_id[0];
 $bg_expense2 = @$for_id[1];
 $bg_expense3 = @$for_id[2];
 } else if ($_REQUEST["i_expense"] == 2) {
-$for_id = explode(";", $_REQUEST["bg_expense_id_lv2"]);
+$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv2"]));
 $bg_expense1 = $for_id[0];
 $bg_expense2 = @$for_id[1];
 $bg_expense3 = @$for_id[2];
 } else if ($_REQUEST["i_expense"] == 3) {
-$for_id = explode(";", $_REQUEST["bg_expense_id_lv3"]);
+$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv3"]));
 $bg_expense1 = $for_id[0];
 $bg_expense2 = @$for_id[1];
 $bg_expense3 = @$for_id[2];
 } else {
-$for_id = explode(";", $_REQUEST["bg_expense_id_lv4"]);
+$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv4"]));
 $bg_expense1 = $for_id[0];
 $bg_expense2 = @$for_id[1];
 $bg_expense3 = @$for_id[2];

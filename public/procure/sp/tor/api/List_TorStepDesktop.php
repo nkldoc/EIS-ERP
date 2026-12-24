@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -68,7 +69,7 @@ if ($type == "ownnerPr") {
         , 6 => '<span style="color:blue"></span>'
     );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -79,9 +80,9 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
         if ($i_post != 0) {
             if ($i_post == 1) {
                 $wh .= " and tor_status_id is not null";
@@ -154,8 +155,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type
@@ -330,7 +331,7 @@ if ($type == "ownnerPr") {
         , 6 => '<span style="color:blue"></span>'
     );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -341,9 +342,9 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
         if ($i_post != 0) {
             if ($i_post == 1) {
                 $wh .= " and tor_status_id is not null";
@@ -423,8 +424,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type
@@ -605,7 +606,7 @@ if ($type == "ownnerPr") {
     //     , 6 => '<span style="color:blue"></span>'
     // );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -616,12 +617,12 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
 
         if ($_REQUEST['i_post1'] == 1) {
-            $wh .= " and a.sp_emp_id =" . $_REQUEST['sp_emp_id'];
+            $wh .= " and a.sp_emp_id =" . sqlInt($_REQUEST['sp_emp_id'] ?? null);
         }
         if ($i_post != 0) {
             if ($i_post == 1) {
@@ -709,8 +710,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type
@@ -913,7 +914,7 @@ if ($type == "ownnerPr") {
         , 6 => '<span style="color:blue"></span>'
     );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -924,12 +925,12 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
 
         if ($_REQUEST['i_post1'] == 1) {
-            $wh .= " and a.sp_emp_id =" . $_REQUEST['sp_emp_id'];
+            $wh .= " and a.sp_emp_id =" . sqlInt($_REQUEST['sp_emp_id'] ?? null);
         }
         if ($i_post != 0) {
             if ($i_post == 1) {
@@ -1019,8 +1020,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type
@@ -1216,7 +1217,7 @@ if ($type == "ownnerPr") {
         , 6 => '<span style="color:blue"></span>'
     );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -1227,12 +1228,12 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
 
         if ($_REQUEST['i_post1'] == 1) {
-            $wh .= " and a.sp_emp_id =" . $_REQUEST['sp_emp_id'];
+            $wh .= " and a.sp_emp_id =" . sqlInt($_REQUEST['sp_emp_id'] ?? null);
         }
         if ($i_post != 0) {
             if ($i_post == 1) {
@@ -1344,8 +1345,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type
@@ -1545,7 +1546,7 @@ if ($type == "ownnerPr") {
         , 6 => '<span style="color:blue"></span>'
     );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -1556,12 +1557,12 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
 
         if ($_REQUEST['i_post1'] == 1) {
-            $wh .= " and a.sp_emp_id =" . $_REQUEST['sp_emp_id'];
+            $wh .= " and a.sp_emp_id =" . sqlInt($_REQUEST['sp_emp_id'] ?? null);
         }
         if ($i_post != 0) {
             if ($i_post == 1) {
@@ -1675,8 +1676,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type
@@ -1875,7 +1876,7 @@ if ($type == "ownnerPr") {
         , 6 => '<span style="color:blue"></span>'
     );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -1886,12 +1887,12 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
 
         if ($_REQUEST['i_post1'] == 1) {
-            $wh .= " and a.sp_emp_id =" . $_REQUEST['sp_emp_id'];
+            $wh .= " and a.sp_emp_id =" . sqlInt($_REQUEST['sp_emp_id'] ?? null);
         }
         if ($i_post != 0) {
             if ($i_post == 1) {
@@ -1993,8 +1994,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type
@@ -2185,7 +2186,7 @@ if ($type == "ownnerPr") {
     exit();
 } else if ($type == "sp_tor_dempartment") {
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -2196,9 +2197,9 @@ if ($type == "ownnerPr") {
 
     if ($act == "SEARCH") {
         $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
         if ($i_post != 0) {
             if ($i_post == 1) {
                 $wh .= " and tor_status_id is not null";
@@ -2266,8 +2267,8 @@ if ($type == "ownnerPr") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , (select top 1 c_name from dbo.po_creditor where po_creditor_id=a.po_creditor_id)  as po_creditor_idTxt

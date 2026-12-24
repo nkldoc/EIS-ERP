@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../conf/configDc.php");
 include("../../lib/database/DatabaseServer.php"); 
@@ -17,10 +18,10 @@ function List_QueryParam() {
  
 	$totalCount		= 0;
 	
-	if($_REQUEST["dc_bank_id"] > 0) { $con .= " AND a.dc_bank_id = ".$_REQUEST["dc_bank_id"]; }
-	if($_REQUEST["dc_bank_deposit_type_id"] > 0) { $con .= " AND a.dc_bank_deposit_type_id = ".$_REQUEST["dc_bank_deposit_type_id"]; }
-	if($_REQUEST["dc_area_id"] > 0) { $con .= " AND a.dc_area_id = ".$_REQUEST["dc_area_id"]; }
-	if($_REQUEST["i_enable"] > 0) { $con .= " AND a.i_enable = ".$_REQUEST["i_enable"]; }
+	if($_REQUEST["dc_bank_id"] > 0) { $con .= " AND a.dc_bank_id = " . sqlInt($_REQUEST["dc_bank_id"] ?? null); }
+	if($_REQUEST["dc_bank_deposit_type_id"] > 0) { $con .= " AND a.dc_bank_deposit_type_id = " . sqlInt($_REQUEST["dc_bank_deposit_type_id"] ?? null); }
+	if($_REQUEST["dc_area_id"] > 0) { $con .= " AND a.dc_area_id = " . sqlInt($_REQUEST["dc_area_id"] ?? null); }
+	if($_REQUEST["i_enable"] > 0) { $con .= " AND a.i_enable = " . sqlInt($_REQUEST["i_enable"] ?? null); }
 	
 	$sqlMain = "SELECT
 					b.c_name AS bank_name,

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
@@ -77,7 +78,7 @@ if ($type == "APSTEPS10") {
         , 5 => '<span style="color:blue"></span>'
         , 6 => '<span style="color:blue"></span>'
     ); 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -87,15 +88,15 @@ if ($type == "APSTEPS10") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
     $i_post1 = $_REQUEST['i_post1']??null;
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
+        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . sqlInt($_REQUEST['tor_type_id'] ?? null) : "";
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
         if($_SESSION['i_level'] != 1  ){
-            $wh .= ($_REQUEST['sp_emp_id'] != 0 ) ? " and a.sp_emp_id = " . $_REQUEST['sp_emp_id']  :" and a.dc_department_id =" . $_SESSION['dc_department_id'];
+            $wh .= ($_REQUEST['sp_emp_id'] != 0 ) ? " and a.sp_emp_id = " . sqlInt($_REQUEST['sp_emp_id'] ?? null)  :" and a.dc_department_id =" . $_SESSION['dc_department_id'];
         }
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
         if ($i_post1 == 1) {
-            $wh .= " and a.sp_emp_id =" . $_REQUEST['sp_emp_id'];
+            $wh .= " and a.sp_emp_id =" . sqlInt($_REQUEST['sp_emp_id'] ?? null);
         }
         if ($i_post != 0) {
             if ($i_post == 1) {
@@ -201,8 +202,8 @@ if ($type == "APSTEPS10") {
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , isnull((select top 1 i_bg_type from dbo.dc_expense_budget_type where dc_expense_budget_type_id=s.dc_expense_budget_type_id),0)  as i_bg_type

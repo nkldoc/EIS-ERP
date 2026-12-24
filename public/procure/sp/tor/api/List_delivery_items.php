@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -55,7 +56,7 @@ $tor_type_show = $_REQUEST['tor_type_show'] ?? null;
 $i_post = $_REQUEST['i_post'] ?? null;
 
 if ($type == "po_working_dtl") {
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -65,10 +66,10 @@ if ($type == "po_working_dtl") {
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
     if ($act == "SEARCH") { //dc_creditor_id c_code c_arrive_code c_doc_ref
-        $wh .= ($_REQUEST['dc_creditor_id'] != 0) ? " and a.dc_creditor_id =" . $_REQUEST['dc_creditor_id'] : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_arrive_code'] != "") ? " and a.c_arrive_code like '%" . $_REQUEST['c_arrive_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_doc_ref'] != 0) ? " and a.c_doc_ref like '%" . $_REQUEST['c_doc_ref'] . "%'" : "";
+        $wh .= ($_REQUEST['dc_creditor_id'] != 0) ? " and a.dc_creditor_id =" . sqlInt($_REQUEST['dc_creditor_id'] ?? null) : "";
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_arrive_code'] != "") ? " and a.c_arrive_code like '%" . sqlStr($_REQUEST['c_arrive_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_doc_ref'] != 0) ? " and a.c_doc_ref like '%" . sqlStr($_REQUEST['c_doc_ref'] ?? null) . "%'" : "";
         
     } else {
         $wh .= ($tor_type_show == true) ? " and tor_status_id is null" : "";

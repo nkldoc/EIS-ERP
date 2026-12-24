@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -23,7 +24,7 @@ function contractNumberDocId($contractType, $purchaseType) {
 
 if ($_REQUEST["type"] == "dc_cost") {
     if (@$_REQUEST['dc_cost_acc_id']) {
-        $con .= " AND a.c_code LIKE (SELECT TOP 1 left(aa.c_code,2) FROM " . DB_CENTER . "dc_cost aa WHERE aa.dc_cost_id= {$_REQUEST["dc_cost_acc_id"]}) + '%'";
+        $con .= " AND a.c_code LIKE (SELECT TOP 1 left(aa.c_code,2) FROM " . DB_CENTER . "dc_cost aa WHERE aa.dc_cost_id= " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null) . ") + '%'";
     }
     if (@$_REQUEST["all"] == "all") {
         ${$root}[] = array(
@@ -118,14 +119,14 @@ if ($_REQUEST["type"] == "dc_cost") {
         exit;
     }
     
-$dc_cost2_id       = $_REQUEST['dc_cost2_id'] ?? null;
+$dc_cost2_id       = sqlIdSafe($_REQUEST['dc_cost2_id'] ?? null);
 $i_purchase        = $_REQUEST['i_purchase'] ?? null;
 $i_type_contract   = $_REQUEST['i_type_contract'] ?? null;
-$i_yyyy            = $_REQUEST['i_yyyy'] ?? null;
-$i_year            = $_REQUEST['i_year'] ?? null;
+$i_yyyy            = sqlIdSafe($_REQUEST['i_yyyy'] ?? null);
+$i_year            = sqlIdSafe($_REQUEST['i_year'] ?? null);
 $type              = $_REQUEST['type'] ?? null;
-$id                = $_REQUEST['id'] ?? null;
-$sp_emp_id         = $_REQUEST['sp_emp_id'] ?? null;
+$id                = sqlIdSafe($_REQUEST['id'] ?? null);
+$sp_emp_id         = sqlIdSafe($_REQUEST['sp_emp_id'] ?? null);
 $txtsp_emp_idID    = $_REQUEST['txtsp_emp_idID'] ?? null;
 $c_contract_code   = $_REQUEST['c_contract_code'] ?? null;
 $i_value           = $_REQUEST['i_value'] ?? null;
@@ -142,13 +143,13 @@ $userid = $db->GetDataBySQL("select top 1 dc_user_id from dbo.dc_user where dc_e
 //	  echo  "{$userid}"; 
 //exit();
 $sql = "INSERT INTO EIS_PROCURE..sp_doc_gen (dc_doc_id, ref_id, c_yyyy, i_value, dc_user_create_id, dc_user_create_cost_id, d_create, c_gen, c_date, d_gen_date
-) VALUES ({$value}, 0, {$i_year}, {$ivalue}, {$userid},  0, GETDATE(), '{$c_contract_code}',NULL, NULL);";
+) VALUES ({$value}, 0, {$i_year}, {$ivalue}, {$userid},  0, GETDATE(), '" . sqlStr($c_contract_code) . "',NULL, NULL);";
 				$para = $db->QueryParam($sql,array());
                     $ss_id = $db->Fetch($para);
 echo json_encode(array("success" => true, "msg" => "ทำรายเรียบร้อย"));
 exit;				
 }else if($_REQUEST["type"]=="mappingUser"){
-$sp_emp_id = $_REQUEST['sp_emp_id'] ?? null;    
+$sp_emp_id = sqlIdSafe($_REQUEST['sp_emp_id'] ?? null);    
 $c_contract_code   = $_REQUEST['c_contract_code'] ?? null;
 
 $userid = $db->GetDataBySQL("select top 1 dc_user_id from dbo.dc_user where dc_emp_id = ( select top 1 dc_emp_id from dbo.sp_emp where sp_emp_id =?)", array($sp_emp_id));

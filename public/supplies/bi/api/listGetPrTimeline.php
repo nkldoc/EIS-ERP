@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -68,7 +69,7 @@ if ($mode == "LIST") {
     }
     echo json_encode(["results" => $data]);
 } else if ($mode == "ADD") {
-    $user_id = $_REQUEST["dc_user_id"];
+    $user_id = sqlIdSafe($_REQUEST["dc_user_id"]);
     $c_note = $_REQUEST["c_note"];
     $current_user = $_SESSION["user_id"];
 
@@ -87,7 +88,7 @@ if ($mode == "LIST") {
     echo json_encode(["success" => true]);
 } else if ($mode == "UPDATE_STATUS") {
     $current_user = $_SESSION["user_id"];
-    $id = $_REQUEST["id"];
+    $id = sqlIdSafe($_REQUEST["id"]);
     $enabled = $_REQUEST["enabled"]; // 0 or 1
 
     $sql = "UPDATE " . DB_CENTER . "sp_bi_permission SET i_enabled = ?, d_update = GETDATE(), dc_user_update_id = ? WHERE sp_bi_permission_id = ?";
@@ -95,7 +96,7 @@ if ($mode == "LIST") {
     echo json_encode(["success" => true]);
 } else if ($mode == "DELETE") {
     $current_user = $_SESSION["user_id"];
-    $id = $_REQUEST["id"];
+    $id = sqlIdSafe($_REQUEST["id"]);
     $sql = "UPDATE " . DB_CENTER . "sp_bi_permission SET i_enabled = 2, d_update = GETDATE(), dc_user_update_id = ? WHERE sp_bi_permission_id = ?";
     $db->QueryParam($sql, array($current_user, $id));
     echo json_encode(["success" => true]);

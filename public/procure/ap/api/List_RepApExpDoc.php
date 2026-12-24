@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -30,7 +31,7 @@ function List_QueryParam() {
 	if (!get($sort))	{ $sort		= "c_name"; }
 
 if($i_enable > 0) {
-	$con	= " AND a.i_enable = $i_enable ";
+	$con	= " AND a.i_enable = " . sqlInt($i_enable) . " ";
 }
  		
 	 

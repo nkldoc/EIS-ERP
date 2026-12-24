@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -59,7 +60,7 @@ switch ($mode) {
         $ret = array("stm" => true , "log"  => "Invalid Check" , "data" => array("msg"=>$msg));   
     } else {
 
-        $ret_id 	= $_REQUEST["id"];   
+        $ret_id 	= sqlIdSafe($_REQUEST["id"]);   
         $code_dc 	= (string) $c_code_mu;
         $arrParam  	= array($code_dc,date("Ym"),$data['dc_user_update_id'],$data['dc_user_update_cost_id'],$ret_id); 
         $sql	= "EXEC SP_GEN_CODE ?,?,?,?,?;"; 

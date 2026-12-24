@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
  include("../../conf/config.php");
  include("../../lib/database/DatabaseServer.php");
@@ -20,7 +21,7 @@ $con	= null;
      $TEAM_TOR = " 2,3 "; //dc_department_type_id 23
      ###################
      $table = "dbo.sp_emp";
-     $dc_department_type_id = $_REQUEST['dc_department_type_id'] ?? null;
+     $dc_department_type_id = sqlIdSafe($_REQUEST['dc_department_type_id'] ?? null);
      $sqlTempTable = "select a.c_name
                     , 'สายงาน '+b.c_name+' '+ CAST(b.i_seq AS varchar) as 'c_code'
                    , CASE
@@ -82,7 +83,7 @@ $con	= null;
      $TEAM_TOR = " 2,3 "; //dc_department_type_id 23
      ###################
      $table = "dbo.sp_emp";
-     $dc_department_type_id = $_REQUEST['dc_department_type_id'] ?? null;
+     $dc_department_type_id = sqlIdSafe($_REQUEST['dc_department_type_id'] ?? null);
      $sqlTempTable = "select a.c_name  
                     , 'สายงาน '+b.c_name+' '+ CAST(b.i_seq AS varchar) as 'c_code'
                    , CASE

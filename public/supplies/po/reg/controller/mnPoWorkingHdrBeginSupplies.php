@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../conf/configDc.php");
@@ -513,7 +514,7 @@ switch ($mode) {
         // $sql1 = "UPDATE dbo.sp_withdraw SET " . substr($fld, 1) . " WHERE  checking_id=?";
         // $stmt = $db->QueryParam($sql1, array($data['id']));
         //update d_receive_date
-        $sql3 = "UPDATE dbo.sp_check_period_hdr SET d_receive_date=? WHERE  sp_check_period_hdr_id= {$data['sp_check_period_hdr_id']} ";
+        $sql3 = "UPDATE dbo.sp_check_period_hdr SET d_receive_date=? WHERE  sp_check_period_hdr_id= " . sqlInt($data['sp_check_period_hdr_id'] ?? null) . " ";
         $stm3 = $db->QueryParam($sql3, array($data['d_receive_date'], $data['id']));
         $id = $data['id'];
 

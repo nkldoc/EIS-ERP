@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../api/List_RepDebtorOverdue.php");
 include("../../lib/export/exportUtil.php");
 
@@ -117,7 +118,7 @@ if (is_array($data_dtl) && count($data_dtl["data"]) > 0) {
 			echo "<div align='center'><strong>" . $title . "</strong></div>";
 
 		// 		$name = "";
-		// 		$for_id = explode(";", $_REQUEST["ar_treat_right_group_id"]);
+		// 		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["ar_treat_right_group_id"]));
 		// 		if (!in_array("0", $for_id)) {
 		// 			$in = "";
 		// 			foreach ($for_id as $val) {

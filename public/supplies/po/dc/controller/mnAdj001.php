@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include_once './../../../conf/config.php';
 include_once './../../../access/checkSession.php';
 include_once './../../../lib/database/DatabaseServer.php';
@@ -64,7 +65,7 @@ switch ($mode) {
 
     case "GENCODE2" :
 
-        $ret_id = $_POST["id"];
+        $ret_id = sqlIdSafe($_POST["id"]);
         $f1 = $db->GetDataBySQL("select
 			(select top 1 dc_cost_id from dbo.ar_so_hdr where ar_so_hdr_id=ar_bill_invoice_hdr.ar_so_hdr_id) as dc_cost_id
 			,right(c_yyyy_mm,4) as yymm

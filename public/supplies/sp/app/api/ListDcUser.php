@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -72,7 +73,7 @@ $sqlTempTable = "select {$table}.dc_user_id
 
 if ($mode == "SEARCH") {
     if (isset($filter) && $filter != "" && $value != "") {
-        $sqlTempTable .= " and " . $filter . " like ?";
+        $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
     }
 
     $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";

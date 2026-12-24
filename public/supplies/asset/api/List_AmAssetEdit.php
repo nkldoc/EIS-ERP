@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -34,10 +35,10 @@ if ($_REQUEST["type"] == "am_asset_edit_hdr") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con .= " AND a.dc_expense_budget_type_id=" . $_REQUEST["dc_expense_budget_type_id"];
+			$con .= " AND a.dc_expense_budget_type_id=" . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 		}
 		if ($_REQUEST["i_budget_year"] > 0) {
-			$con .= " AND a.i_year=" . $_REQUEST["i_budget_year"];
+			$con .= " AND a.i_year=" . sqlInt($_REQUEST["i_budget_year"] ?? null);
 		}
 	}
 

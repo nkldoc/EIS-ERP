@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -37,9 +38,9 @@ $date 	= new i_date();
 //iSearch
 $asset_group = $_REQUEST["asset_group"];
 $asset_type = $_REQUEST["asset_type"];
-$dc_cost_id = $_REQUEST["dc_cost_id"];
-$i_month = $_REQUEST["i_month"];
-$i_year = $_REQUEST["i_year"];
+$dc_cost_id = sqlIdSafe($_REQUEST["dc_cost_id"]);
+$i_month = sqlIdSafe($_REQUEST["i_month"]);
+$i_year = sqlIdSafe($_REQUEST["i_year"]);
 //===========================================
 $inv_code = "";
 $c_yyyy_mm = sprintf("%04d%02d", $i_year, $i_month);

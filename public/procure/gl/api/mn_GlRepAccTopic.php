@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -11,7 +12,7 @@ $util	= new apiUtil();
 // ========================= S A V E =============================== //
 
 $mode		= @$_REQUEST["mode"];
-$id			= @$_REQUEST["id"];
+$id			= sqlIdSafe(@$_REQUEST["id"]);
 $table		= "gl_rep_acc_dtl";
 $keyName	= "gl_rep_acc_dtl_id";
 
@@ -68,7 +69,7 @@ switch ($mode) {
 				$sql		= "UPDATE {$table} SET ".substr($addField, 1)." WHERE gl_rep_acc_dtl_id = ?";
 				
 				$para	= $db->QueryParam($sql, $arrValue);
-				$id		= $_REQUEST["id"];
+				$id		= sqlIdSafe($_REQUEST["id"]);
 			}
 			
 			// ============== //
@@ -127,7 +128,7 @@ switch ($mode) {
 		
 	case "DELETE" :
 		
-		$id	= $_REQUEST["id"];
+		$id	= sqlIdSafe($_REQUEST["id"]);
 		
 		$para_data	= $db->QueryParam("DELETE {$table} WHERE gl_rep_acc_dtl_id = ?;", array($id));
 		$para_map	= $db->QueryParam("DELETE gl_rep_acc_map WHERE gl_rep_acc_dtl_id = ?;", array($id));

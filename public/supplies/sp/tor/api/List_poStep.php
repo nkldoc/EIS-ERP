@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -54,8 +55,8 @@ if ($_REQUEST["type"] == "i_is_po") {
     $wh = null;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code LIKE'%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and b.c_name LIKE '%" . $_REQUEST['c_name'] . "%'" : "";
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code LIKE'%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and b.c_name LIKE '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
     }
 
     $arrParam = array();
@@ -192,8 +193,8 @@ if ($_REQUEST["type"] == "i_is_po") {
     $wh = null;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['c_code'] != "") ? " and c_code LIKE'%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and c_name LIKE '%" . $_REQUEST['c_name'] . "%'" : "";
+        $wh .= ($_REQUEST['c_code'] != "") ? " and c_code LIKE'%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and c_name LIKE '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
     }
 
     $sqlTempTable = "select sp_po_id

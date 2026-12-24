@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -152,7 +153,7 @@ switch ($mode) {
         $tor_type_show = $_REQUEST['tor_type_show'] ?? null;
         $i_post = $_REQUEST['i_post'] ?? null;
 
-        $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+        $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
         $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
         $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -165,61 +166,61 @@ switch ($mode) {
             if ($_REQUEST["value"] != "") {
 
                 if ($_REQUEST["filter"] == "c_code") {
-                    $wh .= " AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_code") {
-                    $wh .= " AND a.d_doc_ref  LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.d_doc_ref  LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "dc_creditor_tax_numbe") {
-                    $wh .= " AND  (select top 1 c_tax_number_imp from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND  (select top 1 c_tax_number_imp from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "dc_creditor_name") {
-                    $wh .= " AND (select top 1 c_name from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND (select top 1 c_name from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_code_contract") {
-                    $wh .= " AND b.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND b.c_code LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_name") {
-                    $wh .= " AND a.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.c_name LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_doc_ref") {
-                    $wh .= " AND a.d_doc_ref LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.d_doc_ref LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "d_code_chk") {
                     $wh .= " AND b.sp_tor_contract_id  =
                     (select sp_tor_contract_id from sp_check_period_hdr bb where bb.c_code
-                    LIKE '%" . $_REQUEST["value"] . "%') ";
+                    LIKE '%" . sqlStr($_REQUEST["value"]) . "%') ";
                 } else if ($_REQUEST["filter"] == "d_code") {
                     $wh .= " AND b.sp_tor_contract_id IN  (select sp_tor_contract_id from sp_check_period_hdr where  sp_check_period_hdr_id IN
                     (select  bb.chk_id  from NMU_EIS..po_working_hdr aa
                     INNER JOIN NMU_EIS..po_working_begin_hdr bb on aa.po_working_hdr_id = bb.po_working_hdr_id
                      where aa.c_code_ref
-                    LIKE '%" . $_REQUEST["value"] . "%' AND aa.i_enable = 1
+                    LIKE '%" . sqlStr($_REQUEST["value"]) . "%' AND aa.i_enable = 1
                      AND bb.i_enable = 1    ) )  ";
                 }
             }
             if (($_REQUEST["i_budget_year"] ?? 0) > 0) {
-                $wh .= " AND a.i_pr_year = " . $_REQUEST["i_budget_year"];
+                $wh .= " AND a.i_pr_year = " . sqlInt($_REQUEST["i_budget_year"]);
             }
             if (($_REQUEST["dc_cost_id"] ?? 0) > 0 && !$isAuditViewAll && !in_array($_SESSION['dc_cost_id'], [0, 38, 3])) {
-                $wh .= " AND a.dc_cost2_id = " . $_REQUEST["dc_cost_id"];
+                $wh .= " AND a.dc_cost2_id = " . sqlInt($_REQUEST["dc_cost_id"]);
             }
             if (($_REQUEST["dc_sub_cost_id"] ?? 0) > 0) {
-                $wh .= " AND a.dc_sub_cost_id = " . $_REQUEST["dc_sub_cost_id"];
+                $wh .= " AND a.dc_sub_cost_id = " . sqlInt($_REQUEST["dc_sub_cost_id"]);
             }
             if (($_REQUEST["i_budget_year_overlap"] ?? 0) > 0) {
-                $wh .= " AND a.i_yyyy = " . $_REQUEST["i_budget_year_overlap"];
+                $wh .= " AND a.i_yyyy = " . sqlInt($_REQUEST["i_budget_year_overlap"]);
             }
             if (($_REQUEST["dc_expense_budget_type_id"] ?? 0) > 0) {
-                $wh .= " AND a.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+                $wh .= " AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"]);
             }
             if (($_REQUEST["i_enabled"] ?? 0) > 0) {
-                $wh .= " AND a.i_enabled = " . $_REQUEST["i_enabled"];
+                $wh .= " AND a.i_enabled = " . sqlInt($_REQUEST["i_enabled"]);
             }
             if (($_REQUEST["sp_emp_id"] ?? 0) > 0) {
-                $wh .= " AND a.sp_emp_id =  " . $_REQUEST["sp_emp_id"];
+                $wh .= " AND a.sp_emp_id =  " . sqlInt($_REQUEST["sp_emp_id"]);
             }
             if (($_REQUEST["tor_type_id"] ?? 0) > 0) {
-                $wh .= " AND a.tor_type_id =  " . $_REQUEST["tor_type_id"];
+                $wh .= " AND a.tor_type_id =  " . sqlInt($_REQUEST["tor_type_id"]);
             }
             if (($_REQUEST["i_type_contract"] ?? 0) > 0) {
-                $wh .= " AND  a.i_type_contract  = " . $_REQUEST["i_type_contract"];
+                $wh .= " AND  a.i_type_contract  = " . sqlInt($_REQUEST["i_type_contract"]);
             }
             if (($_REQUEST["sp_tor_status_id"] ?? 0) > 0) {
-                $wh .= " AND  a.tor_status_id  = " . $_REQUEST["sp_tor_status_id"];
+                $wh .= " AND  a.tor_status_id  = " . sqlInt($_REQUEST["sp_tor_status_id"]);
             }
             $progressEventTypeId = intval($_REQUEST['progress_event_type_id'] ?? 0);
             if ($progressEventTypeId > 0) {
@@ -246,7 +247,7 @@ switch ($mode) {
         } else if (!in_array($_SESSION['dc_cost_id'], [0, 38, 3])) {
             $wh .= " AND a.dc_cost2_id = " . $_SESSION['dc_cost_id'];
         } else if (@$_REQUEST['i_show'] == 0 && !in_array($_REQUEST['dc_cost_id'], [0, 38, 3])) {
-            $wh .= " AND a.dc_cost2_id = " . $_REQUEST['dc_cost_id'];
+            $wh .= " AND a.dc_cost2_id = " . sqlInt($_REQUEST['dc_cost_id']);
         } else {
             $wh .= "  ";
             // if ( $_SESSION['i_level'] == 1 ) {
@@ -1050,7 +1051,7 @@ switch ($mode) {
         $root = "data";
         $data = array();
 
-        $i_year = $_REQUEST["i_year"] ?? date("Y");
+        $i_year = sqlIdSafe($_REQUEST["i_year"] ?? date("Y"));
         if ($i_year > 2400)
             $i_year -= 543;
 
@@ -1192,7 +1193,7 @@ switch ($mode) {
         $tor_type_show = $_REQUEST['tor_type_show'] ?? null;
         $i_post = $_REQUEST['i_post'] ?? null;
 
-        $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+        $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
         $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
         $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -1205,61 +1206,61 @@ switch ($mode) {
             if (@$_REQUEST["value"] != "") {
 
                 if ($_REQUEST["filter"] == "c_code") {
-                    $wh .= " AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_code") {
-                    $wh .= " AND a.d_doc_ref  LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.d_doc_ref  LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "dc_creditor_tax_numbe") {
-                    $wh .= " AND  (select top 1 c_tax_number_imp from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND  (select top 1 c_tax_number_imp from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "dc_creditor_name") {
-                    $wh .= " AND (select top 1 c_name from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND (select top 1 c_name from " . DB_NMU . "dc_creditor where dc_creditor_id = (select top 1 dc_creditor_id from sp_tor_contract where sp_tor_id = a.tor_id ) )  LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_code_contract") {
-                    $wh .= " AND b.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND b.c_code LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_name") {
-                    $wh .= " AND a.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.c_name LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_doc_ref") {
-                    $wh .= " AND a.d_doc_ref LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND a.d_doc_ref LIKE '%" . sqlStr($_REQUEST["value"]) . "%' ";
                 } else if ($_REQUEST["filter"] == "d_code_chk") {
                     $wh .= " AND b.sp_tor_contract_id  =
                     (select sp_tor_contract_id from sp_check_period_hdr bb where bb.c_code
-                    LIKE '%" . $_REQUEST["value"] . "%') ";
+                    LIKE '%" . sqlStr($_REQUEST["value"]) . "%') ";
                 } else if ($_REQUEST["filter"] == "d_code") {
                     $wh .= " AND b.sp_tor_contract_id IN  (select sp_tor_contract_id from sp_check_period_hdr where  sp_check_period_hdr_id IN
                     (select  bb.chk_id  from NMU_EIS..po_working_hdr aa
                     INNER JOIN NMU_EIS..po_working_begin_hdr bb on aa.po_working_hdr_id = bb.po_working_hdr_id
                      where aa.c_code_ref
-                    LIKE '%" . $_REQUEST["value"] . "%' AND aa.i_enable = 1
+                    LIKE '%" . sqlStr($_REQUEST["value"]) . "%' AND aa.i_enable = 1
                      AND bb.i_enable = 1    ) )  ";
                 }
             }
             if (@$_REQUEST["i_budget_yearEn"] > 0) {
-                $wh .= " AND a.i_pr_year = " . $_REQUEST["i_budget_yearEn"];
+                $wh .= " AND a.i_pr_year = " . sqlInt($_REQUEST["i_budget_yearEn"]);
             }
             if (@$_REQUEST["dc_cost_id"] > 0 && !$isAuditViewAll && !in_array($_SESSION['dc_cost_id'], [38, 3])) {
-                $wh .= " AND a.dc_cost2_id = " . $_REQUEST["dc_cost_id"];
+                $wh .= " AND a.dc_cost2_id = " . sqlInt($_REQUEST["dc_cost_id"]);
             }
             if (@$_REQUEST["dc_sub_cost_id"] > 0) {
-                $wh .= " AND a.dc_sub_cost_id = " . $_REQUEST["dc_sub_cost_id"];
+                $wh .= " AND a.dc_sub_cost_id = " . sqlInt($_REQUEST["dc_sub_cost_id"]);
             }
             if (@$_REQUEST["i_budget_year_overlap"] > 0) {
-                $wh .= " AND a.i_yyyy = " . $_REQUEST["i_budget_year_overlap"];
+                $wh .= " AND a.i_yyyy = " . sqlInt($_REQUEST["i_budget_year_overlap"]);
             }
             if (@$_REQUEST["dc_expense_budget_type_id"] > 0) {
-                $wh .= " AND a.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+                $wh .= " AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"]);
             }
             if (@$_REQUEST["i_enabled"] > 0) {
-                $wh .= " AND a.i_enabled = " . $_REQUEST["i_enabled"];
+                $wh .= " AND a.i_enabled = " . sqlInt($_REQUEST["i_enabled"]);
             }
             if (@$_REQUEST["sp_emp_id"] > 0) {
-                $wh .= " AND a.sp_emp_id =  " . $_REQUEST["sp_emp_id"];
+                $wh .= " AND a.sp_emp_id =  " . sqlInt($_REQUEST["sp_emp_id"]);
             }
             if (@$_REQUEST["tor_type_id"] > 0) {
-                $wh .= " AND a.tor_type_id =  " . $_REQUEST["tor_type_id"];
+                $wh .= " AND a.tor_type_id =  " . sqlInt($_REQUEST["tor_type_id"]);
             }
             if (@$_REQUEST["i_type_contract"] > 0) {
-                $wh .= " AND  a.i_type_contract  = " . $_REQUEST["i_type_contract"];
+                $wh .= " AND  a.i_type_contract  = " . sqlInt($_REQUEST["i_type_contract"]);
             }
             if (@$_REQUEST["sp_tor_status_id"] > 0) {
-                $wh .= " AND    a.tor_status_id  = " . $_REQUEST["sp_tor_status_id"];
+                $wh .= " AND    a.tor_status_id  = " . sqlInt($_REQUEST["sp_tor_status_id"]);
             }
             if (@$_REQUEST["f_total_amtPr"] > 0) {
                 $wh .= " AND  a.f_total_amt  = " . str_replace(",", "", $_REQUEST["f_total_amtPr"]);

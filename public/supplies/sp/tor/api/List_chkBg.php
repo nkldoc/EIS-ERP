@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -13,9 +14,9 @@ $data = array();
 $con = null;
 
 if ($_REQUEST["i_yyyy"] && $_REQUEST['dc_expense_budget_type_id'] && $_REQUEST['dc_expense_id']) {
-    $i_yyyy = $_REQUEST["i_yyyy"] ?? null;
-    $dc_expense_budget_type_id = $_REQUEST['dc_expense_budget_type_id'] ?? null; //null
-    $dc_expense_id = $_REQUEST['dc_expense_id'] ?? null; //null
+    $i_yyyy = sqlIdSafe($_REQUEST["i_yyyy"] ?? null);
+    $dc_expense_budget_type_id = sqlIdSafe($_REQUEST['dc_expense_budget_type_id'] ?? null); //null
+    $dc_expense_id = sqlIdSafe($_REQUEST['dc_expense_id'] ?? null); //null
 
     $sql = "select * from (
                     SELECT

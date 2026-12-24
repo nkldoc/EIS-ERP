@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -111,7 +112,7 @@ if ($_REQUEST["type"] == "po_working_imp_hdr") {
 } else if ($_REQUEST["type"] == "po_working_dtl") {
 
 	$con .= (@$_REQUEST["i_status"] == 1) ? " AND a.i_status_last = 1" : "";
-	$con .= (@$_REQUEST["hdr_id"] > 0) ? " AND a.po_working_hdr_id IN (SELECT aa.po_working_hdr_id FROM dbo.po_working_hdr aa WHERE aa.po_working_imp_hdr_id = {$_REQUEST["hdr_id"]})" : "";
+	$con .= (@$_REQUEST["hdr_id"] > 0) ? " AND a.po_working_hdr_id IN (SELECT aa.po_working_hdr_id FROM dbo.po_working_hdr aa WHERE aa.po_working_imp_hdr_id = " . sqlInt($_REQUEST["hdr_id"] ?? null) . ")" : "";
 
 	$sqlMain = "
 		SET NOCOUNT ON

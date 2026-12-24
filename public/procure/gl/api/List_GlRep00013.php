@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -41,24 +42,24 @@ function List_QueryParam() {
   
 	$conDate = $conBookGL = "";
 	if($_REQUEST["date_start"] != "" && $_REQUEST["date_end"] != "") {
-		$conDate	.= " aa.d_save_date between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
+		$conDate	.= " aa.d_save_date between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
 	}
 	
 	if($_REQUEST["i_book_type"] != 4){
-		$conBookGL .= " AND aa.gl_dc_book_type_id = ".$_REQUEST["i_book_type"];
+		$conBookGL .= " AND aa.gl_dc_book_type_id = " . sqlInt($_REQUEST["i_book_type"] ?? null);
 	} 
 	
 	$sqlMain = "	
-				DECLARE @d_save_date_start VARCHAR(100) = '{$_REQUEST["date_start"]}';
-				DECLARE @d_save_date_end VARCHAR(100) = '{$_REQUEST["date_end"]}';
+				DECLARE @d_save_date_start VARCHAR(100) = '" . sqlStr($_REQUEST["date_start"] ?? null) . "';
+				DECLARE @d_save_date_end VARCHAR(100) = '" . sqlStr($_REQUEST["date_end"] ?? null) . "';
 				
 				DECLARE @mm_s INT 	= ''; 
 				DECLARE @yyyy_s INT = ''; 
 					
 				SET NOCOUNT ON
 
-				SELECT 	   @mm_s = substring(cast('{$_REQUEST["date_start"]}' as varchar(50)),6,2)
-						,@yyyy_s = substring(cast('{$_REQUEST["date_start"]}' as varchar(50)),1,4);				
+				SELECT 	   @mm_s = substring(cast('" . sqlStr($_REQUEST["date_start"] ?? null) . "' as varchar(50)),6,2)
+						,@yyyy_s = substring(cast('" . sqlStr($_REQUEST["date_start"] ?? null) . "' as varchar(50)),1,4);				
 				
 				SELECT *
 				INTO #temp_data

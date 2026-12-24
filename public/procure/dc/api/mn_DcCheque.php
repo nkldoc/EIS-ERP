@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -8,7 +9,7 @@ $db		= new DatabaseServer();
 $date	= new i_date();
 $util	= new apiUtil();
 
-$id			= @$_REQUEST["id"];
+$id			= sqlIdSafe(@$_REQUEST["id"]);
 $mode		= @$_REQUEST["mode"];
 
 $table		= "dc_cheque";
@@ -78,7 +79,7 @@ switch ($mode) {
 
 		$c_show = $db->GetDataBySQL("SELECT a.c_cheque+' '+b.c_short AS c_show
 									FROM dc_cheque a
-										INNER JOIN vw_dc_bank_acc_company_full b ON {$_REQUEST["dc_bank_acc_company_id"]} = b.dc_bank_acc_company_id
+										INNER JOIN vw_dc_bank_acc_company_full b ON " . sqlInt($_REQUEST["dc_bank_acc_company_id"] ?? null) . " = b.dc_bank_acc_company_id
 									WHERE a.dc_cheque_id = ?", array($id));
 
 		$data["dc_bank_acc_company_id"]			= $_REQUEST["dc_bank_acc_company_id"];

@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -78,7 +79,7 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 	// 		LEFT JOIN dbo.bg_expense e ON b.bg_expense_id = e.bg_expense_id
 	// 		LEFT JOIN dbo.dc_expense_budget_type f ON b.dc_expense_budget_type_id = f.dc_expense_budget_type_id
 	// 	WHERE a.i_enable = 1 AND d.d_doc_date IS NOT NULL
-	// 		AND a.i_status_last = {$_REQUEST["i_status_before"]};
+	// 		AND a.i_status_last = " . sqlInt($_REQUEST["i_status_before"] ?? null) . ";
 
 	// 	/* DATA CHEQUE */
 	// 	SELECT
@@ -182,7 +183,7 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 			LEFT JOIN dbo.bg_expense e ON b.bg_expense_id = e.bg_expense_id
 			LEFT JOIN dbo.dc_expense_budget_type f ON b.dc_expense_budget_type_id = f.dc_expense_budget_type_id
 		WHERE a.i_enable = 1 AND d.d_doc_date IS NOT NULL
-			AND a.i_status_last = {$_REQUEST["i_status_before"]};
+			AND a.i_status_last = " . sqlInt($_REQUEST["i_status_before"] ?? null) . ";
 		
 		/* DATA CHEQUE */
 		SELECT

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -16,9 +17,9 @@ if(@$_POST["type"] == "check_ref") {
 	$data	= null;
 	
 	if($_POST["mode"] == "EDIT") {
-		$con	.= " AND dc_cnt_id != ".$_POST["id"]."";
+		$con	.= " AND dc_cnt_id != " . sqlInt($_POST["id"]) . "";
 	}
-	$sql	= "SELECT * FROM dc_cnt WHERE i_enable = ? AND i_delete = ? AND c_ref_value = '".$_POST["value"]."' ".$con;
+	$sql	= "SELECT * FROM dc_cnt WHERE i_enable = ? AND i_delete = ? AND c_ref_value = '" . sqlStr($_POST["value"]) . "' ".$con;
 	$stmt = $db->QueryParam($sql, array(AR_CONTACT_PERSONAL_TYPE1, AR_CONTACT_PERSONAL_TYPE2));
 	if(sqlsrv_has_rows($stmt)) {
 		while($row =$db->Fetch($stmt)) {
@@ -39,9 +40,9 @@ if(@$_POST["type"] == "check_ref") {
 	$data	= null;
 	
 	if($_POST["mode"] == "EDIT") {
-		$con	.= " AND dc_cnt_id != ".$_POST["id"]."";
+		$con	.= " AND dc_cnt_id != " . sqlInt($_POST["id"]) . "";
 	}
-	$sql	= "SELECT * FROM dc_cnt WHERE i_enable = ? AND i_delete = ? AND c_tax_value = '".$_POST["value"]."' ".$con;
+	$sql	= "SELECT * FROM dc_cnt WHERE i_enable = ? AND i_delete = ? AND c_tax_value = '" . sqlStr($_POST["value"]) . "' ".$con;
 	$stmt = $db->QueryParam($sql, array(1, 2));
 	if(sqlsrv_has_rows($stmt)) {
 		while($row =$db->Fetch($stmt)) {
@@ -59,9 +60,9 @@ if(@$_POST["type"] == "check_ref") {
 	exit;
 } else if(@$_POST["type"] == "check_trans_acc_tb") {
 	$con	= null;
-	$con	.= " AND dc_cnt_id = ".$_REQUEST["dc_cnt_id"]."";
+	$con	.= " AND dc_cnt_id = " . sqlInt($_REQUEST["dc_cnt_id"]) . "";
 	if($_POST["mode"] == "EDIT_BANK") {
-		$con	.= " AND dc_bank_acc_id != ".$_POST["id"]." ";
+		$con	.= " AND dc_bank_acc_id != " . sqlInt($_POST["id"]) . " ";
 	}
 	$con	.= " AND i_type = ".DC_BANK_ACC_TYPE_CNT." "; // ( 1 = สำหรับบริษัท, 2 = สำหรับพนักงาน, 3 = สำหรับผู้ขาย/ผู้รับจ้าง )
 	$sql	= "SELECT * FROM dc_bank_acc WHERE i_trans_acc_tb = ? AND i_delete = 2 ".$con;
@@ -71,9 +72,9 @@ if(@$_POST["type"] == "check_ref") {
 	exit;
 } else if(@$_POST["type"] == "check_main") {
 		$con	= null;
-		$con	.= " AND dc_cnt_id = ".$_REQUEST["dc_cnt_id"]."";
+		$con	.= " AND dc_cnt_id = " . sqlInt($_REQUEST["dc_cnt_id"]) . "";
 		if($_POST["mode"] == "EDIT_BANK") {
-			$con	.= "AND dc_bank_acc_id != ".$_POST["id"]."";
+			$con	.= "AND dc_bank_acc_id != " . sqlInt($_POST["id"]) . "";
 		}
 		$con	.= " AND i_type = ".DC_BANK_ACC_TYPE_CNT." "; // ( 1 = สำหรับบริษัท, 2 = สำหรับพนักงาน, 3 = สำหรับผู้ขาย/ผู้รับจ้าง )
 		$sql	= "SELECT * FROM dc_bank_acc WHERE i_main = ? AND i_delete = 2 ".$con;
@@ -94,7 +95,7 @@ if(@$_POST["type"] == "check_ref") {
 // ========================= S A V E =============================== //
 
 $mode		= @$_REQUEST["mode"];
-$id			= @$_REQUEST["id"];
+$id			= sqlIdSafe(@$_REQUEST["id"]);
 $table		= "dc_cnt";
 
 $data		= array();

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -12,8 +13,8 @@ $con	= null;
 if($_REQUEST["type"] == "dc_cheque") {
 	
 	if(@$_REQUEST["dc_bank_acc_company_id_source"] > 0 && @$_REQUEST["dc_bank_acc_company_id_target"] > 0) {
-		$con	.=	" AND (a.dc_bank_acc_company_id = ".$_REQUEST["dc_bank_acc_company_id_source"]
-					." OR a.dc_bank_acc_company_id = ".$_REQUEST["dc_bank_acc_company_id_target"].")";
+		$con	.=	" AND (a.dc_bank_acc_company_id = " . sqlInt($_REQUEST["dc_bank_acc_company_id_source"] ?? null)
+					." OR a.dc_bank_acc_company_id = " . sqlInt($_REQUEST["dc_bank_acc_company_id_target"] ?? null) . ")";
 	}
 	
 	$sqlMain	= "	SELECT * FROM dc_cheque a

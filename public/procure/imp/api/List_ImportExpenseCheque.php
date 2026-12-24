@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -40,13 +41,13 @@ if ($_REQUEST["type"] == "imp_expense_hdr" || $_REQUEST["type"] == "imp_expense_
 	if ($mode == "SEARCH") {
 
 		if ($_REQUEST["value"] != "") {
-			$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		if ($_REQUEST["d_doc_date1"] != "" && $_REQUEST["d_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con .= " AND a.dc_expense_budget_type_id=" . $_REQUEST["dc_expense_budget_type_id"];
+			$con .= " AND a.dc_expense_budget_type_id=" . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 		}
 	}
 
@@ -75,7 +76,7 @@ if ($_REQUEST["type"] == "imp_expense_hdr" || $_REQUEST["type"] == "imp_expense_
 					,CONVERT(VARCHAR, a.d_update, 120) AS d_update
 					,(SELECT c_name FROM dc_cost aa WHERE dc_cost_id = a.dc_user_update_cost_id) AS dc_user_update_cost
 				INTO #TemData
-				FROM {$_REQUEST["type"]} a
+				FROM " . sqlIdent($_REQUEST["type"] ?? null) . " a
 					INNER JOIN gl_tran_hdr b ON a.gl_tran_hdr_id = b.gl_tran_hdr_id
 				WHERE (b.i_is_post = 3 OR b.i_is_post = 2) AND a.i_enable = 1
 					{$con}
@@ -125,13 +126,13 @@ if ($_REQUEST["type"] == "imp_expense_hdr" || $_REQUEST["type"] == "imp_expense_
 	exit;
 } else if ($_REQUEST["type"] == "imp_expense_dtl" || $_REQUEST["type"] == "imp_expense_vsn_dtl") {
 
-	$tableHdr	= $_REQUEST["table"] . "_hdr";
-	$tableDtl	= $_REQUEST["table"] . "_dtl";
+	$tableHdr	= sqlIdent($_REQUEST["table"] ?? '') . "_hdr";
+	$tableDtl	= sqlIdent($_REQUEST["table"] ?? '') . "_dtl";
 
 	$fldSql		= "";
 
 	if ($_REQUEST["value"] != "") {
-		$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+		$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 	}
 	if ($_REQUEST["i_cheque"] == 1) {
 		$con .= " AND ISNULL(c.{$tableDtl}_cheque_id,0) = 0";
@@ -169,8 +170,8 @@ if ($_REQUEST["type"] == "imp_expense_hdr" || $_REQUEST["type"] == "imp_expense_
 		FROM dc_bank_acc_company a
 			INNER JOIN dc_bank_branch b ON a.dc_bank_branch_id = b.dc_bank_branch_id
 		WHERE
-		dc_bank_acc_company_id IN (SELECT dc_bank_acc_company_id_source FROM {$tableHdr} WHERE {$tableHdr}_id=" . $_REQUEST["id"] . ")
-		OR dc_bank_acc_company_id IN (SELECT dc_bank_acc_company_id_target FROM {$tableHdr} WHERE {$tableHdr}_id=" . $_REQUEST["id"] . ")
+		dc_bank_acc_company_id IN (SELECT dc_bank_acc_company_id_source FROM {$tableHdr} WHERE {$tableHdr}_id=" . sqlInt($_REQUEST["id"] ?? null) . ")
+		OR dc_bank_acc_company_id IN (SELECT dc_bank_acc_company_id_target FROM {$tableHdr} WHERE {$tableHdr}_id=" . sqlInt($_REQUEST["id"] ?? null) . ")
 		ORDER BY b.c_name;";
 
 	$ww = $db->QueryParam($sqlBranch, array());
@@ -385,10 +386,10 @@ if ($_REQUEST["type"] == "imp_expense_hdr" || $_REQUEST["type"] == "imp_expense_
 	exit;
 } else if ($_REQUEST["type"] == "cheque") {
 
-	$tableHdr	= $_REQUEST["table"] . "_hdr";
-	$HdrPk		= $_REQUEST["table"] . "_hdr_id";
-	$tableDtl	= $_REQUEST["table"] . "_dtl";
-	$DtlPk		= $_REQUEST["table"] . "_dtl_id";
+	$tableHdr	= sqlIdent($_REQUEST["table"] ?? '') . "_hdr";
+	$HdrPk		= sqlIdent($_REQUEST["table"] ?? '') . "_hdr_id";
+	$tableDtl	= sqlIdent($_REQUEST["table"] ?? '') . "_dtl";
+	$DtlPk		= sqlIdent($_REQUEST["table"] ?? '') . "_dtl_id";
 
 	$sqlTempTable = "	
 		SELECT
@@ -406,7 +407,7 @@ if ($_REQUEST["type"] == "imp_expense_hdr" || $_REQUEST["type"] == "imp_expense_
 			LEFT JOIN dc_bank_acc_company b ON x.dc_bank_acc_company_id_source = b.dc_bank_acc_company_id
 			LEFT JOIN dc_bank_deposit_type c ON b.dc_bank_deposit_type_id = c.dc_bank_deposit_type_id
 			LEFT JOIN dc_cheque d ON a.dc_cheque_id = d.dc_cheque_id
-		WHERE z.{$DtlPk} = " . $_REQUEST["dtl_id"];
+		WHERE z.{$DtlPk} = " . sqlInt($_REQUEST["dtl_id"] ?? null);
 
 	$sqlMain = "SELECT * FROM ({$sqlTempTable}) a ORDER BY a.numrow";
 

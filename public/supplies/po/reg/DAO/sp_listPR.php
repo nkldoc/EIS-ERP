@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -261,10 +262,10 @@ $i = $start + 1;
         , 6 => '<span style="color:blue"></span>'
     );
 
-    $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+    $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
     $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
     $i_pa = $_REQUEST["i_pa"] ?? null; // status id
-    $sp_tor_id = $_REQUEST["sp_tor_id"] ?? null; // status
+    $sp_tor_id = sqlIdSafe($_REQUEST["sp_tor_id"] ?? null); // status
 
 
     $step = (!empty($tor_status_id)) ? $tor_status_id : 0;
@@ -272,13 +273,13 @@ $i = $start + 1;
     $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
 
   /*  if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+        $wh .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . sqlInt($_REQUEST['tor_type_id'] ?? null) : "";
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
 
         if ($_REQUEST['i_post1'] == 1) {
-            $wh .= " and a.sp_emp_id =" . $_REQUEST['sp_emp_id'];
+            $wh .= " and a.sp_emp_id =" . sqlInt($_REQUEST['sp_emp_id'] ?? null);
         }
         if ($i_post != 0) {
             if ($i_post == 1) {
@@ -328,7 +329,7 @@ $i = $start + 1;
                                 inner join  sp_tor_contract a  on aa.tor_id =sp_tor_id 
                                 inner join sp_tor_hdr_period b on a.sp_tor_contract_id  = b.sp_tor_contract_id 
                                 inner join sp_check_period_hdr c on b.sp_tor_contract_id = c.sp_tor_contract_id
-                                where      aa.i_type_bg = 5  and aa.tor_id =  {$sp_tor_id} ";
+                                where      aa.i_type_bg = 5  and aa.tor_id =  " . sqlInt($sp_tor_id) . " ";
                                         
     $stmt = $db->QueryParam($sqlTempTable,$arrParam);
     $i = $start + 1;

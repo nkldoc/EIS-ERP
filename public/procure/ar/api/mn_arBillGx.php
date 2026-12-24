@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -31,7 +32,7 @@ switch ($mode) {
 		} else {
 			$i_success_gx = $db->GetDataBySQL("
 				SELECT DISTINCT i_success_gx FROM dbo.ar_bill_log
-				WHERE d_action_date BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';", array());
+				WHERE d_action_date BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';", array());
 			if ($i_success_gx == 1) {
 				$msg = "ประมวลรายการ {$c_name} แล้ว";
 			}
@@ -42,8 +43,8 @@ switch ($mode) {
 				$sql = "
 					BEGIN TRANSACTION;
 					EXEC SP_AR_PROCESS_BILL_GX
-						'{$_REQUEST["d_start"]} 00:00:00.000',
-						'{$_REQUEST["d_end"]} 23:59:59.000',
+						'" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000',
+						'" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000',
 						{$_SESSION["user_id"]},
 						{$_SESSION["dc_cost_id"]};
 					COMMIT TRANSACTION;";

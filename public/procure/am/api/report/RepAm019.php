@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -35,12 +36,12 @@ $date 	= new i_date();
 ########################################################################## 
 //print_r($_REQUEST);exit;
 //iSearch
-$am_ins_hdr_id = $_REQUEST["am_ins_hdr_id"];
-$dc_ins_town_hdr_id = $_REQUEST["dc_ins_town_hdr_id"];
+$am_ins_hdr_id = sqlIdSafe($_REQUEST["am_ins_hdr_id"]);
+$dc_ins_town_hdr_id = sqlIdSafe($_REQUEST["dc_ins_town_hdr_id"]);
 $i_is_method = $_REQUEST["i_is_method"];
-$dc_building_id = $_REQUEST["dc_building_id"];
-$i_start_month = $_REQUEST["i_month"];
-$i_start_year = $_REQUEST["i_year"];
+$dc_building_id = sqlIdSafe($_REQUEST["dc_building_id"]);
+$i_start_month = sqlIdSafe($_REQUEST["i_month"]);
+$i_start_year = sqlIdSafe($_REQUEST["i_year"]);
 //===========================================
 $txtBuild = $db->GetDataBySQL("select c_code+' '+c_name from dc_building where dc_building_id = ?", array($dc_building_id));
 $txtTownHdr = $db->GetDataBySQL("select c_name from dc_ins_town_hdr where dc_ins_town_hdr_id = ?", array($dc_ins_town_hdr_id));
@@ -90,12 +91,12 @@ function genReportByType($i_type, $dc_building_id, $dc_ins_town_hdr_id, $type_na
     
     if ($dc_building_id > 0)
     {
-        $sqlWhere .= " and a.dc_building_id = {$dc_building_id} ";
+        $sqlWhere .= " and a.dc_building_id = " . sqlInt($dc_building_id) . " ";
     }
     
     if ($dc_ins_town_hdr_id > 0)
     {
-        $sqlWhere .= " and a.dc_ins_town_hdr_id = {$dc_ins_town_hdr_id} ";
+        $sqlWhere .= " and a.dc_ins_town_hdr_id = " . sqlInt($dc_ins_town_hdr_id) . " ";
     }
     //========== end gen where =========
     

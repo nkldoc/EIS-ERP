@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -28,8 +29,8 @@ function List_QueryParam()
 	// if ($_REQUEST['i_qualify'] > '0') {
 	// 	$con .= ' AND isnull(a.i_cal,0) = ' . ($_REQUEST['i_qualify'] == 2 ? '0' : '1');
 	// }
-$i_year = $_REQUEST['i_year'] ;
-$i_month = $_REQUEST['i_month'] ;
+$i_year = sqlIdSafe($_REQUEST['i_year']) ;
+$i_month = sqlIdSafe($_REQUEST['i_month']) ;
 $i_qualify = $_REQUEST['i_qualify'] ;
 $mm_start = $_REQUEST['mm_start'] ;
 $yyyy_start = $_REQUEST['yyyy_start'] ;

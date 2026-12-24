@@ -1,4 +1,5 @@
 <?php 
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -31,10 +32,10 @@ if( $_REQUEST["type"] == "imp_expense_approve" ) {
 	if($mode == "SEARCH") {
 		
 		if( $_REQUEST["value"] != "" ) {
-			$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}		
 		if($_REQUEST["d_doc_date1"] != "" && $_REQUEST["d_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		} 
 	}
 
@@ -173,7 +174,7 @@ if( $_REQUEST["type"] == "imp_expense_approve" ) {
 					INNER JOIN dbo.{$tb}_dtl b ON a.{$tb}_hdr_id = b.{$tb}_hdr_id
 					INNER JOIN dbo.{$tb}_dtl_cheque c ON b.{$tb}_dtl_id = c.{$tb}_dtl_id
 					INNER JOIN dbo.dc_cheque d ON c.dc_cheque_id = d.dc_cheque_id
-				WHERE b.{$tb}_dtl_id = {$_REQUEST["dtl_id"]}
+				WHERE b.{$tb}_dtl_id = " . sqlInt($_REQUEST["dtl_id"] ?? null) . "
 					AND c.i_status = 1
 				ORDER BY d.c_cheque;";
 

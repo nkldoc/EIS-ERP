@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -33,12 +34,12 @@ if( $_REQUEST["type"] == "gl_tran_dtl" ) {
     
     if($mode == "SEARCH") {
         
-        if($_REQUEST["f_money"] != "") { $con .= " AND (a.f_dr = {$_REQUEST["f_money"]} OR a.f_cr = {$_REQUEST["f_money"]})"; }
-        if($_REQUEST["c_code"] != "") { $con .= " AND a.c_code LIKE '%".$_REQUEST["c_code"]."%' "; }
-        if($_REQUEST["dc_expense_budget_type_id"] > 0) { $con .= " AND a.dc_expense_budget_type_id = ".$_REQUEST["dc_expense_budget_type_id"]; }
-        if($_REQUEST["dc_acc_id"] > 0) { $con .= " AND a.dc_acc_id = ".$_REQUEST["dc_acc_id"]; }
+        if($_REQUEST["f_money"] != "") { $con .= " AND (a.f_dr = " . sqlNum($_REQUEST["f_money"] ?? null) . " OR a.f_cr = " . sqlNum($_REQUEST["f_money"] ?? null) . ")"; }
+        if($_REQUEST["c_code"] != "") { $con .= " AND a.c_code LIKE '%" . sqlStr($_REQUEST["c_code"] ?? null) . "%' "; }
+        if($_REQUEST["dc_expense_budget_type_id"] > 0) { $con .= " AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null); }
+        if($_REQUEST["dc_acc_id"] > 0) { $con .= " AND a.dc_acc_id = " . sqlInt($_REQUEST["dc_acc_id"] ?? null); }
         if($_REQUEST["d_date1"] != "" && $_REQUEST["d_date2"] != "") {
-            $con	.= " AND a.d_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date2"]}'+' 23:59:59',102)";
+            $con	.= " AND a.d_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date2"] ?? null) . "'+' 23:59:59',102)";
         }
     }
     

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../gl/conf/configGl.php");
@@ -20,11 +21,11 @@ function List_QueryParam()
 	// ========================================================================================== //
  
 	if ($_REQUEST["i_enable"] > 0) {
-		$con .= " AND cc.i_enable = " . $_REQUEST["i_enable"];
+		$con .= " AND cc.i_enable = " . sqlInt($_REQUEST["i_enable"] ?? null);
 	}
  
 	if ($_REQUEST["dc_menu_hdr_id"] > 0) {
-		$con .= " AND cc.dc_menu_hdr_id = " . $_REQUEST["dc_menu_hdr_id"];
+		$con .= " AND cc.dc_menu_hdr_id = " . sqlInt($_REQUEST["dc_menu_hdr_id"] ?? null);
 	}
 
 	$sqlMain	= "	SET NOCOUNT ON

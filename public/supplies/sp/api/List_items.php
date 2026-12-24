@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -21,8 +22,8 @@ $start = @$_REQUEST["start"] ?? null;
 				select * from NMU_ERP..sp_approve_document  */
 if ($_REQUEST['type'] == 'dc_emp_sign_items') { 
     
-      $sp_approval_hdr_id = $_REQUEST["sp_approval_hdr_id"] ?? null;
-      $dc_user_sign_id = $_REQUEST["dc_user_sign_id"] ?? null;
+      $sp_approval_hdr_id = sqlIdSafe($_REQUEST["sp_approval_hdr_id"] ?? null);
+      $dc_user_sign_id = sqlIdSafe($_REQUEST["dc_user_sign_id"] ?? null);
         
      $sqlMain = "[sp_approval_signatures_id]
       ,[sp_approval_hdr_id]

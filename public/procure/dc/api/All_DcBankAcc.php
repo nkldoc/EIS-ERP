@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../conf/configDc.php");
 
@@ -37,7 +38,7 @@ if ($_REQUEST["type"] == "bank") {
 } else if ($_REQUEST["type"] == "bank_branch") {
 	$con	= "";
 	if (@$_REQUEST["dc_bank_id"] != "") {
-		$con	.=	" AND dc_bank_id = " . $_REQUEST["dc_bank_id"] . " ";
+		$con	.=	" AND dc_bank_id = " . sqlInt($_REQUEST["dc_bank_id"] ?? null) . " ";
 	}
 	$sqlMain	= "	SELECT * FROM dc_bank_branch WHERE i_enable = ? AND i_delete = ? {$con} ORDER BY c_name";
 	$stmt = $db->QueryParam($sqlMain, array(1, 2));

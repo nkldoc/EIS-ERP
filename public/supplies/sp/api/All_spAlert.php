@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include_once("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -38,7 +39,7 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
                 ) as c_name"
             . " FROM dbo.sp_bg_billing_dtl"
             . " WHERE i_enabled = ?"
-            . " and '{$d_doc_arrive_dt}' between d_start_date and d_end_date"
+            . " and '" . sqlStr($d_doc_arrive_dt) . "' between d_start_date and d_end_date"
             . " ORDER BY c_name";
     $arrParam = array(STATUS_ENABLE);
 // echo $sqlMain;
@@ -98,7 +99,7 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
         }
     }
 } else if ($_REQUEST["type"] == "sp_tor_work") { //[sp_type_status_id]
-    $sp_type_status_id = $_REQUEST["sp_type_status_id"] ?? NULL;
+    $sp_type_status_id = sqlIdSafe($_REQUEST["sp_type_status_id"] ?? NULL);
     $sqlMain = "SELECT sp_tor_work_id as id ,c_name,score,i_group,sp_cate_id FROM dbo.sp_tor_work WHERE i_enabled = ? and sp_type_status_id = ? ORDER BY sp_type_status_id";
     $arrParam = array(STATUS_ENABLE, $sp_type_status_id);
     $stmt = $db->QueryParam($sqlMain, $arrParam);
@@ -123,7 +124,7 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
         }
     }
 } else if ($_REQUEST["type"] == "sp_type_guarantee") { //[sp_type_status_id]
-    $sp_type_status_id = $_REQUEST["sp_type_status_id"] ?? NULL;
+    $sp_type_status_id = sqlIdSafe($_REQUEST["sp_type_status_id"] ?? NULL);
     $sqlMain = "SELECT cm_receive_type_id as id ,c_name FROM " . DB_CENTER . "cm_receive_type WHERE i_enable = ? and i_type_sp = 1 ORDER BY cm_receive_type_id";
     $arrParam = array(STATUS_ENABLE, $sp_type_status_id);
     $stmt = $db->QueryParam($sqlMain, $arrParam);
@@ -148,7 +149,7 @@ if ($_REQUEST["type"] == "checkBilling") { //[sp_type_status_id]
         }
     }
 } else if ($_REQUEST["type"] == "sp_tor_scores") { //[sp_type_status_id]
-    $sp_tor_id = $_REQUEST["id"] ?? NULL;
+    $sp_tor_id = sqlIdSafe($_REQUEST["id"] ?? NULL);
 
     $sqlMain = "SELECT * from dbo.view_sp_tor_work_socore where i_enabled=? and sp_tor_id=?";
     $arrParam = array(STATUS_ENABLE, $sp_tor_id);

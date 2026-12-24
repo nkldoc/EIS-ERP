@@ -1,4 +1,5 @@
  <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configGl.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -22,8 +23,8 @@ function List_QueryParam() {
 	
 	$totalCount		= 0;
 
-	$dc_acc_id	= explode(";", $_REQUEST['dc_acc_id']);
-	$dc_cost_id	= explode(";", $_REQUEST['dc_cost_id']);
+	$dc_acc_id	= array_map('sqlIdSafe', explode(";", $_REQUEST['dc_acc_id']));
+	$dc_cost_id	= array_map('sqlIdSafe', explode(";", $_REQUEST['dc_cost_id']));
 	$start 			= @$_REQUEST["start"];
 	$limit 			= @$_REQUEST["limit"];
 	
@@ -53,8 +54,8 @@ function List_QueryParam() {
 	 
 $sqlMain = "DECLARE @start int = {$start};
 			DECLARE @limit int = {$limit};
-			DECLARE @i_year INT = {$_REQUEST["year_start"]};
-			DECLARE @i_type INT = {$_REQUEST["i_show"]};
+			DECLARE @i_year INT = " . sqlInt($_REQUEST["year_start"] ?? null) . ";
+			DECLARE @i_type INT = " . sqlInt($_REQUEST["i_show"] ?? null) . ";
 			
 			SET NOCOUNT ON
 			DECLARE @Gl_data TABLE(

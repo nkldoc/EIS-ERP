@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -19,22 +20,22 @@ function List_QueryParam()
 
 	$con = "";
 	if ($_REQUEST["dc_cost_id"] > 0) {
-		$con .= " AND b.dc_cost_id = '{$_REQUEST["dc_cost_id"]}'";
+		$con .= " AND b.dc_cost_id = '" . sqlStr($_REQUEST["dc_cost_id"] ?? null) . "'";
 	}
 	if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-		$con .= " AND b.dc_expense_budget_type_id = '{$_REQUEST["dc_expense_budget_type_id"]}'";
+		$con .= " AND b.dc_expense_budget_type_id = '" . sqlStr($_REQUEST["dc_expense_budget_type_id"] ?? null) . "'";
 	}
 	if ($_REQUEST["bg_expense_id"] > 0) {
-		$con .= " AND b.bg_expense_id = '{$_REQUEST["bg_expense_id"]}'";
+		$con .= " AND b.bg_expense_id = '" . sqlStr($_REQUEST["bg_expense_id"] ?? null) . "'";
 	}
 	if ($_REQUEST["po_creditor_id"] > 0) {
-		$con .= " AND b.po_creditor_id = '{$_REQUEST["po_creditor_id"]}'";
+		$con .= " AND b.po_creditor_id = '" . sqlStr($_REQUEST["po_creditor_id"] ?? null) . "'";
 	}
 	if ($_REQUEST["dc_approve_id"] > 0) {
-		$con .= " AND bb.dc_user_create_id = '{$_REQUEST["dc_approve_id"]}'";
+		$con .= " AND bb.dc_user_create_id = '" . sqlStr($_REQUEST["dc_approve_id"] ?? null) . "'";
 	}
 	if ($_REQUEST["po_parcel_officer_id"] > 0) {
-		$con .= " AND bb.po_parcel_officer_id = '{$_REQUEST["po_parcel_officer_id"]}'";
+		$con .= " AND bb.po_parcel_officer_id = '" . sqlStr($_REQUEST["po_parcel_officer_id"] ?? null) . "'";
 	}
 
 	$sqlMain = "
@@ -61,7 +62,7 @@ function List_QueryParam()
 			LEFT JOIN dc_user g ON  bb.dc_user_create_id = g.dc_user_id
 			LEFT JOIN bg_expense h on b.bg_expense_id = h.bg_expense_id
 		WHERE a.i_enable = 1
-			AND bb.d_doc_date BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'
+			AND bb.d_doc_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'
 		{$con}";
 
 		//echo $sqlMain; exit;

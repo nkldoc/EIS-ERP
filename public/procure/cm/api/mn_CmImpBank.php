@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -119,7 +120,7 @@ switch ( $mode ) {
 			}
 	
 			$sql	= "	SET NOCOUNT ON
-						INSERT INTO {$_REQUEST["table"]}_hdr (".substr($addField, 1).") VALUES (".substr($addValue,1).");
+						INSERT INTO " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr (".substr($addField, 1).") VALUES (".substr($addValue,1).");
 						SELECT @@IDENTITY as id;";
 	
 			$para	= $db->QueryParam($sql, $arrValue);
@@ -134,9 +135,9 @@ switch ( $mode ) {
 			}
 	
 			$arrValue[] = $_REQUEST["id"];
-			$sql		= "UPDATE {$_REQUEST["table"]}_hdr SET ".substr($addField, 1)." WHERE {$_REQUEST["table"]}_hdr_id = ?";
+			$sql		= "UPDATE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr SET ".substr($addField, 1)." WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 	
 		// ============== //
@@ -148,7 +149,7 @@ switch ( $mode ) {
 		
 		if( @$para ) {
 			$re = array("success"					=> true,
-						$_REQUEST["table"]."_hdr_id"	=> $id,
+						sqlIdent($_REQUEST["table"] ?? '') . "_hdr_id"	=> $id,
 						"msg"						=> ""
 			);
 		} else {
@@ -162,14 +163,14 @@ switch ( $mode ) {
 	case "SAVE_DTL" :
 	case "GENCODE" :
 		
-		$db->QueryParam("DELETE {$_REQUEST["table"]}_dtl WHERE {$_REQUEST["table"]}_hdr_id = ?;", array($_REQUEST["id"]));
+		$db->QueryParam("DELETE " . sqlIdent($_REQUEST["table"] ?? null) . "_dtl WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id = ?;", array($_REQUEST["id"]));
 		
 		// ========================= add dtl ========================= //
 		$Arr	= json_decode($_REQUEST["data"], true);
 		foreach( $Arr as $fld ) {
 			
 			// ================== INSERT DTL ================== //
-			$data["{$_REQUEST["table"]}_hdr_id"]			= $_REQUEST["id"];
+			$data["" . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id"]			= $_REQUEST["id"];
 			$data["d_doc_date"]								= $fld["d_doc_date"];
 			$data["teller_id"]								= $fld["teller_id"];
 			$data["transaction_code"]						= $fld["transaction_code"];
@@ -192,7 +193,7 @@ switch ( $mode ) {
 				$addValue	.= ", ?";
 			}
 			
-			$sql	= "INSERT INTO {$_REQUEST["table"]}_dtl (".substr($addField, 1).") VALUES (".substr($addValue,1).");";
+			$sql	= "INSERT INTO " . sqlIdent($_REQUEST["table"] ?? null) . "_dtl (".substr($addField, 1).") VALUES (".substr($addValue,1).");";
 			
 			$db->QueryParam($sql, $arrValue);
 			
@@ -211,9 +212,9 @@ switch ( $mode ) {
 			$msg	= "";
 			
 			$imp	= $db->GetDataBySQL("SELECT
-											a.{$_REQUEST["table"]}_hdr_id
+											a." . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id
 											,a.c_code
-										FROM {$_REQUEST["table"]}_hdr a WHERE {$_REQUEST["table"]}_hdr_id=?;", array($_REQUEST["id"]));
+										FROM " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr a WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id=?;", array($_REQUEST["id"]));
 			
 			if( $imp["c_code"] != "0" && $imp["c_code"] != "" ) {
 				$msg	.= "- เลขที่เอกสารนี้ออกเลขแล้ว <font color='blue'><b>".$imp["c_code"]."</b></font><br>";
@@ -254,7 +255,7 @@ switch ( $mode ) {
 					}
 					
 					$arrValue[] = $_REQUEST["id"];
-					$sql		= "UPDATE {$_REQUEST["table"]}_hdr SET ".substr($addField, 1)." WHERE {$_REQUEST["table"]}_hdr_id = ?";
+					$sql		= "UPDATE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr SET ".substr($addField, 1)." WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id = ?";
 					$para		= $db->QueryParam($sql, $arrValue);
 
 					// ============== //
@@ -283,7 +284,7 @@ switch ( $mode ) {
 
 	case "DELETE" :
 		
-		$c_code	= $db->GetDataBySQL("SELECT c_code FROM {$_REQUEST["table"]}_hdr WHERE {$_REQUEST["table"]}_hdr_id=?;", array($_REQUEST["id"]));
+		$c_code	= $db->GetDataBySQL("SELECT c_code FROM " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id=?;", array($_REQUEST["id"]));
 		if( $c_code != "0" && $c_code != "" ) { // ปรับสถานะเป็นไม่ใช้งาน
 			
 			$data["i_enable"]								= STATUS_DISABLE;
@@ -297,7 +298,7 @@ switch ( $mode ) {
 			}
 			
 			$arrValue[] = $_REQUEST["id"];
-			$sql		= "UPDATE {$_REQUEST["table"]}_hdr SET ".substr($addField, 1)." WHERE {$_REQUEST["table"]}_hdr_id = ?";
+			$sql		= "UPDATE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr SET ".substr($addField, 1)." WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
 			
 			if( $para ) {
@@ -312,8 +313,8 @@ switch ( $mode ) {
 			
 		} else { // ลบจริง
 			
-			$db->QueryParam("DELETE {$_REQUEST["table"]}_dtl WHERE {$_REQUEST["table"]}_hdr_id=?;", array($_REQUEST["id"]));
-			$db->QueryParam("DELETE {$_REQUEST["table"]}_hdr WHERE {$_REQUEST["table"]}_hdr_id=?;", array($_REQUEST["id"]));
+			$db->QueryParam("DELETE " . sqlIdent($_REQUEST["table"] ?? null) . "_dtl WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id=?;", array($_REQUEST["id"]));
+			$db->QueryParam("DELETE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id=?;", array($_REQUEST["id"]));
 
 			$re = array("success"		=> true,
 						"msg"			=> "ลบรายการเรียบร้อย"

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -20,11 +21,11 @@ function List_QueryParam()
 	} else {
 		$DBNAME =  DB_NMU;
 	}
-	$i_year = $_REQUEST["i_year"];
-	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND  a.dc_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
-	$dc_cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND b.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
+	$i_year = sqlIdSafe($_REQUEST["i_year"]);
+	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND  a.dc_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
+	$dc_cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND b.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "" : "";
 
-		$con .=  " AND a.bg_expense_id IN ({$_REQUEST["bg_expense_id"]})";
+		$con .=  " AND a.bg_expense_id IN (" . sqlInt($_REQUEST["bg_expense_id"] ?? null) . ")";
 		$sqlMain = "
 				SET NOCOUNT ON
 				DECLARE @i_year AS numeric = ?;
@@ -64,7 +65,7 @@ function List_QueryParam()
 				left join #sum_withdraw  d on d.pr_id = a.pr_id
 				WHERE a.i_reserve = 1 
 				and a.i_year = @i_year and a.i_enable = 1 and b.i_enabled = 1 and a.i_sys = 1
-				--AND a.bg_expense_id = {$_REQUEST["bg_expense_id"]}
+				--AND a.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null) . "
 				{$con} {$budget1}
         	ORDER BY a.bg_expense_id ;";
 

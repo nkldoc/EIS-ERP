@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -33,7 +34,7 @@ $db->BeginTran();
      
     case "CONTRACT_REQUEST":
 
-        $re_id  = $_REQUEST["sp_tor_id"] ?? null;     
+        $re_id  = sqlIdSafe($_REQUEST["sp_tor_id"] ?? null);     
         $arrParam[] = 1; //Request 1 
         $arrParam[] = $data["dc_user_update_id"];
         $arrParam[] = $data["dc_user_update_cost_id"];
@@ -51,7 +52,7 @@ $db->BeginTran();
         break; 
     case "CONTRACT_RETURN":
 
-        $re_id  = $_REQUEST["sp_tor_id"] ?? null;     
+        $re_id  = sqlIdSafe($_REQUEST["sp_tor_id"] ?? null);     
         $arrParam[] = 2; //Request 1 
         //อัพเดท ไวเพื่อต้องการรับรู้ว่าเงินอุดหนุนได้ถูกจองเรียบร้อยแล้ว = 2 
         $arrParam[] = $data["dc_user_update_id"];

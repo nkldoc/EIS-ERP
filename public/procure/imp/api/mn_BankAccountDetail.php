@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -122,7 +123,7 @@ switch ( $mode ) {
 					where imp_bank_account_detail_hdr_id = ?";
 		$dc_acc_id = $db->GetDataBySQL($sql_acc, array($_REQUEST["hdr_id"]));
 		
-		$sql		= "DELETE FROM {$table} WHERE imp_bank_account_detail_hdr_id = ".$_REQUEST["hdr_id"]."; ";
+		$sql		= "DELETE FROM {$table} WHERE imp_bank_account_detail_hdr_id = " . sqlInt($_REQUEST["hdr_id"] ?? null) . "; ";
 		$para		= $db->QueryParam($sql, array());
 		if($para) {
 	
@@ -189,7 +190,7 @@ switch ( $mode ) {
 		$arrParam = array($data["id"]);
 		$stmt = $db->QueryParam($sql, $arrParam);
 		
-		$log = "DELETE imp_bank_account_detail_hdr & imp_bank_account_detail_dtl By hdr_id={$data["id"]}";
+		$log = "DELETE imp_bank_account_detail_hdr & imp_bank_account_detail_dtl By hdr_id=" . sqlInt($data["id"] ?? null) . "";
 		if ($stmt)
 		{
 			$db->CommitTran();

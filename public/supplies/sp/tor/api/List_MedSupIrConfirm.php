@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -36,8 +37,8 @@ $arrParam = array();
 if ($type == "medsup_ir_confirm") {
     $wh = " and s.i_enabled = 1";
     if ($act == "SEARCH") {
-        $wh .= (!empty($_REQUEST['c_contract_code'])) ? " and s.c_contract_code like '%" . $_REQUEST['c_contract_code'] . "%'" : "";
-        $wh .= (!empty($_REQUEST['c_arrive_code'])) ? " and s.c_arrive_code like '%" . $_REQUEST['c_arrive_code'] . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_contract_code'])) ? " and s.c_contract_code like '%" . sqlStr($_REQUEST['c_contract_code'] ?? null) . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_arrive_code'])) ? " and s.c_arrive_code like '%" . sqlStr($_REQUEST['c_arrive_code'] ?? null) . "%'" : "";
     }
 
     $sqlTempTable = "select s.sp_medsup_ir_confirm_hdr_id

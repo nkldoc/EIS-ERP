@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -39,9 +40,9 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 	if ($mode == "SEARCH") {
 
 		if ($_REQUEST["filter"] == "c_code_ref") {
-			$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_approve") {
-			$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		// if ($_REQUEST["value"] != "") {
 		// 	$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
@@ -50,7 +51,7 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 		// 	// 			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}'+' 23:59:59',102)";
 		// 	// 		}
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con .= " AND b.dc_expense_budget_type_id=" . $_REQUEST["dc_expense_budget_type_id"];
+			$con .= " AND b.dc_expense_budget_type_id=" . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 		}
 		// 	// 		if ($_REQUEST["i_post"] > 0) {
 		// 	// 			$con .= " AND a.i_post=" . $_REQUEST["i_post"];
@@ -70,9 +71,9 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 		FROM dbo.po_working_hdr a
 			INNER JOIN dbo.po_working_dtl b ON a.po_working_hdr_id = b.po_working_hdr_id
 			LEFT JOIN dbo.po_working_item c ON a.po_working_hdr_id = c.po_working_hdr_id
-				AND c.i_status = {$_REQUEST["i_status_before"]}
+				AND c.i_status = " . sqlInt($_REQUEST["i_status_before"] ?? null) . "
 		WHERE a.i_enable = 1 AND c.d_doc_date IS NOT NULL
-			AND a.i_status_last = {$_REQUEST["i_status_before"]}
+			AND a.i_status_last = " . sqlInt($_REQUEST["i_status_before"] ?? null) . "
 			AND c.i_is_url_pdf_hdr IS NULL;
 		
 		SELECT

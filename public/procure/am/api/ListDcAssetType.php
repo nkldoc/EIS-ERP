@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../conf/config_am.php");
@@ -7,7 +8,7 @@ $db = new DatabaseServer();
 $table	= "vw_dc_asset_type";
 
 $mode	= @$_REQUEST["mode"]; 
-$ref_id = @$_REQUEST["ref_id"];
+$ref_id = sqlIdSafe(@$_REQUEST["ref_id"]);
 
 if (!get($mode))	{   $mode 	= "ListTree"; }
 if (!get($ref_id))	{   $ref_id 	= 0; }

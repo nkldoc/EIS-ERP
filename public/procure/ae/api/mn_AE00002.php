@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -88,7 +89,7 @@ switch ($mode) {
 				$sql		= "UPDATE gl_dc_group_admin_hdr SET ".substr($addField, 1)." WHERE gl_dc_group_admin_hdr_id = ?";
 				
 				$para	= $db->QueryParam($sql, $arrValue);
-				$id		= $_REQUEST["id"];
+				$id		= sqlIdSafe($_REQUEST["id"]);
 			}
 			
 			// ============== //
@@ -158,7 +159,7 @@ switch ($mode) {
 		
 		$para	= $db->QueryParam($sql, $arrValue);
 		
-		$id	= $_REQUEST["id"];
+		$id	= sqlIdSafe($_REQUEST["id"]);
 		
 		if($para) {
 			$re = array(	"success"	=> true,

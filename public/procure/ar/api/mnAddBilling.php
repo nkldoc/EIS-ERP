@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -161,7 +162,7 @@ switch ($mode) {
 	
     case "GENCODE2" :    
 	
-	$ret_id 	= $_REQUEST["id"];  	
+	$ret_id 	= sqlIdSafe($_REQUEST["id"]);  	
     $f1 = $db->GetDataBySQL("select 
 			(select top 1 dc_cost_id from ar_so_hdr where ar_so_hdr_id=ar_bill_invoice_hdr.ar_so_hdr_id) as dc_cost_id 
 			,right(c_yyyy_mm,4) as yymm
@@ -267,7 +268,7 @@ switch ($mode) {
 	$data["yymm"]           = $f1["yymm"]; 
 	$data["dc_cost_id"]     = $f1["dc_cost_id"]; 
 	 
-        $ret_id 	= $_REQUEST["id"];   
+        $ret_id 	= sqlIdSafe($_REQUEST["id"]);   
         $code_dc 	= (string)"AR";
 		//code
         $arrParam  		= array($code_dc,$f1['c_yyyy_mm'],$data['dc_user_update_id'],$data['dc_user_update_cost_id'],$ret_id); 

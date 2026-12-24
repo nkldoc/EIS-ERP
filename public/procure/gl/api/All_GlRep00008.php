@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../lib/database/DatabaseServer.php");
 include ("../conf/configGl.php");
 
@@ -130,7 +131,7 @@ if ($_REQUEST ['type'] == 'vw_dc_expense_budget_type') {
 	$sqlMain	= "";
 	if(@$_REQUEST["table_name"] == "imp_expense") {
 		
-		$expense_group_id	= ($_REQUEST["expense_group_id"] != "")? " AND a.dc_expense_group_id = {$_REQUEST["expense_group_id"]}" : "";
+		$expense_group_id	= ($_REQUEST["expense_group_id"] != "")? " AND a.dc_expense_group_id = " . sqlInt($_REQUEST["expense_group_id"] ?? null) . "" : "";
 		if($_REQUEST["expense_group_id"] > 0) {
 			$sqlMain = "SELECT
 							a.dc_expense_id AS expense_id
@@ -147,7 +148,7 @@ if ($_REQUEST ['type'] == 'vw_dc_expense_budget_type') {
 		
 	} else if(@$_REQUEST["table_name"] == "imp_expense_vsn") {
 		
-		$expense_group_id	= ($_REQUEST["expense_group_id"] != "")? " AND c.dc_expense_group_vsn_id = {$_REQUEST["expense_group_id"]}" : "";
+		$expense_group_id	= ($_REQUEST["expense_group_id"] != "")? " AND c.dc_expense_group_vsn_id = " . sqlInt($_REQUEST["expense_group_id"] ?? null) . "" : "";
 		$sqlMain = "SELECT
 						a.dc_expense_acc_vsn_id AS expense_id
 						,a.c_code

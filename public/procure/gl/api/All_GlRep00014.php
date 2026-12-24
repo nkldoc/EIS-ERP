@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/database/apiUtil.php");
 
@@ -13,7 +14,7 @@ if ($_REQUEST ['type'] == 'dc_acc') {
 	$sqlMain = "SELECT * FROM dc_acc
 				WHERE
 					i_last=1 AND i_delete = ? and i_enable=".STATUS_ENABLE."
-					AND i_group IN ({$_REQUEST["i_group"]})
+					AND i_group IN (" . sqlInt($_REQUEST["i_group"] ?? null) . ")
 				ORDER BY c_code";
 	$arrParam = array (
 			DELETE_FALSE 
@@ -37,7 +38,7 @@ if ($_REQUEST ['type'] == 'dc_acc') {
 	$sqlMain = "SELECT * FROM dc_acc
 				WHERE
 					i_last=2 and i_level=? AND i_delete = ? and i_enable=".STATUS_ENABLE."
-					AND i_group IN ({$_REQUEST["i_group"]})
+					AND i_group IN (" . sqlInt($_REQUEST["i_group"] ?? null) . ")
 				ORDER BY c_code";
 	$arrParam = array (
 			4,
@@ -62,7 +63,7 @@ if ($_REQUEST ['type'] == 'dc_acc') {
 	$sqlMain = "SELECT * FROM dc_acc
 				WHERE
 					i_last=2 and i_level=? AND i_delete = ? and i_enable=".STATUS_ENABLE."
-					AND i_group IN ({$_REQUEST["i_group"]})
+					AND i_group IN (" . sqlInt($_REQUEST["i_group"] ?? null) . ")
 				ORDER BY c_code";
 	$arrParam = array (
 			5,

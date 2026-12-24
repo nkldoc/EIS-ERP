@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../api/List_RepSupReserveMoney.php");
 include("../../lib/export/exportUtil.php");
 
@@ -205,7 +206,7 @@ if (is_array($data_dtl) && count($data_dtl["data"]) > 0) {
 		<?php
 
 		if ($s_title == true) {
-			$dc_cost_acc_id = $_REQUEST["dc_cost_acc_id"] ?? 0;
+			$dc_cost_acc_id = sqlIdSafe($_REQUEST["dc_cost_acc_id"] ?? 0);
 			$dc_cost_acc_name = $db->GetDataBySQL("SELECT c_name FROM " . DB_CENTER . "dc_cost WHERE dc_cost_id = ?", array($dc_cost_acc_id, 4));
 			echo "<div class='report-header'>";
 			echo "<div class='org-name'>มหาวิทยาลัยนวมินทราธิราช</div>";
