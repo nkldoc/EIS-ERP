@@ -23,13 +23,43 @@ $selectedType=max(0,(int)($_GET['contract'] ?? 0));
 $selectedTypes=isset($_GET['type_filter'])?array_map('intval',array_filter((array)($_GET['types'] ?? array()),'is_scalar')):array(1,2,3);
 $reportView=($_GET['view'] ?? '')==='detail'?'detail':'summary';
 $dateFilters=array();
+$reportToday=new DateTimeImmutable('now',new DateTimeZone('Asia/Bangkok'));
 foreach (array('contract_from','contract_to','egp_from','egp_to') as $key) {
-    $value=is_string($_GET[$key] ?? null)?$_GET[$key]:'';
+    $defaultDate=$reportToday->format(substr($key,-5)==='_from'?'Y-m-01':'Y-m-d');
+    $value=is_string($_GET[$key] ?? null)?$_GET[$key]:$defaultDate;
     $valid=$value==='' || (preg_match('/^\d{4}-\d{2}-\d{2}$/D',$value) && checkdate((int)substr($value,5,2),(int)substr($value,8,2),(int)substr($value,0,4)));
     $dateFilters[$key]=$valid?$value:'';
 }
 $where=procurementReportScope('s').' AND ('.procurementReportYear('s').')=?';
 $params=array($year); $scope='พนักงานทั้งหมด / ทุกสายงาน';
+$isExcelExport=($_GET['export'] ?? '')==='xlsx';
+// Narrow export rows before the holiday calculation and PHP rendering work.
+if ($isExcelExport) {
+    foreach(array('contract'=>'c.d_doc_date','egp'=>'s.d_egp_date') as $prefix=>$column) {
+        foreach(array('_from'=>'>=','_to'=>'<=') as $suffix=>$operator) {
+            if ($dateFilters[$prefix.$suffix]!=='') {
+                $where.=' AND CONVERT(date,'.$column.') '.$operator.' ?';
+                $params[]=$dateFilters[$prefix.$suffix];
+            }
+        }
+    }
+    if ($ownerFilterSubmitted) {
+        if (!$selectedOwners) $where.=' AND 1=0';
+        else {
+            $where.=' AND s.sp_emp_id IN ('.implode(',',array_fill(0,count($selectedOwners),'?')).')';
+            $params=array_merge($params,$selectedOwners);
+        }
+    }
+    if ($selectedMethod) { $where.=' AND s.tor_type_id=?'; $params[]=$selectedMethod; }
+    if ($selectedType) { $where.=' AND s.i_type_contract=?'; $params[]=$selectedType; }
+    if (isset($_GET['type_filter'])) {
+        if (!$selectedTypes) $where.=' AND 1=0';
+        else {
+            $where.=' AND s.i_type_contract IN ('.implode(',',array_fill(0,count($selectedTypes),'?')).')';
+            $params=array_merge($params,$selectedTypes);
+        }
+    }
+}
 session_write_close();
 $rows=array(); $error=''; $owners=array(); $methods=array();
 if ($year<2500 || $year>2700) $error='ปีงบประมาณไม่ถูกต้อง';
@@ -170,8 +200,23 @@ body{padding:6px;font:12px Tahoma,sans-serif;background:#f5f5f5;color:#15428b}h1
     caption();
     var form=document.querySelector('form');
     var loading=document.getElementById('report-loading');
-    form.addEventListener('submit',function(e){
-        if(e.submitter && e.submitter.name==='export') return;
+    form.addEventListener('submit',async function(e){
+        if(e.submitter && e.submitter.name==='export') {
+            e.preventDefault();
+            if(form.getAttribute('aria-busy')==='true')return;
+            loading.hidden=false;form.setAttribute('aria-busy','true');
+            var button=e.submitter;button.disabled=true;
+            try {
+                var query=new URLSearchParams(new FormData(form));query.set('export','xlsx');
+                var response=await fetch(window.location.pathname+'?'+query.toString(),{credentials:'same-origin'});
+                if(!response.ok || !(response.headers.get('Content-Type')||'').includes('spreadsheetml'))throw new Error('ส่งออกไม่สำเร็จ กรุณาลองใหม่หรือตรวจสอบการเข้าสู่ระบบ');
+                var blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+                link.href=url;link.download='KPI-'+form.elements.year.value+'.xlsx';document.body.appendChild(link);link.click();link.remove();
+                setTimeout(function(){URL.revokeObjectURL(url);},60000);
+            } catch(error) {alert(error.message);}
+            finally {loading.hidden=true;form.removeAttribute('aria-busy');button.disabled=false;}
+            return;
+        }
         loading.hidden=false;
         form.setAttribute('aria-busy','true');
     });
