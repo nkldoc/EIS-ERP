@@ -1123,34 +1123,12 @@ Ext.AppUx = function (app, menu) {
           text: "รับทราบและแก้ไขรายการ",
           iconCls: "icon-table_delete",
           handler: function () {
-            Ext.Ajax.request({
-              url: "tor/api/mnTorController.php",
-              method: "GET",
-              params: {
-                mode: "Recognize_Reason",
-                id: Ext.selectRow.get("id"),
-                sp_status_hdr_id: Ext.selectRow.get("tor_status_id"),
-                c_comment_delete: Ext.getCmp("reverseNoteCommentID").getValue(),
-                sp_emp_id: Ext.selectRow.get("sp_emp_id"),
-                i_enabled: 2,
-              },
-              success: function (result) {
-                var jd = Ext.util.JSON.decode(result.responseText);
-                if (jd.success) {
-                  Ext.getCmp("win-reverse-note").destroy();
-                  Ext.selectRow.set("sp_tor_delete_flag", 0);
-                  Ext.selectRow.set("tor_delete_comment", null);
-                  Ext.selectRow.commit();
-                  Ext.loadStore("edit", true);
-                  if (Ext.storeDtl) Ext.storeDtl.reload();
-                } else {
-                  Ext.MessageBox.alert("Failed", jd.msg);
-                }
-              },
-              failure: function (result) {
-                Ext.MessageBox.alert("Failed", result.responseText);
-              },
-            });
+            // ไม่ปิด flag แล้ว: ยังเป็นตัวแดง (แก้ไข) และเห็นหมายเหตุทุกครั้งจนกว่าจะผ่านรายการ
+            // (UPDATENEXTSTEP ปิด flag ให้) -> ปิดหน้าต่างแล้วเปิดฟอร์มแก้ไข
+            Ext.getCmp("win-reverse-note").destroy();
+            Ext.reverseNoteAck = true;
+            Ext.loadStore("edit", true);
+            if (Ext.storeDtl) Ext.storeDtl.reload();
           },
         },
         {
@@ -1220,7 +1198,9 @@ Ext.AppUx = function (app, menu) {
       Ext.getCmp("winChequeID").hideTabStripItem(1);
     } else if (statusx === "edit") {
       // PR ถูกถอยรายการกลับมาให้แก้ไข -> โชว์หมายเหตุก่อน แล้วค่อยเปิดฟอร์ม
-      if (Ext.selectRow && Ext.selectRow.get && Ext.selectRow.get("sp_tor_delete_flag") == 1) {
+      var noteAck = Ext.reverseNoteAck === true; // กดรับทราบแล้ว เปิดฟอร์มได้เลย (ใช้ครั้งเดียว)
+      Ext.reverseNoteAck = false;
+      if (!noteAck && Ext.selectRow && Ext.selectRow.get && Ext.selectRow.get("sp_tor_delete_flag") == 1) {
         spTorReverseNote();
         return;
       }

@@ -56,6 +56,15 @@ function upItemsStatus($data, $arr, $db) {
     $i_backword = $data["i_backword"] ?? null;
     $c_comment = $data["c_comment"] ?? null;
 
+    // PR ที่ถูกถอยรายการ (sp_tor_delete.i_type_delete = 3) แสดง "(แก้ไข)" + หมายเหตุไว้จนกว่าจะผ่านรายการ
+    // (ปุ่ม "รับทราบและแก้ไขรายการ" ไม่ปิด flag แล้ว) -> ผ่านรายการไปข้างหน้า (UPDATENEXTSTEP / UPSTATUS / UPDATENEXTSTEP_PR) ค่อยปิด
+    if ($i_backword == null && !empty($data["id"])) {
+        $db->QueryParam(
+            "UPDATE sp_tor_delete SET i_enabled = 2, d_update = GETDATE() WHERE sp_tor_id = ? AND i_enabled = 1 AND i_type_delete = 3",
+            array($data["id"])
+        );
+    }
+
     $arrParam2[] = $data["id"]; //tor_id
     $arrParam2[] = $data["contract_id"] ?? null;
     $arrParam2[] = $arr["sp_status_hdr_id"];
@@ -1555,6 +1564,33 @@ switch ($mode) {
                 ,dc_user_update_department_id
                 ,CONVERT(varchar,GETDATE(),120) as  d_update
                 FROM dbo.sp_tor a  WHERE a.tor_id=?", array($tor_id));
+            // ผ่านรายการจาก 10060 ซ้ำ (ถอยกลับมาจัดสรรใหม่ ยกเลิกจองแล้วจองใหม่): ไม่สร้าง sp_tor_dtl ซ้ำ
+            // แต่อัปเดตยอด/เลขจอง/แหล่งเงินของรายการที่ระบบสร้างไว้ (1 รายการต่อ 1 การใช้เงิน) ให้ตรงหัว PR
+            // ไม่งั้นรายการยังเป็นยอดเดิมและชี้เลขจองที่ยกเลิกไปแล้ว
+            if ($hasDtl && intval($hasDtl) === intval($data["i_amount_bg"] ?? 0)) {
+                $dtlStmt = $db->QueryParam("SELECT sp_tor_dtl_id FROM sp_tor_dtl WHERE sp_tor_id = ? ORDER BY sp_tor_dtl_id", array($tor_id));
+                $dtlIds = array();
+                while ($dtlRow = $db->Fetch($dtlStmt)) {
+                    $dtlIds[] = $dtlRow["sp_tor_dtl_id"];
+                }
+                foreach ($dtlIds as $i => $dtlId) {
+                    $x = $i + 1;
+                    $key = $x == 1 ? null : $x;
+                    $amt = $pr_id["f_type{$key}_amt"] ?? null;
+                    $reserveId = $pr_id["bg_reserve_money{$x}_id"] ?? null;
+                    if ($amt === null || $amt === "" || empty($reserveId)) {
+                        continue;
+                    }
+                    $db->QueryParam(
+                        "UPDATE sp_tor_dtl
+                            SET f_unit_price = ?, f_net_total_price = ?, bg_reserve_money_id = ?,
+                                dc_bg_budget_type_id = ?, i_pr_type1 = ?, d_update = GETDATE()
+                          WHERE sp_tor_dtl_id = ? AND sp_tor_id = ? AND ISNULL(i_qty, 1) = 1",
+                        array($amt, $amt, $reserveId, $pr_id["dc_expense_budget_type{$key}_id"] ?? null,
+                            $pr_id["i_pr_type$x"] ?? null, $dtlId, $tor_id)
+                    );
+                }
+            }
             $str = "";
             $add_value = "";
             for ($x = 1; !$hasDtl && $x <= $data["i_amount_bg"]; $x++) {
