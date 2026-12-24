@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 6) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../../conf/config.php");
 //include("../../../../access/checkSession.php");
 include("../../../../lib/database/DatabaseServer.php");
@@ -74,7 +75,7 @@ where 1 = ?" . $util->viewAcc($i_read);
 $arrParam[] = 1;
 if ($mode == "SEARCH") {
     if (isset($filter) && $filter != "") {
-        $sqlTempTable .= " and " . $filter . " like ?";
+        $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         $arrParam[] = "%{$value}%";
     }
 }

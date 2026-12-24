@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 include("../../lib/date/i_date.class.php");
@@ -31,8 +32,8 @@ if ($_REQUEST["type"] == "dc_cost_sys_main") {
 		INSERT INTO @TEMP_SP_USER_COST_SYS EXEC " . DB_CENTER . "SP_USER_COST_SYS "
 		. (@$_SESSION["user_id"] ?? "null") . ","
 		. (@$_SESSION['i_type_user'] ?? "null") . ","
-		. (@$_REQUEST["i_read"] ?? "null") . ","
-		. (@$_REQUEST["c_code_sys"] ? "'" . $_REQUEST["c_code_sys"] . "'" : "null") . ";
+		. sqlInt($_REQUEST["i_read"] ?? 0) . ","
+		. (@$_REQUEST["c_code_sys"] ? "'" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "'" : "null") . ";
 
 		select
 			dc_cost_id as dc_cost_main_id

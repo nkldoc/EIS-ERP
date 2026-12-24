@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -35,7 +36,7 @@ switch ( $mode ) {
 		if($Arr) {
 			// ===================== INSERT imp_request_ephis_dtl =====================
 			$i_rank_dr=0;
-			$dtl_id = $_REQUEST["imp_request_ephis_dtl_id"];
+			$dtl_id = sqlIdSafe($_REQUEST["imp_request_ephis_dtl_id"]);
 			foreach( $Arr as $fld ) { 
 				if ($fld["f_dr"]>0)
 				{

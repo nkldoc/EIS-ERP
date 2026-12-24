@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -231,7 +232,7 @@ switch ($mode) {
             $table = preg_replace('/[^a-zA-Z0-9_]/', '', $_REQUEST['table']);
             $field = preg_replace('/[^a-zA-Z0-9_]/', '', $_REQUEST['field']);
 
-            $id = $_REQUEST['id'];
+            $id = sqlIdSafe($_REQUEST['id']);
             $val = $_REQUEST['val'];
             $field_id = preg_replace('/[^a-zA-Z0-9_]/', '', $_REQUEST['field_id']);
 
@@ -583,37 +584,37 @@ switch ($mode) {
             if ($_REQUEST["value"] != "") {
 
                 if ($_REQUEST["filter"] == "c_code_po") {
-                    $wh .= " AND ac.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND ac.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_code") {
-                    $wh .= " AND cc.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND cc.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 } else if ($_REQUEST["filter"] == "dc_creditor_tax_numbe") {
-                    $wh .= " AND b.c_tax_number_imp LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND b.c_tax_number_imp LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_arrive_code") {
-                    $wh .= " AND cc.c_arrive_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND cc.c_arrive_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 } else if ($_REQUEST["filter"] == "c_overlap") {
-                    $wh .= " AND cc.c_overlap LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND cc.c_overlap LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 } else if ($_REQUEST["filter"] == "dc_creditor_name") {
-                    $wh .= " AND bbb.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND bbb.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 } else if ($_REQUEST["filter"] == "dc_creditor_tax_numbe") {
-                    $wh .= " AND bbb.c_tax_number_imp LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND bbb.c_tax_number_imp LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 } else if ($_REQUEST["filter"] == "d_code") {
-                    $wh .= " AND (select top 1 c_code from NMU_EIS..po_working_dtl where po_working_hdr_id  = cc.po_working_hdr_id )   LIKE '%" . $_REQUEST["value"] . "%' ";
+                    $wh .= " AND (select top 1 c_code from NMU_EIS..po_working_dtl where po_working_hdr_id  = cc.po_working_hdr_id )   LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
                 }
             }
             if ($_REQUEST["i_budget_year"] > 0) {
-                $wh .= " AND cc.i_yyyy = " . $_REQUEST["i_budget_year"];
+                $wh .= " AND cc.i_yyyy = " . sqlInt($_REQUEST["i_budget_year"] ?? null);
             }
             if ($_REQUEST["i_budget_year_overlap"] > 0) {
-                $wh .= " AND cc.i_yyyy_overlap = " . $_REQUEST["i_budget_year_overlap"];
+                $wh .= " AND cc.i_yyyy_overlap = " . sqlInt($_REQUEST["i_budget_year_overlap"] ?? null);
             }
             if ($_REQUEST["i_year_contract"] > 0) {
                 $wh .= " AND RIGHT(ac.c_code,4) like '%" . ($_REQUEST["i_year_contract"] + 543) . "%'";
             }
             if ($_REQUEST["i_type_contract"] > 0) {
-                $wh .= " AND  (select  isnull(i_type_contract,0) as i_type_contract from sp_tor where  tor_id = ac.sp_tor_id )   = " . $_REQUEST["i_type_contract"];
+                $wh .= " AND  (select  isnull(i_type_contract,0) as i_type_contract from sp_tor where  tor_id = ac.sp_tor_id )   = " . sqlInt($_REQUEST["i_type_contract"] ?? null);
             }
             if ($_REQUEST["i_product_type"] > 0) {
-                $i_product_type = $_REQUEST["i_product_type"];
+                $i_product_type = sqlIdSafe($_REQUEST["i_product_type"]);
                 if ($_REQUEST["i_product_type"] == 3) {
                     $i_product_type = 0;
                 }
@@ -626,7 +627,7 @@ switch ($mode) {
             WHEN cc.i_status_billing IS NULL AND cc.i_status_checking = 1 AND cc.c_code IS NOT NULL AND ccc.c_code IS NOT NULL THEN 3
             WHEN cc.i_status_billing = 4 AND cc.i_status_checking = 1 AND cc.c_code IS NOT NULL AND ccc.c_code IS NOT NULL AND cc.po_working_hdr_id IS NULL THEN 4
             WHEN cc.i_status_billing = 4 AND cc.i_status_checking = 1 AND cc.c_code IS NOT NULL AND ccc.c_code IS NOT NULL AND cc.po_working_hdr_id IS NOT NULL THEN 5
-            ELSE 0  END = " . $_REQUEST["i_status"];
+            ELSE 0  END = " . sqlInt($_REQUEST["i_status"] ?? null);
             }
         }
         $i_level = $_SESSION['i_level'];
@@ -1402,7 +1403,7 @@ switch ($mode) {
 
 //                 echo $sqlMain;
 //        exit;
-        $hdr_id = $_REQUEST["sp_check_period_hdr_id"] ?? null;
+        $hdr_id = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"] ?? null);
         $stmt = $db->QueryParam($sqlMain, array($hdr_id));
         $i = 0;
 
@@ -1447,8 +1448,8 @@ switch ($mode) {
         $data = array();
         $con = '';
 
-        $hdr_id = $_REQUEST['sp_check_period_hdr_id'] ?? NULL;
-        $dtl_period_id = $_REQUEST['sp_tranf_hdr_id'] ?? NULL;
+        $hdr_id = sqlIdSafe($_REQUEST['sp_check_period_hdr_id'] ?? NULL);
+        $dtl_period_id = sqlIdSafe($_REQUEST['sp_tranf_hdr_id'] ?? NULL);
         $sqlMain = "select   a.sp_tranf_item_id,
                             a.sp_tranf_hdr_id,
                             a.am_mode_id,
@@ -1810,7 +1811,7 @@ from dbo.sp_tranf_item a
          */
         //         print_r($_REQUEST);
         //         exit();
-        $ret_id = $_REQUEST['id'] ?? null;
+        $ret_id = sqlIdSafe($_REQUEST['id'] ?? null);
         $stmt2 = true;
         $sql = "DELETE FROM dbo.sp_tranf_item WHERE sp_tranf_item_id = ?";
         $arrParam = array($ret_id);
@@ -2341,8 +2342,8 @@ from dbo.sp_tranf_item a
 
         // ตอบค่าประเภทการจองเงิน (1 = เงินแผน, 2 = เงินงวด) จากตาราง sp_tor_hdr_period หรือ sp_check_period_hdr
         $i_pr_type = 0;
-        $sp_tor_hdr_period_id = $_REQUEST["sp_tor_hdr_period_id"] ?? null;
-        $sp_check_period_hdr_id = $_REQUEST["sp_check_period_hdr_id"] ?? null;
+        $sp_tor_hdr_period_id = sqlIdSafe($_REQUEST["sp_tor_hdr_period_id"] ?? null);
+        $sp_check_period_hdr_id = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"] ?? null);
         if ($sp_tor_hdr_period_id) {
             $tmp = $db->GetDataBySQL(
                     "select top 1 a.i_pr_type2 as val
@@ -2392,7 +2393,7 @@ from dbo.sp_tranf_item a
 
         if ($_REQUEST && !empty($_REQUEST['sp_tor_hdr_period_id'])) {
 
-            $id = $_REQUEST['sp_tor_hdr_period_id'];
+            $id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']);
             $i_product_types = $_REQUEST["i_product_types"];
             $array = json_decode($i_product_types);
             $val = intval($array[0]);
@@ -2448,7 +2449,7 @@ from dbo.sp_tranf_item a
 
         if ($_REQUEST && !empty($_REQUEST['sp_tor_hdr_period_id'])) {
 
-            $id = $_REQUEST['sp_tor_hdr_period_id'];
+            $id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']);
             if (!empty($_REQUEST["d_doc_arrive_dt"])) {
                 $d_doc_arrive_dt = $_REQUEST["d_doc_arrive_dt"];
                 $val = $d_doc_arrive_dt . " " . date('H:i:s');
@@ -2508,7 +2509,7 @@ from dbo.sp_tranf_item a
         }
         if ($_REQUEST && !empty($_REQUEST['sp_tor_hdr_period_id'])) {
 
-            $id = $_REQUEST['sp_tor_hdr_period_id'];
+            $id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']);
             $jsons = $_REQUEST["dc_expense_budget_type_ids"];
             $array = json_decode($jsons);
             $val = intval($array[0]);
@@ -2563,7 +2564,7 @@ from dbo.sp_tranf_item a
         }
         if ($_REQUEST && !empty($_REQUEST['sp_tor_hdr_period_id'])) {
 
-            $id = $_REQUEST['sp_tor_hdr_period_id'];
+            $id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']);
             $jsons = $_REQUEST["po_expense_ids"];
             $array = json_decode($jsons);
             $val = intval($array[0]);
@@ -2615,7 +2616,7 @@ from dbo.sp_tranf_item a
         }
         if ($_REQUEST && !empty($_REQUEST['sp_tor_hdr_period_id'])) {
 
-            $id = $_REQUEST['sp_tor_hdr_period_id'];
+            $id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']);
             $jsons = $_REQUEST["i_yyyy_overlaps"];
             $array = json_decode($jsons);
             $val = intval($array[0]);
@@ -2664,7 +2665,7 @@ from dbo.sp_tranf_item a
 
         if ($_REQUEST && !empty($_REQUEST['sp_check_period_hdr_id'])) {
 
-            $id = $_REQUEST['sp_check_period_hdr_id'];
+            $id = sqlIdSafe($_REQUEST['sp_check_period_hdr_id']);
 //            $jsons = $_REQUEST["c_doc_ref"];
 //            $array = json_decode($jsons);
             $val = $_REQUEST["c_doc_ref"];
@@ -2713,7 +2714,7 @@ from dbo.sp_tranf_item a
         }
         if ($_REQUEST && !empty($_REQUEST['bg_reserve_money_id'])) {
 
-            $id = $_REQUEST['bg_reserve_money_id'];
+            $id = sqlIdSafe($_REQUEST['bg_reserve_money_id']);
             $val = $_REQUEST['i_enabled'];
 
             $sql1 = "UPDATE NMU_EIS..bg_reserve_money SET i_enable = ? "
@@ -2757,7 +2758,7 @@ from dbo.sp_tranf_item a
         }
         if ($_REQUEST && !empty($_REQUEST['bg_reserve_money_id'])) {
 
-            $id = $_REQUEST['bg_reserve_money_id'];
+            $id = sqlIdSafe($_REQUEST['bg_reserve_money_id']);
             $val = $_REQUEST['i_enabled'];
 
             $sql1 = "UPDATE NMU_EIS..bg_reserve_money SET i_enable = ? "
@@ -2797,7 +2798,7 @@ from dbo.sp_tranf_item a
         }
         if ($_REQUEST && !empty($_REQUEST['bg_reserve_overlap_id'])) {
 
-            $id = $_REQUEST['bg_reserve_overlap_id'];
+            $id = sqlIdSafe($_REQUEST['bg_reserve_overlap_id']);
             $val = $_REQUEST['i_reserve'];
             $chkid = $val == 2 ? 0 : $_REQUEST['chk_id'];
 
@@ -2844,7 +2845,7 @@ from dbo.sp_tranf_item a
 
         if ($_REQUEST && !empty($_REQUEST['sp_tor_hdr_period_id'])) {
 
-            $id = $_REQUEST['sp_tor_hdr_period_id'];
+            $id = sqlIdSafe($_REQUEST['sp_tor_hdr_period_id']);
             $i_pr_types = $_REQUEST["i_pr_types"];
             $array = json_decode($i_pr_types);
             $val = intval($array[0]);

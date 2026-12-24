@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -118,11 +119,11 @@ if ($type == "APSTEPS00") {
             $waudit = " and b.dc_user_id = " . $_SESSION['user_id'];
         }
         $pr_code = $_REQUEST["pr_code"] ?? null;
-        $group = $_REQUEST["group"] ?? null;
+        $group = sqlIdSafe($_REQUEST["group"] ?? null);
         
         //@TODO ui call select & edit
         if($pr_code!='' && $group!=''){
-            $waudit .= " and a.c_code = '{$pr_code}'";
+            $waudit .= " and a.c_code = '" . sqlStr($pr_code) . "'";
             $waudit .= " and a.document_type_id = {$group}";
         }
         $sqlTempTable = "SELECT a.sp_sign_doc_dtl_id  
@@ -282,11 +283,11 @@ if ($type == "APSTEPS00") {
             $waudit = " and b.dc_user_id = " . $_SESSION['user_id'];
         }
         $pr_code = $_REQUEST["pr_code"] ?? null;
-        $group = $_REQUEST["group"] ?? null;
+        $group = sqlIdSafe($_REQUEST["group"] ?? null);
         
         //@TODO ui call select & edit
         if($pr_code!='' && $group!=''){
-            $waudit .= " and a.c_code = '{$pr_code}'";
+            $waudit .= " and a.c_code = '" . sqlStr($pr_code) . "'";
             $waudit .= " and a.document_type_id = {$group}";
         }
         $sqlTempTable = "select a.document_id  , a.document_type_id 

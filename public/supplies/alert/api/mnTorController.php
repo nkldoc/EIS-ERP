@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -94,21 +95,21 @@ switch ($mode) {
                 if ($act == "SEARCH") {
                     $typeText = $_REQUEST['TypeTxt']??null;
                     switch ($typeText) {
-                        case 1 : $wh .= ($value != "") ? " and a.d_doc_ref like '%" . $value . "%' " : "";  break;
-                        case 2: $wh .= ($value != "") ? " and a.c_name like '%" . $value . "%' " : "";  break;
-                        case 3: $wh .= ($value != "") ? " and a.c_code like '%" . $value . "%' " : "";  break;
-                        case 4: $wh .= ($value != "") ? " and a.index_receive like '%" . $value . "%' " : "";  break;
+                        case 1 : $wh .= ($value != "") ? " and a.d_doc_ref like '%" . sqlStr($value) . "%' " : "";  break;
+                        case 2: $wh .= ($value != "") ? " and a.c_name like '%" . sqlStr($value) . "%' " : "";  break;
+                        case 3: $wh .= ($value != "") ? " and a.c_code like '%" . sqlStr($value) . "%' " : "";  break;
+                        case 4: $wh .= ($value != "") ? " and a.index_receive like '%" . sqlStr($value) . "%' " : "";  break;
 
                     }
                 } else {
                     $wh .= "";
                 }
 
-                $i_yyyy = $_REQUEST["i_yyyy"] ?? null;
+                $i_yyyy = sqlIdSafe($_REQUEST["i_yyyy"] ?? null);
                 if (!empty($i_yyyy)) {
                     $wh .= " and a.i_yyyy = " . intval($i_yyyy) . " ";
                 }
-                $tor_status_id = $_REQUEST["tor_status_id"] ?? null;
+                $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null);
                 if ($tor_status_id !== null && $tor_status_id !== "" && $tor_status_id != "0") {
                     if ($tor_status_id == "-1") {
                         $wh .= " and isnull(a.d_tor_date_alert,'') = '' ";
@@ -294,7 +295,7 @@ switch ($mode) {
         }
         break;
     case "STATUS_LIST" :
-        $i_yyyy = $_REQUEST["i_yyyy"] ?? null;
+        $i_yyyy = sqlIdSafe($_REQUEST["i_yyyy"] ?? null);
         $whYear = "";
         if (!empty($i_yyyy)) {
             $whYear = " and a.i_yyyy = " . intval($i_yyyy) . " ";

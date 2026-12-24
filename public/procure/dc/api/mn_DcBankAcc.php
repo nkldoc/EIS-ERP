@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -14,7 +15,7 @@ $util	= new apiUtil();
 if(@$_POST["type"] == "check_main") {
 	$con	= null;
 	if($_POST["mode"] == "EDIT") {
-		$con	.= "AND dc_bank_acc_company_id != ".$_POST["id"]."";
+		$con	.= "AND dc_bank_acc_company_id != " . sqlInt($_POST["id"] ?? null) . "";
 	}
 	$sql	= "SELECT * FROM dc_bank_acc_company WHERE i_main = ? AND i_delete = 2 ".$con;
 	$stmt = $db->QueryParam($sql, array($_POST["value"]));
@@ -33,7 +34,7 @@ if(@$_POST["type"] == "check_main") {
 
 // ========================= S A V E =============================== //
 
-$id			= @$_REQUEST["id"];
+$id			= sqlIdSafe(@$_REQUEST["id"]);
 $mode		= @$_REQUEST["mode"];
 
 $table		= "dc_bank_acc_company";

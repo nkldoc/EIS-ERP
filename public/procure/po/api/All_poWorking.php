@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -135,10 +136,10 @@ if ($_REQUEST["type"] == "po_user_permission") {
 			INNER JOIN bg_expense e ON b.bg_expense_id = e.bg_expense_id AND e.i_level = 4
 				AND e.i_enable = 1
 		WHERE a.i_enable = ?
-			AND a.i_year = {$_REQUEST["i_year"]}
-			AND a.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}
-			AND b.dc_cost_id = {$_REQUEST["dc_cost_id"]}
-			AND b.bg_expense_id = {$_REQUEST["bg_expense_id"]}
+			AND a.i_year = " . sqlInt($_REQUEST["i_year"] ?? null) . "
+			AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "
+			AND b.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "
+			AND b.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null) . "
 		ORDER BY b.c_code_ref";
 		
 	$arrParam	= array(STATUS_ENABLE);

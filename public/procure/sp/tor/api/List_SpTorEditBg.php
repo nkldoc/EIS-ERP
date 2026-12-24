@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -62,11 +63,11 @@ if ($type == "Sp_Tor_Edit_Bg") {
 		if ($_REQUEST["value"] != "") {
 
 			if ($_REQUEST["filter"] == "c_code") {
-				$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if ($_REQUEST["filter"] == "c_code_po") {
-				$con	.= " AND c.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND c.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if ($_REQUEST["filter"] == "tor_id") {
-				$con	.= " AND a." . $_REQUEST["tor_id"] . " = '" . $_REQUEST["value"] . "' ";
+				$con	.= " AND a." . sqlInt($_REQUEST["tor_id"] ?? null) . " = '" . sqlStr($_REQUEST["value"] ?? null) . "' ";
 			} else if ($_REQUEST["filter"] == "sql") {
 				$con	.= $_REQUEST["value"];
 			}
@@ -105,7 +106,7 @@ if ($type == "Sp_Tor_Edit_Bg") {
 		// 	$con .= " AND isnull(bh.f_per_tax_personal,0) > 0 ";
 		// }
 	} else {
-		$con .= '' ;  //" AND b.i_budget_year = " . $_REQUEST["i_budget_year"];
+		$con .= '' ;  //" AND b.i_budget_year = " . sqlInt($_REQUEST["i_budget_year"] ?? null);
 	}
 
 	$sqlMain = "

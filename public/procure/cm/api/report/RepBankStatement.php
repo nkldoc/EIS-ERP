@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/date/i_date.class.php");
@@ -36,10 +37,10 @@ $date 	= new i_date();
 $ArrCheque	= array("0" => "เลือกทั้งหมด","1" => "เฉพาะเช็คที่มียอดค้างจ่าย", "2" => "เช็คที่จ่ายแล้ว");
 
 //iSearch
-$dc_bank_id = $_REQUEST["dc_bank_id"];
-$dc_bank_acc_company_id = $_REQUEST["dc_bank_acc_company_id"];
+$dc_bank_id = sqlIdSafe($_REQUEST["dc_bank_id"]);
+$dc_bank_acc_company_id = sqlIdSafe($_REQUEST["dc_bank_acc_company_id"]);
 $c_mm = $_REQUEST["c_mm"];
-$c_yyyy = $_REQUEST["c_yyyy"];
+$c_yyyy = sqlIdSafe($_REQUEST["c_yyyy"]);
 $c_year_thai = $c_yyyy+543;
 $c_yyyy_mm = $c_yyyy.$c_mm;
 
@@ -79,8 +80,8 @@ $sql = "SET NOCOUNT ON;
 				, b.cheque_no
 				, ABS(b.f_amount)  as f_amount
 				, a.c_code
-			from {$_REQUEST["tableBank"]}_hdr a
-				inner join {$_REQUEST["tableBank"]}_dtl b on a.{$_REQUEST["tableBank"]}_hdr_id = b.{$_REQUEST["tableBank"]}_hdr_id
+			from " . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr a
+				inner join " . sqlIdent($_REQUEST["tableBank"] ?? null) . "_dtl b on a." . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr_id = b." . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr_id
 			where a.i_enable = 1 
 				and b.i_cheque = 1
 				and a.dc_bank_acc_company_id = @dc_bank_acc_company_id
@@ -91,8 +92,8 @@ $sql = "SET NOCOUNT ON;
 				, b.c_name
 				, b.f_cr
 				, a.c_code
-			from {$_REQUEST["tableCheque"]}_hdr a
-				inner join {$_REQUEST["tableCheque"]}_dtl b on a.{$_REQUEST["tableCheque"]}_hdr_id = b.{$_REQUEST["tableCheque"]}_hdr_id
+			from " . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr a
+				inner join " . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_dtl b on a." . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr_id = b." . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr_id
 			where a.i_enable = 1 
 				and b.f_cr > 0
 				and a.dc_bank_acc_company_id = @dc_bank_acc_company_id
@@ -116,8 +117,8 @@ $sql = "SET NOCOUNT ON;
 				, b.c_name
 				, b.f_cr
 				, a.c_code
-			from {$_REQUEST["tableCheque"]}_hdr a
-				inner join {$_REQUEST["tableCheque"]}_dtl b on a.{$_REQUEST["tableCheque"]}_hdr_id = b.{$_REQUEST["tableCheque"]}_hdr_id
+			from " . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr a
+				inner join " . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_dtl b on a." . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr_id = b." . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr_id
 			where a.i_enable = 1 
 				and b.f_cr > 0
 				and a.dc_bank_acc_company_id = @dc_bank_acc_company_id
@@ -127,8 +128,8 @@ $sql = "SET NOCOUNT ON;
 				, b.cheque_no
 				, ABS(b.f_amount)  as f_amount
 				, a.c_code
-			from {$_REQUEST["tableBank"]}_hdr a
-				inner join {$_REQUEST["tableBank"]}_dtl b on a.{$_REQUEST["tableBank"]}_hdr_id = b.{$_REQUEST["tableBank"]}_hdr_id
+			from " . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr a
+				inner join " . sqlIdent($_REQUEST["tableBank"] ?? null) . "_dtl b on a." . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr_id = b." . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr_id
 			where a.i_enable = 1 
 				and b.i_cheque = 1
 				and a.dc_bank_acc_company_id = @dc_bank_acc_company_id
@@ -146,15 +147,15 @@ $sql = "SET NOCOUNT ON;
 			, 3
 			, ''
 			, a.c_code			
-		from {$_REQUEST["tableBank"]}_hdr a
-			inner join {$_REQUEST["tableBank"]}_dtl b on a.{$_REQUEST["tableBank"]}_hdr_id = b.{$_REQUEST["tableBank"]}_hdr_id
+		from " . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr a
+			inner join " . sqlIdent($_REQUEST["tableBank"] ?? null) . "_dtl b on a." . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr_id = b." . sqlIdent($_REQUEST["tableBank"] ?? null) . "_hdr_id
 		where a.i_enable = 1 
 			and b.i_cheque = 1
 			and a.dc_bank_acc_company_id = @dc_bank_acc_company_id
 			and cast(year(b.d_doc_date) as varchar(4)) + right('0'+cast(month(b.d_doc_date) as varchar(2)), 2) = @c_yyyy_mm
 			and b.cheque_no not in (select  b.c_doc as cheque_no
-									from {$_REQUEST["tableCheque"]}_hdr a
-										inner join {$_REQUEST["tableCheque"]}_dtl b on a.{$_REQUEST["tableCheque"]}_hdr_id = b.{$_REQUEST["tableCheque"]}_hdr_id
+									from " . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr a
+										inner join " . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_dtl b on a." . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr_id = b." . sqlIdent($_REQUEST["tableCheque"] ?? null) . "_hdr_id
 									where a.i_enable = 1 
 										and b.f_cr > 0
 										and a.dc_bank_acc_company_id = @dc_bank_acc_company_id);

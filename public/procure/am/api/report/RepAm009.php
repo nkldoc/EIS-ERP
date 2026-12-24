@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -38,7 +39,7 @@ $date 	= new i_date();
 //iSearch
 $asset_group = $_REQUEST["asset_group"];
 $asset_type = $_REQUEST["asset_type"];
-$dc_asset_id = $_REQUEST["dc_asset_id"];
+$dc_asset_id = sqlIdSafe($_REQUEST["dc_asset_id"]);
 
 $arrParam[] = $dc_asset_id;
 $sql = "select isnull(convert(varchar(10),d_doc_date,120), '') as d_doc_date

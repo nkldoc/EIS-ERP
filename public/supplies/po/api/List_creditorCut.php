@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -28,22 +29,22 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 	if ($mode == "SEARCH") {
 
 		if ($_REQUEST["filter"] == "c_approve") {
-			$con1	.= " AND bb." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con1	.= " AND bb." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		if ($_REQUEST["filter"] == "c_cheque") {
-			$con1	.= " AND dd." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con1	.= " AND dd." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con1	.= " AND bb.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+			$con1	.= " AND bb.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 		}
 
 		if ($_REQUEST["f_total"] > 0) {
-			$con1	.= " AND dd.f_total = " . $_REQUEST["f_total"];
+			$con1	.= " AND dd.f_total = " . sqlNum($_REQUEST["f_total"] ?? null);
 		}
 
 		if ($_REQUEST["i_expire"] > 0) {
-			$con2	.= " AND a.i_expire = " . $_REQUEST["i_expire"];
+			$con2	.= " AND a.i_expire = " . sqlInt($_REQUEST["i_expire"] ?? null);
 		} else {
 			$con2	.= " AND a.i_expire = 1"; // เช็คที่จ่ายแล้วยังไม่เกิน 60 วัน
 		}
@@ -84,7 +85,7 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 					LEFT JOIN dbo.bg_expense a1 ON LEFT(a2.c_code,2) = LEFT(a1.c_code,2) AND a1.i_enable = 1 AND a1.i_delete = 2 AND a1.i_level = 1
 				WHERE aa.i_enable = 1 AND aa.i_status_last = 11 AND bb.i_success = 1
 					AND dd.i_status = 0
-					AND dd.i_cheque IN ({$_REQUEST["i_cheque"]})
+					AND dd.i_cheque IN (" . sqlInt($_REQUEST["i_cheque"] ?? null) . ")
 					{$con1}
 				UNION ALL
 				/* เช็คที่จ่ายแล้ว */
@@ -112,7 +113,7 @@ if ($_REQUEST["type"] == "po_working_cheque") {
 					LEFT JOIN dbo.bg_expense a1 ON LEFT(a2.c_code,2) = LEFT(a1.c_code,2) AND a1.i_enable = 1 AND a1.i_delete = 2 AND a1.i_level = 1
 				WHERE aa.i_enable = 1 AND aa.i_status_last = 11 AND bb.i_success = 1
 					AND dd.i_status = 1
-					AND dd.i_cheque IN ({$_REQUEST["i_cheque"]})
+					AND dd.i_cheque IN (" . sqlInt($_REQUEST["i_cheque"] ?? null) . ")
 					{$con1}
 			) a
 			WHERE 1 = 1

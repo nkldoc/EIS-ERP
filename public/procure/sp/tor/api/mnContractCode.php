@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -72,8 +73,8 @@ if($data['mode']=="RETURNWARANTY"){
     $data['dd'] = $_REQUEST['dd_0']; //วันที่เซนสัญญา 21 10 01 :: 20211001 3
     $data['dc_user_create_id'] = $data['dc_user_update_id'];
     $data['dc_user_create_cost_id'] = $data['dc_user_update_cost_id'];
-    $bg_type_id = $_REQUEST['bg_type_id_0']; //แหล่งเงิน 5
-    $sp_typ_id = $_REQUEST['sp_typ_id_0']; //ประเภท 4
+    $bg_type_id = sqlIdSafe($_REQUEST['bg_type_id_0']); //แหล่งเงิน 5
+    $sp_typ_id = sqlIdSafe($_REQUEST['sp_typ_id_0']); //ประเภท 4
     $i_type = $_REQUEST['i_type_0']; //สัญญาซื้อ 1
     $data['contract_type'] = $_REQUEST['contract_type_0']; //สัญญา หลัก/ย่อย
     $data['bg_type'] = str_pad($db->GetDataBySQL("select dc_expense_budget_type_id from dbo.dc_expense_budget_type where dc_expense_budget_type_id=? and i_enable=?", array($bg_type_id, 1)), 2, '0', STR_PAD_LEFT); //STR_PAD_LEFT แหล่งเงิน
@@ -112,8 +113,8 @@ if($data['mode']=="RETURNWARANTY"){
     $data['dd'] = $_REQUEST['dd_0']; //วันที่เซนสัญญา 21 10 01 :: 20211001 3
     $data['dc_user_create_id'] = $data['dc_user_update_id'];
     $data['dc_user_create_cost_id'] = $data['dc_user_update_cost_id'];
-    $bg_type_id = $_REQUEST['bg_type_id_0']; //แหล่งเงิน 5
-    $sp_typ_id = $_REQUEST['sp_typ_id_0']; //ประเภท 4
+    $bg_type_id = sqlIdSafe($_REQUEST['bg_type_id_0']); //แหล่งเงิน 5
+    $sp_typ_id = sqlIdSafe($_REQUEST['sp_typ_id_0']); //ประเภท 4
     $i_type = $_REQUEST['i_type_0']; //สัญญาซื้อ 1
     $data['contract_type'] = $_REQUEST['contract_type_0']; //สัญญา หลัก/ย่อย
    // $data['bg_type'] = str_pad($db->GetDataBySQL("select dc_expense_budget_type_id from dbo.dc_expense_budget_type where dc_expense_budget_type_id=? and i_enable=?", array($bg_type_id, 1)), 2, '0', STR_PAD_LEFT); //STR_PAD_LEFT แหล่งเงิน
@@ -134,8 +135,8 @@ if($data['mode']=="RETURNWARANTY"){
     $data['dd'] = $_REQUEST['dd_0']; //วันที่เซนสัญญา 21 10 01 :: 20211001 3
     $data['dc_user_create_id'] = $data['dc_user_update_id'];
     $data['dc_user_create_cost_id'] = $data['dc_user_update_cost_id'];
-    $bg_type_id = $_REQUEST['bg_type_id_0']; //แหล่งเงิน 5
-    $sp_typ_id = $_REQUEST['sp_typ_id_0']; //ประเภท 4
+    $bg_type_id = sqlIdSafe($_REQUEST['bg_type_id_0']); //แหล่งเงิน 5
+    $sp_typ_id = sqlIdSafe($_REQUEST['sp_typ_id_0']); //ประเภท 4
     $i_type = $_REQUEST['i_type_0']; //สัญญาซื้อ 1
     $data['contract_type'] = $_REQUEST['contract_type_0']; //สัญญา หลัก/ย่อย
    // $data['bg_type'] = str_pad($db->GetDataBySQL("select dc_expense_budget_type_id from dbo.dc_expense_budget_type where dc_expense_budget_type_id=? and i_enable=?", array($bg_type_id, 1)), 2, '0', STR_PAD_LEFT); //STR_PAD_LEFT แหล่งเงิน
@@ -158,8 +159,8 @@ if($data['mode']=="RETURNWARANTY"){
     $data['dd'] = $_REQUEST['dd_0']; //วันที่เซนสัญญา 21 10 01 :: 20211001 3
     $data['dc_user_create_id'] = $data['dc_user_update_id'];
     $data['dc_user_create_cost_id'] = $data['dc_user_update_cost_id'];
-    $bg_type_id = $_REQUEST['bg_type_id_0']; //แหล่งเงิน 5
-    $sp_typ_id = $_REQUEST['sp_typ_id_0']; //ประเภท 4
+    $bg_type_id = sqlIdSafe($_REQUEST['bg_type_id_0']); //แหล่งเงิน 5
+    $sp_typ_id = sqlIdSafe($_REQUEST['sp_typ_id_0']); //ประเภท 4
     $i_type = $_REQUEST['i_type_0']; //สัญญาซื้อ 1
     $data['contract_type'] = $_REQUEST['contract_type_0']; //สัญญา หลัก/ย่อย
     $data['bg_type'] = str_pad($db->GetDataBySQL("select dc_expense_budget_type_id from dbo.dc_expense_budget_type where dc_expense_budget_type_id=? and i_enable=?", array($bg_type_id, 1)), 2, '0', STR_PAD_LEFT); //STR_PAD_LEFT แหล่งเงิน
@@ -174,13 +175,13 @@ switch ($mode) {
     case "RETURNWARANTY":
         $sql3 = "UPDATE dbo.sp_tor_contract
         SET i_is_return = 1 ,
-            d_return_warranty = '{$data['d_return_warranty']}',
-            c_return_warranty = '{$data['c_return_warranty']}',
-            c_return_comment = '{$data['c_return_comment']}',
-            dc_user_update_id = {$data['dc_user_update_id']},
-            dc_user_update_cost_id = {$data['dc_user_update_cost_id']},
-            d_update = '{$data['d_update']}'
-        WHERE sp_tor_contract_id = {$data['id']}"; 
+            d_return_warranty = '" . sqlStr($data['d_return_warranty'] ?? null) . "',
+            c_return_warranty = '" . sqlStr($data['c_return_warranty'] ?? null) . "',
+            c_return_comment = '" . sqlStr($data['c_return_comment'] ?? null) . "',
+            dc_user_update_id = " . sqlInt($data['dc_user_update_id'] ?? null) . ",
+            dc_user_update_cost_id = " . sqlInt($data['dc_user_update_cost_id'] ?? null) . ",
+            d_update = '" . sqlStr($data['d_update'] ?? null) . "'
+        WHERE sp_tor_contract_id = " . sqlInt($data['id'] ?? null) . ""; 
         // $sql3; exit();
         $stmt = $db->QueryParam($sql3, array());
         if($stmt){ $re_id = $data['id'];}
@@ -240,7 +241,7 @@ switch ($mode) {
 //        echo $ref_id;
 //        exit;
         if ($ret_id == $ref_id) {
-            $sql3 = "UPDATE {$table} SET c_code= '{$c_code}' WHERE {$keyName} = {$_REQUEST['sp_tor_contract_id']}";
+            $sql3 = "UPDATE {$table} SET c_code= '{$c_code}' WHERE {$keyName} = " . sqlInt($_REQUEST['sp_tor_contract_id'] ?? null) . "";
             $stmt3 = $db->QueryParam($sql3, array());
         }
         break;
@@ -265,7 +266,7 @@ switch ($mode) {
 //        echo $ref_id;
 //        exit;
         if ($ret_id == $ref_id) {
-            $sql3 = "UPDATE dbo.sp_tor_contract_no SET c_code= '{$c_code}' WHERE {$keyName} = {$_REQUEST['sp_tor_contract_id']}";
+            $sql3 = "UPDATE dbo.sp_tor_contract_no SET c_code= '{$c_code}' WHERE {$keyName} = " . sqlInt($_REQUEST['sp_tor_contract_id'] ?? null) . "";
             $stmt3 = $db->QueryParam($sql3, array());
         }
         break;
@@ -288,7 +289,7 @@ switch ($mode) {
         $c_code = $row['front'] . '/' . '0' . $row['back'];
         echo $c_code;
         exit();
-        $sql3 = "UPDATE sp_po_hdr SET c_code= '{$c_code}' WHERE sp_po_id = {$_REQUEST['sp_po_id']}";
+        $sql3 = "UPDATE sp_po_hdr SET c_code= '{$c_code}' WHERE sp_po_id = " . sqlInt($_REQUEST['sp_po_id'] ?? null) . "";
         $stmt3 = $db->QueryParam($sql3, array());
 
         break;

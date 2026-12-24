@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -91,7 +92,7 @@ switch ($mode) {
             $tor_type_show = $_REQUEST['tor_type_show'] ?? null;
             $i_post = $_REQUEST['i_post'] ?? null;
     
-            $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+            $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
             $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
             $i_pa = $_REQUEST["i_pa"] ?? null; // status id
     
@@ -101,9 +102,9 @@ switch ($mode) {
             $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
             if ($act == "SEARCH") {
                 $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-                $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-                $wh .= (@$_REQUEST['tag'] != "") ? " and a.tag like '%" . @$_REQUEST['tag'] . "%'" : "";
-                $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";     
+                $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+                $wh .= (@$_REQUEST['tag'] != "") ? " and a.tag like '%" . sqlStr($_REQUEST['tag'] ?? null) . "%'" : "";
+                $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";     
                 if ($_REQUEST['i_post1'] == 1) {
                     $wh .= " and a.sp_emp_id =" . $_SESSION['sp_emp_id'];
                 }
@@ -306,7 +307,7 @@ switch ($mode) {
         $tor_type_show = $_REQUEST['tor_type_show'] ?? null;
         $i_post = $_REQUEST['i_post'] ?? null;
 
-        $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+        $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
         $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
         $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -316,9 +317,9 @@ switch ($mode) {
         $addConfDay2 = (!empty($i_pa)) ? $i_pa : 0;
         if ($act == "SEARCH") {
             $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-            $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-            $wh .= (@$_REQUEST['tag'] != "") ? " and a.tag like '%" . @$_REQUEST['tag'] . "%'" : "";
-            $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";     
+            $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+            $wh .= (@$_REQUEST['tag'] != "") ? " and a.tag like '%" . sqlStr($_REQUEST['tag'] ?? null) . "%'" : "";
+            $wh .= ($_REQUEST['c_name'] != "") ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";     
             if ($_REQUEST['i_post1'] == 1) {
                 $wh .= " and a.sp_emp_id =" . $_SESSION['sp_emp_id'];
             }

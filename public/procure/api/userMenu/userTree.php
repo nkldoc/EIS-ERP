@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 $db = new DatabaseServer();
@@ -23,7 +24,7 @@ $case = ($when != "") ? ",CASE " . $when . " ELSE 0 END AS expanded" : ",0 AS ex
 // ============== parent menu ============== //
 $codeP = $db->GetDataBySQL("SELECT a.c_code FROM dbo.dc_menu a WHERE a.dc_menu_id = ? AND i_enable = 1 AND i_delete = 2", array($_REQUEST["parent_id"]));
 $codeP = str_replace("00", "", $codeP);
-$con = ($codeP != "") ? " AND a.c_code like '{$codeP}%' AND a.dc_menu_id != {$_REQUEST["parent_id"]} " : "";
+$con = ($codeP != "") ? " AND a.c_code like '{$codeP}%' AND a.dc_menu_id != " . sqlInt($_REQUEST["parent_id"] ?? null) . " " : "";
 
 $sql = "
 	SELECT a.c_filelocation, a.c_code, a.c_name

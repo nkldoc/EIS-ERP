@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -17,25 +18,25 @@ function List_QueryParam()
 	$totalCount = 0;
 
 	if ($_REQUEST["i_date"] == "0") {
-		$con .= " AND b.d_inv_date BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'";
+		$con .= " AND b.d_inv_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'";
 	} else {
-		$con .= " AND b.d_audit_date BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'";
+		$con .= " AND b.d_audit_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'";
 	}
 
 	if ($_REQUEST["dc_cost_id"] > 0) {
-		$con .= " AND b.dc_cost_id = " . $_REQUEST["dc_cost_id"];
+		$con .= " AND b.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null);
 	}
 
 	if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-		$con .= " AND b.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+		$con .= " AND b.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 	}
 
 	if ($_REQUEST["po_creditor_id"] > 0) {
-		$con .= " AND b.po_creditor_id = " . $_REQUEST["po_creditor_id"];
+		$con .= " AND b.po_creditor_id = " . sqlInt($_REQUEST["po_creditor_id"] ?? null);
 	}
 
 	if ($_REQUEST["dc_approve_id"] > 0) {
-		$con .= " AND b.dc_approve_id = " . $_REQUEST["dc_approve_id"];
+		$con .= " AND b.dc_approve_id = " . sqlInt($_REQUEST["dc_approve_id"] ?? null);
 	}
 
 
@@ -130,7 +131,7 @@ function List_QueryParam()
 		if ($_REQUEST["dc_cost_id_chart"] == 99) {
 			$con_count .= " AND c.dc_cost_id NOT IN (38, 50, 82, 81)";
 		} else {
-			$con_count .= " AND c.dc_cost_id = " . $_REQUEST["dc_cost_id_chart"];
+			$con_count .= " AND c.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id_chart"] ?? null);
 		}
 	}
 

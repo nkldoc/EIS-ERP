@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -33,8 +34,8 @@ if ($_REQUEST["type"] == "ar_bill") {
 	$sqlMain = "
 		SET NOCOUNT ON;
 
-		DECLARE @d_start DATETIME = '{$_REQUEST["d_start"]} 00:00:00.000';
-		DECLARE @d_end DATETIME = '{$_REQUEST["d_end"]} 23:59:59.000';
+		DECLARE @d_start DATETIME = '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000';
+		DECLARE @d_end DATETIME = '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';
 
 		/* เรียกเก็บ */
 		SELECT

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -108,7 +109,7 @@ if ($_REQUEST["type"] == "dc_cost") {
 
 	$where_dc_creditor_id = "" ; 
     if  (@$_REQUEST["dc_creditor_id"] >0 ){
-        $where_dc_creditor_id =" and a.dc_creditor_id = " .  $_REQUEST["dc_creditor_id"];
+        $where_dc_creditor_id =" and a.dc_creditor_id = " . sqlInt($_REQUEST["dc_creditor_id"] ?? null);
     } 
 	// ($_REQUEST['dc_creditor_id'] > 0) {
 	// 	""
@@ -477,7 +478,7 @@ if ($_REQUEST["type"] == "dc_cost") {
 		}
 	}
 } else if ($_REQUEST["type"] == "dc_district") {
-	$con = @$_REQUEST["dc_province_id"] > 0 ? " AND dc_province_id =" . $_REQUEST["dc_province_id"] : "";
+	$con = @$_REQUEST["dc_province_id"] > 0 ? " AND dc_province_id =" . sqlInt($_REQUEST["dc_province_id"] ?? null) : "";
 
 	$sqlMain = "
 		SELECT  
@@ -502,7 +503,7 @@ if ($_REQUEST["type"] == "dc_cost") {
 		}
 	}
 } else if ($_REQUEST["type"] == "dc_tambon") {
-	$con = @$_REQUEST["dc_district_id"] > 0 ? " AND dc_district_id =" . $_REQUEST["dc_district_id"] : "";
+	$con = @$_REQUEST["dc_district_id"] > 0 ? " AND dc_district_id =" . sqlInt($_REQUEST["dc_district_id"] ?? null) : "";
 
 	$sqlMain = "
 		SELECT  

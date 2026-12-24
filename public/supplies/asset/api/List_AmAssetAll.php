@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -19,7 +20,7 @@ if ($_REQUEST["type"] == "ar_log") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["c_acc_code"] > 0) {
-			$con .= " AND acc_code = " . $_REQUEST["c_acc_code"];
+			$con .= " AND acc_code = " . sqlInt($_REQUEST["c_acc_code"] ?? null);
 		}
 	} else {
 		$con .= " AND acc_code = '10205010101'";

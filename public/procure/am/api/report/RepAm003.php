@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -36,11 +37,11 @@ $date 	= new i_date();
 ########################################################################## 
 //print_r($_REQUEST);exit;
 //iSearch
-$dc_cost_id = $_REQUEST["dc_cost_id"];
-$i_start_month = $_REQUEST["i_start_month"];
-$i_start_year = $_REQUEST["i_start_year"];
-$i_end_month = $_REQUEST["i_end_month"];
-$i_end_year = $_REQUEST["i_end_year"];
+$dc_cost_id = sqlIdSafe($_REQUEST["dc_cost_id"]);
+$i_start_month = sqlIdSafe($_REQUEST["i_start_month"]);
+$i_start_year = sqlIdSafe($_REQUEST["i_start_year"]);
+$i_end_month = sqlIdSafe($_REQUEST["i_end_month"]);
+$i_end_year = sqlIdSafe($_REQUEST["i_end_year"]);
 $sd_code_start = $_REQUEST["sd_code_start"];
 $sd_code_end = $_REQUEST["sd_code_end"];
 

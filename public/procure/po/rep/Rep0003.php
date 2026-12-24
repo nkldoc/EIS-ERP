@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../conf/config.php") ;
 include("../conf/configDc.php") ;
@@ -14,7 +15,7 @@ $util   = new apiUtil() ;
 $export = new exportUtil() ;
 
 
-$c_yyyy = $_REQUEST[ 'i_yyyy' ] ?? 2020 ;
+$c_yyyy = sqlIdSafe($_REQUEST[ 'i_yyyy' ] ?? 2020) ;
 
 $s_title = true ;
 $title   = CUSTOMER_NAME_TH ;

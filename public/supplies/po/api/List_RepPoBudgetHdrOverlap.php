@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -16,9 +17,9 @@ function List_QueryParam()
 
 	$totalCount = 0;
 
-	$con .= " AND a.i_year = " . $_REQUEST["i_year"];
+	$con .= " AND a.i_year = " . sqlInt($_REQUEST["i_year"] ?? null);
 	if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-		$con .= " AND a.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+		$con .= " AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 	}
 
 	$sqlMain = "

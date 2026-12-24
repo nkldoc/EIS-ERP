@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -76,7 +77,7 @@ switch ($mode) {
 		$sql		= "UPDATE po_working_dtl SET " . substr($addField, 1) . " WHERE po_working_hdr_id = ?;";
 		$para		= $db->QueryParam($sql, $arrValue);
 
-		$id		= $_REQUEST["id"];
+		$id		= sqlIdSafe($_REQUEST["id"]);
 
 		// ============== //
 		$addField	= null;
@@ -120,7 +121,7 @@ switch ($mode) {
 			}
 
 			$arrValue[] = $flds["id"];
-			$sql    = "UPDATE po_working_item SET " . substr($addField, 1) . " WHERE po_working_hdr_id = {$_REQUEST["id"]} AND po_working_item_id = ?;";
+			$sql    = "UPDATE po_working_item SET " . substr($addField, 1) . " WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"] ?? null) . " AND po_working_item_id = ?;";
 			$db->QueryParam($sql, $arrValue);
 			// ============== //
 			$addField	= null;
@@ -137,7 +138,7 @@ switch ($mode) {
 					$addField	.= ", {$fld} = ?";
 				}
 
-				$sql    = "UPDATE po_working_dtl SET " . substr($addField, 1) . " WHERE po_working_hdr_id = {$_REQUEST["id"]};";
+				$sql    = "UPDATE po_working_dtl SET " . substr($addField, 1) . " WHERE po_working_hdr_id = " . sqlInt($_REQUEST["id"] ?? null) . ";";
 				$db->QueryParam($sql, $arrValue);
 				// ============== //
 				$addField	= null;

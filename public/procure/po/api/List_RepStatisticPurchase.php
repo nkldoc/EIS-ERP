@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -56,11 +57,11 @@ function List_QueryParam()
 				,i_than60
 				,i_than90
 				,i_over90
-			FROM temp_ar_statistic WHERE dc_user_id = {$_SESSION["user_id"]} AND c_status = '{$_REQUEST["c_status"]}';";
+			FROM temp_ar_statistic WHERE dc_user_id = {$_SESSION["user_id"]} AND c_status = '" . sqlStr($_REQUEST["c_status"] ?? null) . "';";
 	} else {
-		$con .= " AND c.d_doc_date BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'";
+		$con .= " AND c.d_doc_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'";
 
-		$for_id = explode(";", $_REQUEST["dc_cost_id"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_cost_id"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -72,11 +73,11 @@ function List_QueryParam()
 		}
 
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con .= " AND b.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+			$con .= " AND b.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 		}
 
 		if ($_REQUEST["po_creditor_id"] > 0) {
-			$con .= " AND b.po_creditor_id = " . $_REQUEST["po_creditor_id"];
+			$con .= " AND b.po_creditor_id = " . sqlInt($_REQUEST["po_creditor_id"] ?? null);
 		}
 
 

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -52,21 +53,21 @@ if ($_REQUEST["type"] == "DocRef") {
 
     $doc_ref = $_REQUEST['d_doc_ref'] ?? null;
     $f_total_amt = $_REQUEST['f_total_amt'] ?? null;
-    $dc_cost2_id = $_REQUEST['dc_cost2_id'] ?? null;
+    $dc_cost2_id = sqlIdSafe($_REQUEST['dc_cost2_id'] ?? null);
     $case = $_REQUEST['case'];
-    $id = $_REQUEST['id'];
+    $id = sqlIdSafe($_REQUEST['id']);
     $whr = "";
     if($id > 0) {
-        $whr = "and a.tor_id != {$id}";
+        $whr = "and a.tor_id != " . sqlInt($id) . "";
     }
     if ($case == 1) {
-        $whr .= "and a.d_doc_ref like '%{$doc_ref}%'";
-        $whr .= "and a.f_total_amt = {$f_total_amt}";
+        $whr .= "and a.d_doc_ref like '%" . sqlStr($doc_ref) . "%'";
+        $whr .= "and a.f_total_amt = " . sqlNum($f_total_amt) . "";
     } else if ($case == 2) {
-        $whr .= "and a.d_doc_ref like '%{$doc_ref}%'";
+        $whr .= "and a.d_doc_ref like '%" . sqlStr($doc_ref) . "%'";
     } else if ($case == 3) {
-        $whr .= "and a.f_total_amt = {$f_total_amt}";
-        $whr .= "and a.dc_cost2_id = {$dc_cost2_id}";
+        $whr .= "and a.f_total_amt = " . sqlNum($f_total_amt) . "";
+        $whr .= "and a.dc_cost2_id = " . sqlInt($dc_cost2_id) . "";
     }
 
     $arrParam      = array();

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -43,13 +44,13 @@ function ADD_po_working_begin_item_Record($mode, $po_working_begin_hdr_id)
     $Arr_delete_id = json_decode($_REQUEST["data"], true);
     foreach ($Arr_delete_id as $fldd_delete) {
         if ($fldd_delete["id"] > 0) {
-            $id_dalete .= "," . $fldd_delete["id"];
+            $id_dalete .= "," . sqlInt($fldd_delete["id"]);
             $count_loop++;
         }
     }
     $in_not = $count_loop > 0 ? " AND po_working_begin_item_id NOT IN (" . substr($id_dalete, 1) . ")" : "";
     if ($in_not) {
-        $sql = "DELETE po_working_begin_item WHERE po_working_begin_hdr_id = {$po_working_begin_hdr_id}" . $in_not;
+        $sql = "DELETE po_working_begin_item WHERE po_working_begin_hdr_id = " . sqlInt($po_working_begin_hdr_id) . $in_not;
         $stmt = $db->QueryParam($sql, array());
     }
 
@@ -114,7 +115,7 @@ switch ($mode) {
     case "PO_EDIT_BY_COST":
 
 
-        $id = $_REQUEST["id"];
+        $id = sqlIdSafe($_REQUEST["id"]);
 
         $sql_dc_approve = "SELECT isnull(dc_approve_id,0) FROM po_working_dtl WHERE po_working_hdr_id = ?;";
         $dc_approve_id = $db->GetDataBySQL($sql_dc_approve, array($id));

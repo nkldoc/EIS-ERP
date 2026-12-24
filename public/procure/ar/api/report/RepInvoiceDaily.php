@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/date/i_date.class.php");
@@ -40,21 +41,21 @@ $arrStatus = array("0"=>"ทั้งหมด", STATUS_ENABLE=>"ใช้งา
 $mm = sprintf ("%02d",$_REQUEST['onair_mm']); 
 $th_mm_yyyy = $date->l_month_thai["{$mm}"]." พ.ศ. ".($_REQUEST['onair_yyyy'] + 543);
 
-$cost1 = explode(" ", $_REQUEST['txtdc_cost_idID']);
-$cost2 = explode(" ", $_REQUEST['txtdc_cost_id2ID']);
+$cost1 = array_map('sqlStr', explode(" ", $_REQUEST['txtdc_cost_idID'] ?? ''));
+$cost2 = array_map('sqlStr', explode(" ", $_REQUEST['txtdc_cost_id2ID'] ?? ''));
 
 $yyyy_mm =($_REQUEST['onair_yyyy'])."".$mm;
 if($_REQUEST["i_enable"]!=0){
-	$enabled = "AND a.i_enable='".$_REQUEST["i_enable"]."'";
+	$enabled = "AND a.i_enable='" . sqlStr($_REQUEST["i_enable"] ?? null) . "'";
 }
 if(isset($_REQUEST['dc_debtor_id']) && $_REQUEST['dc_debtor_id']>0){
-	$debtor = "and a.dc_debtor_id in (select dc_debtor_id from dc_debtor where dc_debtor_id={$_REQUEST['dc_debtor_id']})";
+	$debtor = "and a.dc_debtor_id in (select dc_debtor_id from dc_debtor where dc_debtor_id=" . sqlInt($_REQUEST['dc_debtor_id'] ?? null) . ")";
 }else{
 	$debtor = "";
 }
 $where = "";
 if ($i_enable > 0)
-$where .= " and i_enable = {$i_enable}";
+$where .= " and i_enable = " . sqlInt($i_enable) . "";
 $sql = "select a.ar_bill_invoice_hdr_id 
 		, isnull(a.ar_so_hdr_id,0) as ar_so_hdr_id
 		, isnull((select top 1 c_code from ar_so_hdr where ar_so_hdr_id=a.ar_so_hdr_id),'-') as so_code

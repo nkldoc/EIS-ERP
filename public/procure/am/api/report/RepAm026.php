@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -64,7 +65,7 @@ $cost_code1 = $_REQUEST["cost_code1"];
 $cost_code2 = $_REQUEST["cost_code2"];
 $i_start_month = sprintf("%02d",$_REQUEST["i_start_month"]);
 $i_end_month = sprintf("%02d",$_REQUEST["i_end_month"]);
-$i_start_year = $_REQUEST["i_start_year"];
+$i_start_year = sqlIdSafe($_REQUEST["i_start_year"]);
 
 //style
 $css_gl_hdr = "font-size: 14px; font-family: Mod SSS,sans-serif,Arial,tahoma,AngsanaUPC; COLOR: #000000; font-weight:bold;";

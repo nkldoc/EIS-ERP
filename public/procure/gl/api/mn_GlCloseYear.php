@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -12,7 +13,7 @@ $util	= new apiUtil();
 // ========================= S A V E =============================== //
 
 $mode		= @$_REQUEST["mode"];
-$id			= @$_REQUEST["id"];
+$id			= sqlIdSafe(@$_REQUEST["id"]);
 $table		= "gl_tran_hdr";
 $keyName	= "gl_tran_hdr_id";
 
@@ -247,7 +248,7 @@ switch ($mode) {
 
 	case "POST" :
 		
-		$id	= $_REQUEST["id"];
+		$id	= sqlIdSafe($_REQUEST["id"]);
 
 		$arr_gl	= $db->GetDataBySQL("SELECT LEFT(c_code,1) AS c_sub ,i_is_post ,c_yyyy_mm FROM {$table} WHERE {$keyName} = ?;",array($id));
 		

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../gl/conf/configGl.php");
 include("../../lib/database/DatabaseServer.php");
@@ -11,7 +12,7 @@ $data		= array();
 switch ( $type ) {
 	
 	case "COPY" :
-		$ref_id			= $_REQUEST["id"];
+		$ref_id			= sqlIdSafe($_REQUEST["id"]);
 		$d_save_date	= substr($_REQUEST["d_save_date"],0, 10);
 		/*
 (gl_tran_hdr_id, dc_acc_id, f_dr, f_cr

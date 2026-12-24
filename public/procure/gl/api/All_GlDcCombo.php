@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -60,12 +61,12 @@ else if($_REQUEST['type'] == 'storeDcDoc') {
 	
 	$ww_search  = "";
 
-	$ww_doc 	= (  ($_REQUEST["ref_id"]!='') && ($_REQUEST["ref_id"]>0)  ) ? " or dc_doc_id=".$_REQUEST["ref_id"] : "";
+	$ww_doc 	= (  ($_REQUEST["ref_id"]!='') && ($_REQUEST["ref_id"]>0)  ) ? " or dc_doc_id=" . sqlInt($_REQUEST["ref_id"] ?? null) : "";
     
     if($mode=="SEARCH"){ 
         if(isset($value) && $value !="")
         { 
-            $ww_search = " and ".$filter." like ?"; 
+            $ww_search = " and " . sqlIdent($filter) . " like ?"; 
         }
      }	
      

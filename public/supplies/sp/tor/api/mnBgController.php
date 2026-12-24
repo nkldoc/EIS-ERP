@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -29,7 +30,7 @@ $db->BeginTran();
  switch ($mode) {
     case "UPDATE_PERIOD_FIRST_BG":
         
-        $re_id  = $_REQUEST["sp_tor_hdr_period_id"] ;    
+        $re_id  = sqlIdSafe($_REQUEST["sp_tor_hdr_period_id"]) ;    
         $arrParam[] = $_REQUEST["bg_reserve_money_id"] ?? null; 
         $arrParam[] = $_REQUEST["sp_tor_hdr_period_id"] ?? null;  
         $sql = "UPDATE dbo.sp_tor_hdr_period SET bg_reserve_money_id =?    WHERE sp_tor_hdr_period_id = ?"; 
@@ -37,7 +38,7 @@ $db->BeginTran();
         break;
     case "UPDATE_CHECK_BG":
         
-        $re_id  = $_REQUEST["sp_check_period_hdr_id"] ;    
+        $re_id  = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"]) ;    
         $arrParam[] = $_REQUEST["bg_reserve_money_id"] ?? null; 
         $arrParam[] = $_REQUEST["sp_check_period_hdr_id"] ?? null;  
         $sql = "UPDATE dbo.sp_check_period_hdr SET bg_reserve_money_id =?    WHERE sp_check_period_hdr_id = ?"; 

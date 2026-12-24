@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 $db = new DatabaseServer();
@@ -17,7 +18,7 @@ if($saveGroupMenu){
 	//print_r($_POST); exit();
     $root	= "data";
 		$idx = $_POST['dc_user_id']??0;
-		$menu_hdr_id = $_POST['groupId']??0;  //  
+		$menu_hdr_id = sqlIdSafe($_POST['groupId']??0);  //  
  
 	 $arrParamDTL1 = array(); 
 	 $arrParamDTL1[]= $menu_hdr_id; //menu_hdr_id

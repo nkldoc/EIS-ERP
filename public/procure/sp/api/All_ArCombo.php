@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 	include("../../conf/config.php");
 	include("../../lib/database/DatabaseServer.php");
 	include("../../lib/database/apiUtil.php");
@@ -54,7 +55,7 @@
      if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array("%{$value}%", $start, $limit); 
@@ -93,7 +94,7 @@
 		$root	= "data";
 		$data	= array();
 		if(isset($_REQUEST['i_year'])){
-			$i_year = $_REQUEST['i_year'];
+			$i_year = sqlIdSafe($_REQUEST['i_year']);
 		}else{
 			$i_year = date("Y")+543; // Now Buddha
 		}
@@ -119,7 +120,7 @@
 		if($mode=="SEARCH"){ 
 			if(isset($value) && $value !="")
 			{ 
-				$sqlTempTable .= " and ".$filter." like ?"; 
+				$sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
 			}
 			$sqlMain		= "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?"; 
 			$arrParam 		=  array($i_year-1,$i_year,"%{$value}%", $start, $limit); 

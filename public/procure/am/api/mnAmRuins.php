@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -75,7 +76,7 @@ switch ($mode) {
 		$stmt = true; $stmt2 = true;
 		$sql = "";
 		$assetRuins = @$_REQUEST["chk"];
-		$hdr_id = @$_REQUEST["am_tran_rg_hdr_id"];
+		$hdr_id = sqlIdSafe(@$_REQUEST["am_tran_rg_hdr_id"]);
 		
 		if (is_array($assetRuins))
 		{

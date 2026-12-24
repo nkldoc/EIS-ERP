@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 3) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../conf/config.php");
 
@@ -13,7 +14,7 @@ if (isset($act)) {
 if (($act == 'detail' || $act == 'save' || $act == '') && $data_type == null) {
 
         if ($act == 'yes') {
-            $id = $_POST['id'] ?? null;
+            $id = sqlIdSafe($_POST['id'] ?? null);
             $stmt = $con->prepare("UPDATE comments SET comment_status = 1 WHERE comment_id=? and comment_status=0 and (i_type_user = ? or user_id=?)");
             $stmt->bind_param('iii', $id, $_SESSION['i_type_user'], $_SESSION['user_id']);
             $stmt->execute();
@@ -52,7 +53,7 @@ if (($act == 'detail' || $act == 'save' || $act == '') && $data_type == null) {
 } else if (($act == 'detail' || $act == '' || $act == 'yes') && $data_type == 'warranty') {
 
         if ($act == 'yes') {
-            $id = $_POST['id'] ?? null;
+            $id = sqlIdSafe($_POST['id'] ?? null);
             $stmt = $con->prepare("UPDATE warranty SET comment_status = 1 WHERE comment_id=? and comment_status=0 and (i_type_user = ? or user_id=?)");
             $stmt->bind_param('iii', $id, $_SESSION['i_type_user'], $_SESSION['user_id']);
             $stmt->execute();

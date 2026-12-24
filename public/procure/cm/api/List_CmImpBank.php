@@ -1,4 +1,5 @@
 <?php 
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -32,18 +33,18 @@ if( $_REQUEST["type"] == "cm_imp_bank" || $_REQUEST["type"] == "cm_imp_bank_mont
 	if($mode == "SEARCH") {
 		
 		if( $_REQUEST["value"] != "" ) {
-			$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
-		if( $_REQUEST["dc_bank_acc_company_id"] > 0 ) { $con .= " AND a.dc_bank_acc_company_id=".$_REQUEST["dc_bank_acc_company_id"]; }
+		if( $_REQUEST["dc_bank_acc_company_id"] > 0 ) { $con .= " AND a.dc_bank_acc_company_id=" . sqlInt($_REQUEST["dc_bank_acc_company_id"] ?? null); }
 		if($_REQUEST["d_imp_date1"] != "" && $_REQUEST["d_imp_date2"] != "") {
-			$con	.= " AND a.d_imp_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_imp_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_imp_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_imp_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_imp_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_imp_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
 	}
 
 	$sqlMain = "SET NOCOUNT ON
 				SELECT
 					ROW_NUMBER() OVER (ORDER BY a.d_imp_date DESC) AS numrow
-					,a.{$_REQUEST["type"]}_hdr_id
+					,a." . sqlIdent($_REQUEST["type"] ?? null) . "_hdr_id
 					,(SELECT aa.dc_bank_id FROM dc_bank_acc_company aa WHERE aa.dc_bank_acc_company_id=a.dc_bank_acc_company_id) AS dc_bank_id
 					,a.dc_bank_acc_company_id
 					,(SELECT aa.c_code+' : '+aa.c_name FROM dc_bank_acc_company aa WHERE aa.dc_bank_acc_company_id=a.dc_bank_acc_company_id) AS dc_bank_acc_company_name
@@ -58,7 +59,7 @@ if( $_REQUEST["type"] == "cm_imp_bank" || $_REQUEST["type"] == "cm_imp_bank_mont
 					,CONVERT(VARCHAR, a.d_update, 120) AS d_update
 					,(SELECT c_name FROM dc_cost aa WHERE dc_cost_id = a.dc_user_update_cost_id) AS dc_user_update_cost
 				INTO #TemData
-				FROM {$_REQUEST["type"]}_hdr a
+				FROM " . sqlIdent($_REQUEST["type"] ?? null) . "_hdr a
 				WHERE a.i_enable=1 
 					{$con}
 
@@ -73,7 +74,7 @@ if( $_REQUEST["type"] == "cm_imp_bank" || $_REQUEST["type"] == "cm_imp_bank_mont
 	if( sqlsrv_has_rows( $stmt ) ) {
 		while( $row = $db->Fetch( $stmt ) ) {
 			$temp = array(	"no"						=> $row["numrow"],
-							"id"						=> $row["{$_REQUEST["type"]}_hdr_id"],
+							"id"						=> $row["" . sqlIdent($_REQUEST["type"] ?? null) . "_hdr_id"],
 							"dc_bank_id"				=> $row["dc_bank_id"],
 							"dc_bank_acc_company_id"	=> $row["dc_bank_acc_company_id"],
 							"dc_bank_acc_company_name"	=> $row["dc_bank_acc_company_name"],
@@ -120,9 +121,9 @@ if( $_REQUEST["type"] == "cm_imp_bank" || $_REQUEST["type"] == "cm_imp_bank_mont
 					,a.f_amount
 					,a.f_balance
 					,ISNULL(a.init_br,'') AS init_br
-				FROM {$_REQUEST["type"]} a
+				FROM " . sqlIdent($_REQUEST["type"] ?? null) . " a
 					WHERE a.{$fld_hdr}=?
-				ORDER BY a.{$_REQUEST["type"]}_id;";
+				ORDER BY a." . sqlIdent($_REQUEST["type"] ?? null) . "_id;";
 
 	$arrParam[]	= $_REQUEST["{$fld_hdr}"];
 	

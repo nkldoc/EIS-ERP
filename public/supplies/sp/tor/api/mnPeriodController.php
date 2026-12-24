@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -186,7 +187,7 @@ switch ($mode) {
         // if (@$_REQUEST['i_is_po'] == 0) {
         //     $con = " and a.sp_tor_contract_id = {$_REQUEST['sp_contract_po_id']}";
         // } else {
-        $con = " and a.sp_tor_contract_id = {$_REQUEST['sp_tor_contract_id']}";
+        $con = " and a.sp_tor_contract_id = " . sqlInt($_REQUEST['sp_tor_contract_id'] ?? null) . "";
         // }
         $sqlMain = "SELECT a.sp_tor_contract_id
             ,a.i_status_checking
@@ -310,9 +311,9 @@ switch ($mode) {
         $con = '';
         $i_is_po = $_REQUEST['i_is_po'] ?? 0;
         if ($i_is_po == 0) {
-            $con = " and a.sp_tor_contract_id = {$_REQUEST['sp_contract_po_id']}";
+            $con = " and a.sp_tor_contract_id = " . sqlInt($_REQUEST['sp_contract_po_id'] ?? null) . "";
         } else {
-            $con = " and a.sp_po_id = {$_REQUEST['sp_contract_po_id']}";
+            $con = " and a.sp_po_id = " . sqlInt($_REQUEST['sp_contract_po_id'] ?? null) . "";
         }
         $sqlMain = "SELECT a.*
                         ,b.sp_mn_contract_dtl_id

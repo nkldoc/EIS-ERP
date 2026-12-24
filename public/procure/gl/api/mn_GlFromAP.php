@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../ap/conf/configAp.php");
 include("../../conf/config.php");
 include("../conf/configGl.php");
@@ -32,8 +33,8 @@ switch ( $type ) {
 					DECLARE @dc_user_id				bigint;
 					DECLARE @dc_cost_id				bigint;
 					
-					SET @ap_expen_hdr_id			= ".$_REQUEST["ap_expen_hdr_id"].";
-					SET @ap_code					= '".$_REQUEST["ap_code"]."';
+					SET @ap_expen_hdr_id			= " . sqlInt($_REQUEST["ap_expen_hdr_id"] ?? null) . ";
+					SET @ap_code					= '" . sqlStr($_REQUEST["ap_code"] ?? null) . "';
 					SET @conf_department			= ".GL_CFG_COST_ACC.";
 					SET @conf_analog				= ".GL_CFG_CLOSE_YEAR_LICENSE_ANALOG.";
 					SET @dc_user_id					= ".$_SESSION["user_id"].";

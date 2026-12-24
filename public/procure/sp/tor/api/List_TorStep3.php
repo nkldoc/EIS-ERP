@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
  include("../../../conf/config.php");
  include("../../../lib/database/DatabaseServer.php");
@@ -55,7 +56,7 @@
  $i_post = $_REQUEST['i_post'] ?? null;
 
  if ($type == "po_working_dtl") {
-     $tor_status_id = $_REQUEST["tor_status_id"] ?? null; // status id
+     $tor_status_id = sqlIdSafe($_REQUEST["tor_status_id"] ?? null); // status id
      $i_alarm = $_REQUEST["i_alarm"] ?? null; // status id
      $i_pa = $_REQUEST["i_pa"] ?? null; // status id
 
@@ -67,9 +68,9 @@
 
      if ($act == "SEARCH") {
          $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-         $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-         $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+         $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+         $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+         $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
          if ($i_post != 0) {
              if ($i_post == 1) {
                  $wh .= " and tor_status_id is not null";
@@ -139,8 +140,8 @@
                         , convert(varchar, s.d_tor_date, 120) as d_tor_date
                         , convert(varchar, s.d_tor_status_date, 120) as d_tor_status_date
                         , s.i_alarm_balance
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay1 . ", getdate()), 120) AS DateAdd1
-                        , convert(varchar(10), DATEADD(day, " . $addConfDay2 . ", getdate()), 120) AS DateAdd2
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay1) . ", getdate()), 120) AS DateAdd1
+                        , convert(varchar(10), DATEADD(day, " . sqlInt($addConfDay2) . ", getdate()), 120) AS DateAdd2
                         , convert(varchar, s.d_tor_date_alert, 120) as d_tor_date_alert
                         , convert(varchar, s.d_tor_date_pa, 120) as d_tor_date_pa
                         , (select top 1 c_name from dbo.po_creditor where po_creditor_id=a.po_creditor_id)  as po_creditor_idTxt

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -20,7 +21,7 @@ function List_QueryParam()
 		SET NOCOUNT ON
 		DECLARE @TABLE TABLE (row INT,d_date DATETIME,c_name VARCHAR(255), i_stop INT);
 		INSERT INTO @TABLE
-		EXEC SP_PO_WORKING_COUNT_DATE {$_REQUEST["po_working_hdr_id"]};
+		EXEC SP_PO_WORKING_COUNT_DATE " . sqlInt($_REQUEST["po_working_hdr_id"] ?? null) . ";
 
 		SELECT
 			row

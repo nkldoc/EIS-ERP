@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -46,22 +47,22 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 	if ($mode == "SEARCH") {
 
 		if ($_REQUEST["filter"] == "c_code_ref") {
-			$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_approve") {
-			$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con .= " AND b.dc_expense_budget_type_id=" . $_REQUEST["dc_expense_budget_type_id"];
+			$con .= " AND b.dc_expense_budget_type_id=" . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 		}
 		if ($_REQUEST["i_status"] == 5) {
 			if ($_REQUEST["i_status_last"] > 0) {
-				$con .= " AND a.i_status_last=" . $_REQUEST["i_status_last"];
+				$con .= " AND a.i_status_last=" . sqlInt($_REQUEST["i_status_last"] ?? null);
 			}
 			if ($_REQUEST["i_budget_year"] > 0) {
-				$con .= " AND b.i_budget_year=" . $_REQUEST["i_budget_year"];
+				$con .= " AND b.i_budget_year=" . sqlInt($_REQUEST["i_budget_year"] ?? null);
 			}
 			if ($_REQUEST["i_budget_year_overlap"] > 0) {
-				$con .= " AND b.i_budget_year_overlap=" . $_REQUEST["i_budget_year_overlap"];
+				$con .= " AND b.i_budget_year_overlap=" . sqlInt($_REQUEST["i_budget_year_overlap"] ?? null);
 			}
 			if ($_REQUEST["checkbox_overlab_no_booking"] == 1) {
 				$con .= "AND b.i_budget_year != b.i_budget_year_overlap AND isnull(b.bg_budget_dtl_overlap_id,0) = 0 ";
@@ -81,30 +82,30 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		if ($_SESSION["i_type_user"] == 1) {
 			$con .= " AND b.dc_approve_id = " . $_SESSION["user_id"];
 		}
-		$order = "CASE WHEN a.i_status_last = {$_REQUEST["i_status_before"]} THEN 0 ELSE 1 END,";
+		$order = "CASE WHEN a.i_status_last = " . sqlInt($_REQUEST["i_status_before"] ?? null) . " THEN 0 ELSE 1 END,";
 		$con .= "
-			AND {$_REQUEST["i_status_before"]} <= c.i_status
+			AND " . sqlInt($_REQUEST["i_status_before"] ?? null) . " <= c.i_status
 			AND c.i_status != 1
 			AND b.i_success != 1";
 	} else if ($_REQUEST["i_status"] == 5) { //หักงบประมาณ
 		// if ($_REQUEST["i_budget_year"] > 0) {
 		// 	$con .= " AND b.i_budget_year=" . date("Y");
 		// }
-		$order = "CASE WHEN a.i_status_last = {$_REQUEST["i_status_before"]} THEN 0 ELSE 1 END,";
+		$order = "CASE WHEN a.i_status_last = " . sqlInt($_REQUEST["i_status_before"] ?? null) . " THEN 0 ELSE 1 END,";
 		$con .= "
-			AND {$_REQUEST["i_status_before"]} <= c.i_status
+			AND " . sqlInt($_REQUEST["i_status_before"] ?? null) . " <= c.i_status
 			AND c.i_status != 1";
 	} else if ($_REQUEST["i_status"] == 11 && $mode == "SEARCH" && @$_REQUEST["checkbox_date"] == 1) { //หักงบประมาณ
-		$order = "CASE WHEN a.i_status_last = {$_REQUEST["i_status_before"]} THEN 0 ELSE 1 END,";
+		$order = "CASE WHEN a.i_status_last = " . sqlInt($_REQUEST["i_status_before"] ?? null) . " THEN 0 ELSE 1 END,";
 		$con .= "
-			--AND {$_REQUEST["i_status_before"]} <= c.i_status
+			--AND " . sqlInt($_REQUEST["i_status_before"] ?? null) . " <= c.i_status
 			--AND c.i_status != 1
 			AND b.i_success = 1
-			AND d.d_doc_date BETWEEN '{$_REQUEST["date_start"]}' AND '{$_REQUEST["date_end"]}'";
+			AND d.d_doc_date BETWEEN '" . sqlStr($_REQUEST["date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["date_end"] ?? null) . "'";
 	} else {
-		$order = "CASE WHEN a.i_status_last = {$_REQUEST["i_status_before"]} THEN 0 ELSE 1 END,";
+		$order = "CASE WHEN a.i_status_last = " . sqlInt($_REQUEST["i_status_before"] ?? null) . " THEN 0 ELSE 1 END,";
 		$con .= "
-			AND {$_REQUEST["i_status_before"]} <= c.i_status
+			AND " . sqlInt($_REQUEST["i_status_before"] ?? null) . " <= c.i_status
 			AND c.i_status != 1
 			AND b.i_success != 1";
 	}
@@ -176,7 +177,7 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 			LEFT JOIN dbo.bg_expense g ON c.bg_expense_id = g.bg_expense_id AND g.i_enable = 1
 			LEFT JOIN dbo.po_creditor h ON c.po_creditor_id = h.po_creditor_id AND h.i_enable = 1
 			INNER JOIN dbo.po_working_item s2 ON s2.po_working_hdr_id = a.po_working_hdr_id AND s2.i_status = (select MAX(i_status) from po_working_item aa where aa.po_working_hdr_id = a.po_working_hdr_id and aa.i_enable = 1) AND s2.i_enable = 1
-			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1 AND aa.i_status = {$_REQUEST["i_status"]}) a1 ON b.po_working_hdr_id = a1.po_working_hdr_id
+			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1 AND aa.i_status = " . sqlInt($_REQUEST["i_status"] ?? null) . ") a1 ON b.po_working_hdr_id = a1.po_working_hdr_id
 			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1 AND aa.i_status = 3) a2 ON b.po_working_hdr_id = a2.po_working_hdr_id
 			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1) a3 ON b.po_working_hdr_id = a3.po_working_hdr_id AND b.i_status_last = a3.i_status
 		WHERE 1=1 {$con_page} ORDER BY a.numrow;
@@ -265,7 +266,7 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 
 	$sqlMain = "
 		SET NOCOUNT ON
-		DECLARE @po_working_hdr_id BIGINT = {$_REQUEST["hdr_id"]};
+		DECLARE @po_working_hdr_id BIGINT = " . sqlInt($_REQUEST["hdr_id"] ?? null) . ";
 		SELECT
 			ROW_NUMBER() OVER (ORDER BY a.i_status, CASE WHEN a.c_cheque IS NULL THEN 0 ELSE 1 END DESC,a.c_cheque) AS numrow
 			,1 AS i_type

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/database/apiUtil.php");
 include("../../../lib/date/i_date.class.php");
@@ -13,7 +14,7 @@ $con	= null;
 
 if ($_REQUEST['type'] == 'dc_cost') {
 	if (@$_REQUEST['dc_cost_acc_id']) {
-		$con .= " AND a.c_code LIKE (SELECT TOP 1 left(aa.c_code,2) FROM " . DB_CENTER . "dc_cost aa WHERE aa.dc_cost_id= {$_REQUEST["dc_cost_acc_id"]}) + '%'";
+		$con .= " AND a.c_code LIKE (SELECT TOP 1 left(aa.c_code,2) FROM " . DB_CENTER . "dc_cost aa WHERE aa.dc_cost_id= " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null) . ") + '%'";
 	} else {
 		if (@$_REQUEST["i_read"] < 4) {
 			$con .= " AND a.c_code LIKE (SELECT TOP 1 left(aa.c_code,2) FROM " . DB_CENTER . "dc_cost aa WHERE aa.dc_cost_id= {$_SESSION["dc_cost_id"]}) + '%'";
@@ -85,8 +86,8 @@ if ($_REQUEST['type'] == 'dc_cost') {
 		INSERT INTO @TEMP_SP_USER_COST_SYS EXEC " . DB_CENTER . "SP_USER_COST_SYS "
 		. (@$_SESSION["user_id"] ?? "null") . ","
 		. (@$_SESSION['i_type_user'] ?? "null") . ","
-		. (@$_REQUEST["i_read"] ?? "null") . ","
-		. (@$_REQUEST["c_code_sys"] ? "'" . $_REQUEST["c_code_sys"] . "'" : "null") . ";
+		. sqlInt($_REQUEST["i_read"] ?? 0) . ","
+		. (@$_REQUEST["c_code_sys"] ? "'" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "'" : "null") . ";
 
 		select
 			dc_cost_id as dc_cost_main_id
@@ -197,7 +198,7 @@ if ($_REQUEST['type'] == 'dc_cost') {
 	$join = "";
 	$con_bg_expense_id = "";
 	if (@$_REQUEST['i_filter_acc'] != "") {
-		$con .= " AND c_code LIKE '" . $_REQUEST['i_filter_acc'] . "%'";
+		$con .= " AND c_code LIKE '" . sqlStr($_REQUEST['i_filter_acc'] ?? null) . "%'";
 	}
 
 	if (@$_REQUEST["bg_expense_id"] > 0) {
@@ -205,7 +206,7 @@ if ($_REQUEST['type'] == 'dc_cost') {
 			INNER JOIN " . DB_CENTER . " dc_bg_acc_dtl b ON a.dc_acc_id = b.dc_acc_id
 			INNER JOIN " . DB_CENTER . " dc_bg_acc_hdr c ON c.dc_bg_acc_hdr_id = b.dc_bg_acc_hdr_id AND c.i_enable = 1 AND c.i_delete = 2
 		";
-		$con_bg_expense_id = " AND c.bg_expense_id = " . $_REQUEST["bg_expense_id"];
+		$con_bg_expense_id = " AND c.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null);
 	}
 
 	$sqlMain = "
@@ -480,13 +481,13 @@ if ($_REQUEST['type'] == 'dc_cost') {
 	}
 
 	if (@$_REQUEST["i_budget_year_overlap"] > 0) {
-		$con .= " AND a.i_year = '" . $_REQUEST["i_budget_year_overlap"] . "'\n";
+		$con .= " AND a.i_year = '" . sqlStr($_REQUEST["i_budget_year_overlap"] ?? null) . "'\n";
 	}
 	if (@$_REQUEST["c_booking"] > 0) {
-		$con .= " AND a.c_code_ref = '" . $_REQUEST["c_booking"] . "'\n";
+		$con .= " AND a.c_code_ref = '" . sqlStr($_REQUEST["c_booking"] ?? null) . "'\n";
 	}
 	if (@$_REQUEST["in_id"] > 0) {
-		$con_or .= " OR c_code_ref = (select top 1 aa.c_booking from po_working_dtl aa where aa.po_working_hdr_id = " . $_REQUEST["in_id"] . ")\n";
+		$con_or .= " OR c_code_ref = (select top 1 aa.c_booking from po_working_dtl aa where aa.po_working_hdr_id = " . sqlInt($_REQUEST["in_id"] ?? null) . ")\n";
 	}
 
 	$sqlMain	= "

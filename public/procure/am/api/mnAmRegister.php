@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -253,7 +254,7 @@ switch ($mode) {
                     if ($value != "")
                     {
                             $addField .= ", {$fld}";
-                            $addValue .= ", '{$value}'";
+                            $addValue .= ", '" . sqlStr($value) . "'";
                     }
                 }
                 $sql	= "INSERT INTO am_tran_rg_dtl (".substr($addField, 1).") VALUES (".substr($addValue,1).")";
@@ -394,7 +395,7 @@ switch ($mode) {
         $stmt = true; $stmt2 = true;	$stmt3 = true;
         $sql = "";
         $assetRegis = @$_REQUEST["chk"];
-        $hdr_id = @$_REQUEST["am_tran_rg_hdr_id"];
+        $hdr_id = sqlIdSafe(@$_REQUEST["am_tran_rg_hdr_id"]);
 
         $y		= date("Y")+543;
         $year	= substr($y,2,2);

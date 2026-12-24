@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -71,7 +72,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE po_close_receive_hdr SET " . substr($addField, 1) . " WHERE po_close_receive_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -149,7 +150,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE po_close_receive_dtl SET " . substr($addField, 1) . " WHERE po_close_receive_dtl_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 			$msg = "แก้ไขรายการเรียบร้อย";
 		}
 
@@ -227,7 +228,7 @@ switch ($mode) {
 
 					$para	= $db->QueryParam($sql, $arrValue);
 					$ss_id	= $db->Fetch($para);
-					$id			= $_REQUEST["po_close_receive_hdr_id"];
+					$id			= sqlIdSafe($_REQUEST["po_close_receive_hdr_id"]);
 
 					// ============== //
 					$addField	= null;
@@ -244,7 +245,7 @@ switch ($mode) {
 					$arrValue[] = $dtl["po_close_receive_dtl_id"];
 					$sql		= "UPDATE po_close_receive_dtl SET " . substr($addField, 1) . " WHERE po_close_receive_dtl_id = ?";
 					$para		= $db->QueryParam($sql, $arrValue);
-					$id			= $_REQUEST["po_close_receivey_hdr_id"];
+					$id			= sqlIdSafe($_REQUEST["po_close_receivey_hdr_id"]);
 
 					// ============== //
 					$addField	= null;

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -61,7 +62,7 @@ $type = $_REQUEST["type"] ?? null;
 $act = $_REQUEST["act"] ?? null;
 if ($type == "WITHDRAW") {
 
-    $dc_creditor_id = $_REQUEST['dc_creditor_id'] ?? 0;
+    $dc_creditor_id = sqlIdSafe($_REQUEST['dc_creditor_id'] ?? 0);
     $s_checking_date = $_REQUEST['s_checking_date'] ?? null;
     $e_checking_date = $_REQUEST['e_checking_date'] ?? null;
     $c_name = $_REQUEST['c_name'] ?? null;
@@ -153,7 +154,7 @@ if ($type == "WITHDRAW") {
     exit();
 } else if ($type == "chooseBilling") {
 
-    $dc_creditor_id = $_REQUEST['dc_creditor_id'] ?? 0;
+    $dc_creditor_id = sqlIdSafe($_REQUEST['dc_creditor_id'] ?? 0);
     $s_checking_date = $_REQUEST['s_checking_date'] ?? null;
     $e_checking_date = $_REQUEST['e_checking_date'] ?? null;
     $c_name = $_REQUEST['c_name'] ?? null;
@@ -260,7 +261,7 @@ if ($type == "WITHDRAW") {
 
 
 
-    $dc_creditor_id = $_REQUEST['dc_creditor_id'] ?? 0;
+    $dc_creditor_id = sqlIdSafe($_REQUEST['dc_creditor_id'] ?? 0);
     $s_checking_date = $_REQUEST['s_checking_date'] ?? null;
     $e_checking_date = $_REQUEST['e_checking_date'] ?? null;
     $c_name = $_REQUEST['c_name'] ?? null;
@@ -368,7 +369,7 @@ if ($type == "WITHDRAW") {
     exit();
 } else if ($type == "po_working_dtl") {
 
-    $dc_creditor_id = $_REQUEST['dc_creditor_id'] ?? 0;
+    $dc_creditor_id = sqlIdSafe($_REQUEST['dc_creditor_id'] ?? 0);
     $s_checking_date = $_REQUEST['s_checking_date'] ?? null;
     $e_checking_date = $_REQUEST['e_checking_date'] ?? null;
     $c_name = $_REQUEST['c_name'] ?? null;
@@ -379,11 +380,11 @@ if ($type == "WITHDRAW") {
     $d_doc_arrive_dt = null;
     if ($act == "SEARCH") {
         $wh .= ($dc_creditor_id > 0) ? " and CASE WHEN isnull(a.dc_creditor_id,0)  = 0 THEN e.dc_creditor_id ELSE a.dc_creditor_id END = " . $dc_creditor_id : "";
-        $wh .= ($s_checking_date != "") ? " and a.d_checking_date between '" . $s_checking_date . "' and '" . $e_checking_date . "'" : "";
-        $wh .= ($c_name != "") ? " and e.c_name like '%{$c_name}%'" : "";
-        $wh .= ($c_checking != "") ? " and a.c_code like '%{$c_checking}%'" : "";
-        $wh .= ($c_code != "") ? " and e.c_code like '%{$c_code}%'" : "";
-        $wh .= ($c_billing != "") ? " and a.c_billing_code like '%{$c_billing}%'" : "";
+        $wh .= ($s_checking_date != "") ? " and a.d_checking_date between '" . sqlStr($s_checking_date) . "' and '" . sqlStr($e_checking_date) . "'" : "";
+        $wh .= ($c_name != "") ? " and e.c_name like '%" . sqlStr($c_name) . "%'" : "";
+        $wh .= ($c_checking != "") ? " and a.c_code like '%" . sqlStr($c_checking) . "%'" : "";
+        $wh .= ($c_code != "") ? " and e.c_code like '%" . sqlStr($c_code) . "%'" : "";
+        $wh .= ($c_billing != "") ? " and a.c_billing_code like '%" . sqlStr($c_billing) . "%'" : "";
     }
     if ($i_status_checking == 3) {
         $d_doc_arrive_dt = " and CASE WHEN
@@ -530,7 +531,7 @@ if ($type == "WITHDRAW") {
 
 
 
-    $dc_creditor_id = $_REQUEST['dc_creditor_id'] ?? 0;
+    $dc_creditor_id = sqlIdSafe($_REQUEST['dc_creditor_id'] ?? 0);
     $s_checking_date = $_REQUEST['s_checking_date'] ?? null;
     $e_checking_date = $_REQUEST['e_checking_date'] ?? null;
     $c_name = $_REQUEST['c_name'] ?? null;
@@ -538,8 +539,8 @@ if ($type == "WITHDRAW") {
 
     if ($act == "SEARCH") {
         $wh .= ($dc_creditor_id > 0) ? " and CASE WHEN isnull(a.dc_creditor_id,0)  = 0 THEN e.dc_creditor_id ELSE a.dc_creditor_id END = " . $dc_creditor_id : "";
-        $wh .= ($s_checking_date != "") ? " and a.d_checking_date between '" . $s_checking_date . "' and '" . $e_checking_date . "'" : "";
-        $wh .= ($c_name != "") ? " and a.c_name like '%{$c_name}%'" : "";
+        $wh .= ($s_checking_date != "") ? " and a.d_checking_date between '" . sqlStr($s_checking_date) . "' and '" . sqlStr($e_checking_date) . "'" : "";
+        $wh .= ($c_name != "") ? " and a.c_name like '%" . sqlStr($c_name) . "%'" : "";
     }
     $wh .= " and a.i_status_billing >= 4";
     $sqlTempTable = "select a.sp_check_period_hdr_id
@@ -645,11 +646,11 @@ if ($type == "WITHDRAW") {
     $appAp = $_REQUEST["appFromAp"] ?? 0;
 
     if ($act == "SEARCH") {
-        $wh .= (!empty($_REQUEST['dc_creditor_id'])) ? " and a.dc_creditor_id =" . $_REQUEST['dc_creditor_id'] : "";
-        $wh .= (!empty($_REQUEST['c_code'])) ? " and e.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= (!empty($_REQUEST['c_arrive_code'])) ? " and a.c_arrive_code like '%" . $_REQUEST['c_arrive_code'] . "%'" : "";
-        $wh .= (!empty($_REQUEST['c_doc_ref'])) ? " and a.c_doc_ref like '%" . $_REQUEST['c_doc_ref'] . "%'" : "";
-        $wh .= (!empty($_REQUEST['f_contract_amt'])) ? " and a.f_contract_amt like '%" . $_REQUEST['f_contract_amt'] . "%'" : "";
+        $wh .= (!empty($_REQUEST['dc_creditor_id'])) ? " and a.dc_creditor_id =" . sqlInt($_REQUEST['dc_creditor_id'] ?? null) : "";
+        $wh .= (!empty($_REQUEST['c_code'])) ? " and e.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_arrive_code'])) ? " and a.c_arrive_code like '%" . sqlStr($_REQUEST['c_arrive_code'] ?? null) . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_doc_ref'])) ? " and a.c_doc_ref like '%" . sqlStr($_REQUEST['c_doc_ref'] ?? null) . "%'" : "";
+        $wh .= (!empty($_REQUEST['f_contract_amt'])) ? " and a.f_contract_amt like '%" . sqlStr($_REQUEST['f_contract_amt'] ?? null) . "%'" : "";
     }
     $wh .= " and a.i_status_billing >= 4";
 

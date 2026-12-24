@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 	include("../../../conf/config.php");
                         
     include("../../conf/configGl.php");
@@ -233,7 +234,7 @@ function getAcc($gl_rep_conf_id=NULL,$id,$y,$i){
 	//iSearch
 
 	$where = "";        
-        $_yyyy = $_REQUEST["i_yyyy"];
+        $_yyyy = sqlIdSafe($_REQUEST["i_yyyy"]);
         $th_yyyy = $_yyyy+543;
         //--------------------------------------
         $after_yyyy     = $_yyyy-1;

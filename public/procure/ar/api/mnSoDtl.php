@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -79,7 +80,7 @@ switch ($mode) {
 					if( $next_result ) {
 						$ret= $db->Fetch($stmChkMaster); 
 							//UPDATE'
-							$ret_id = $_REQUEST['hdrID']; 
+							$ret_id = sqlIdSafe($_REQUEST['hdrID']); 
 							$returnData = array("id"=>$ret_id);
 						}
 				} 

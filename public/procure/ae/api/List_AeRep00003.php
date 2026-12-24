@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -33,9 +34,9 @@ function List_QueryParam() {
 	// ========================================================================================== //
 	// ผังบัญชี
 	if( $_REQUEST["i_acc"] == 1 ) {
-		$con	.= " AND c.c_code BETWEEN (SELECT c_code FROM vw_dc_acc WHERE dc_acc_id=".$_REQUEST["dc_acc_id_s"].") AND (SELECT c_code FROM vw_dc_acc WHERE dc_acc_id=".$_REQUEST["dc_acc_id_e"].")";
+		$con	.= " AND c.c_code BETWEEN (SELECT c_code FROM vw_dc_acc WHERE dc_acc_id=" . sqlInt($_REQUEST["dc_acc_id_s"] ?? null) . ") AND (SELECT c_code FROM vw_dc_acc WHERE dc_acc_id=" . sqlInt($_REQUEST["dc_acc_id_e"] ?? null) . ")";
 	} else {
-		$dc_acc_id_r	= explode(";", $_REQUEST["dc_acc_id_r"]);
+		$dc_acc_id_r	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_r"]));
 		if( !in_array( "0", $dc_acc_id_r ) ) {
 			$in_acc	= "";
 			foreach( $dc_acc_id_r as $val ) {
@@ -47,11 +48,11 @@ function List_QueryParam() {
 	
 	// หน่วยงาน
 	if( $_REQUEST["i_cost"] == 1 ) {
-		$con	.= " AND d.c_code_tree BETWEEN (SELECT c_code_tree FROM vw_dc_cost WHERE dc_cost_id=".$_REQUEST["dc_cost_id_s"].") AND (SELECT c_code_tree FROM vw_dc_cost WHERE dc_cost_id=".$_REQUEST["dc_cost_id_e"].")";
+		$con	.= " AND d.c_code_tree BETWEEN (SELECT c_code_tree FROM vw_dc_cost WHERE dc_cost_id=" . sqlInt($_REQUEST["dc_cost_id_s"] ?? null) . ") AND (SELECT c_code_tree FROM vw_dc_cost WHERE dc_cost_id=" . sqlInt($_REQUEST["dc_cost_id_e"] ?? null) . ")";
 	} else if ( $_REQUEST["i_cost"] == 3 ) {
-		$con	.= " AND d.dc_cost_id IN (SELECT dc_cost_id FROM gl_dc_group_admin_dtl WHERE gl_dc_group_admin_hdr_id = ".$_REQUEST["dc_cost_seg"].")";
+		$con	.= " AND d.dc_cost_id IN (SELECT dc_cost_id FROM gl_dc_group_admin_dtl WHERE gl_dc_group_admin_hdr_id = " . sqlInt($_REQUEST["dc_cost_seg"] ?? null) . ")";
 	} else {
-		$dc_cost_id_r	= explode(";", $_REQUEST["dc_cost_id_r"]);
+		$dc_cost_id_r	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_cost_id_r"]));
 		if( !in_array( "0", $dc_cost_id_r ) ) {
 			$in_cost	= "";
 			foreach( $dc_cost_id_r as $val ) {
@@ -104,7 +105,7 @@ function List_QueryParam() {
 						INNER JOIN vw_dc_acc c ON b.dc_acc_id=c.dc_acc_id
 						INNER JOIN dc_cost d ON b.dc_cost_acc_id=d.dc_cost_id
 					WHERE a.i_enable=".STATUS_ENABLE." AND ISNULL(a.i_is_close_year,2)=2
-						AND a.d_save_date BETWEEN '{$_REQUEST["d_save_date1"]}' and '{$_REQUEST["d_save_date2"]}'
+						AND a.d_save_date BETWEEN '" . sqlStr($_REQUEST["d_save_date1"] ?? null) . "' and '" . sqlStr($_REQUEST["d_save_date2"] ?? null) . "'
 						{$con}
 					GROUP BY
 						b.dc_acc_id

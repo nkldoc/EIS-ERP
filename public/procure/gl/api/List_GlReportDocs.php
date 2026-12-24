@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../gl/conf/configGl.php");
 include("../../lib/database/DatabaseServer.php");
@@ -32,7 +33,7 @@ function List_QueryParam() {
 	$con_acc3 = $con_acc2 = null;
 
 	if($_REQUEST["i_show_acc"]==1) { // บัญชีคุม
-		$cc_id	= explode(";", $_REQUEST["dc_acc_id_parent"]);
+		$cc_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 		if( !in_array("0", $cc_id ) ) {
 			$arr_id	= "";
 			if (is_array($cc_id)) {
@@ -41,7 +42,7 @@ function List_QueryParam() {
 			}
 		}
 	} else if($_REQUEST["i_show_acc"] == 2) { // บัญชีย่อย
-		$cc_id	= explode(";", $_REQUEST["dc_acc_id"]);
+		$cc_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 		if( !in_array("0", $cc_id ) ) {
 			$arr_id	= "";
 			if (is_array($cc_id)) {
@@ -109,7 +110,7 @@ function List_QueryParam() {
 		$con2 .= " AND b.gl_tran_dtl_id IN ({$gSql}) ";
 	}
 	
-	$dc_cost_id	= explode(";", $_REQUEST["dc_cost_id"]);
+	$dc_cost_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_cost_id"]));
 	if( !in_array( "0", $dc_cost_id ) ) {
 		$in_cost	= "";
 		foreach( $dc_cost_id as $val ) { $in_cost	.= ( $in_cost == "" )? $val : ", ".$val; }
@@ -118,7 +119,7 @@ function List_QueryParam() {
 		$con5	.= " AND aa.dc_cost_acc_id IN (".$in_cost.")";
 	}
 	
-	$dc_user_id	= explode(";", $_REQUEST["dc_user_id"]);
+	$dc_user_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_user_id"]));
 	if( !in_array( "0", $dc_user_id ) ) {
 		$in_user	= "";
 		foreach( $dc_user_id as $val ) { $in_user	.= ( $in_user == "" )? $val : ", ".$val; }
@@ -127,7 +128,7 @@ function List_QueryParam() {
 	
 	if( $_REQUEST["i_is_nontax_exp"] == 3 ) { $con2 .= " AND b.i_is_nontax_exp=1"; }
  
-	$con_post	= ($_REQUEST["i_is_post"] > 1)? " a.i_is_post = ".$_REQUEST["i_is_post"] : " a.i_is_post IN (2,3)";
+	$con_post	= ($_REQUEST["i_is_post"] > 1)? " a.i_is_post = " . sqlInt($_REQUEST["i_is_post"] ?? null) : " a.i_is_post IN (2,3)";
  
 	switch ($_REQUEST["i_show_reports"])
 	{
@@ -141,19 +142,19 @@ function List_QueryParam() {
 				break;				
 	}
 	
-	if($_REQUEST["i_close_year"]!=3) { $con2 .= " AND a.i_is_close_year=".$_REQUEST["i_close_year"]; }
+	if($_REQUEST["i_close_year"]!=3) { $con2 .= " AND a.i_is_close_year=" . sqlInt($_REQUEST["i_close_year"] ?? null); }
 	
-	$sqlMain	= "	DECLARE @d_save_date_start VARCHAR(100) = '{$_REQUEST["date_start"]}';
-					DECLARE @d_save_date_end VARCHAR(100)   = '{$_REQUEST["date_end"]}';
+	$sqlMain	= "	DECLARE @d_save_date_start VARCHAR(100) = '" . sqlStr($_REQUEST["date_start"] ?? null) . "';
+					DECLARE @d_save_date_end VARCHAR(100)   = '" . sqlStr($_REQUEST["date_end"] ?? null) . "';
 					
 					DECLARE @mm_s INT 	= ''; 
 					DECLARE @yyyy_s INT = ''; 
-					DECLARE @yyyy_start_gl VARCHAR(10) = '{$_REQUEST["year_start_gl"]}';
+					DECLARE @yyyy_start_gl VARCHAR(10) = '" . sqlStr($_REQUEST["year_start_gl"] ?? null) . "';
 					
 					SET NOCOUNT ON
   
-					SELECT 	   @mm_s = substring(cast('{$_REQUEST["date_start"]}' as varchar(50)),6,2)
-							,@yyyy_s = substring(cast('{$_REQUEST["date_start"]}' as varchar(50)),1,4);
+					SELECT 	   @mm_s = substring(cast('" . sqlStr($_REQUEST["date_start"] ?? null) . "' as varchar(50)),6,2)
+							,@yyyy_s = substring(cast('" . sqlStr($_REQUEST["date_start"] ?? null) . "' as varchar(50)),1,4);
 					
 					SELECT
 						b.dc_acc_id

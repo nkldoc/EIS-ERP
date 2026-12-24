@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../api/List_BiExpenseBudget.php");
 
 include("../../lib/export/exportUtil.php");
@@ -39,9 +40,9 @@ $name = "";
 // } else {
     // $name = "เลือกทั้งหมด";
 // }
-$dc_expense_budget_type_name1 = explode(";",$_REQUEST["dc_expense_budget_type_id"])[0]; 
-$dc_expense_budget_type_name2 = explode(";",$_REQUEST["dc_expense_budget_type_id"])[1]??null; 
-$dc_expense_budget_type_name3 = explode(";",$_REQUEST["dc_expense_budget_type_id"])[2]??null; 
+$dc_expense_budget_type_name1 = array_map('sqlIdSafe', explode(";",$_REQUEST["dc_expense_budget_type_id"]))[0]; 
+$dc_expense_budget_type_name2 = array_map('sqlIdSafe', explode(";",$_REQUEST["dc_expense_budget_type_id"]))[1]??null; 
+$dc_expense_budget_type_name3 = array_map('sqlIdSafe', explode(";",$_REQUEST["dc_expense_budget_type_id"]))[2]??null; 
 $expense_budget_type_name1 = $db->GetDataBySQL("SELECT c_name FROM dc_expense_budget_type WHERE dc_expense_budget_type_id = {$dc_expense_budget_type_name1}",array($dc_expense_budget_type_name1 ));
 if($dc_expense_budget_type_name2 != null){
 	$expense_budget_type_name2 = $db->GetDataBySQL("SELECT c_name FROM dc_expense_budget_type WHERE dc_expense_budget_type_id = {$dc_expense_budget_type_name2}",array($dc_expense_budget_type_name2 ));
@@ -51,7 +52,7 @@ if($dc_expense_budget_type_name3 != null){
 }
 
 
-$for_id = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 if (!in_array("0", $for_id)) {
     $in = "";
     foreach ($for_id as $val) {
@@ -72,7 +73,7 @@ if (!in_array("0", $for_id)) {
 } else {
     $name = "เลือกทั้งหมด";
 }
-// $for_id = explode(";", $_REQUEST["bg_expense_id_lv4"]);
+// $for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv4"]));
 $bg_expense1 = $for_id[0];
 $bg_expense2 = @$for_id[1];
 $bg_expense3 = @$for_id[2];
@@ -309,7 +310,7 @@ if (is_array($data_dtl) && count($data_dtl["data"]) > 0) {
 			echo "<div align='center'><strong>" . $title . "</strong></div>";
 
 			$name_bg = "";
-			$for_id = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+			$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 			if (!in_array("0", $for_id)) {
 				$in = "";
 				foreach ($for_id as $val) {

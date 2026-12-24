@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../api/List_GlReportDocs.php");
 include ("../../lib/export/exportUtil.php");
 
@@ -320,7 +321,7 @@ if ($s_title == true)
 	echo "<div align=\"center\"><strong>" . $title . "</strong></div>";
 	
 if($_REQUEST["i_show_acc"] == 1) { // บัญชีคุม
-	$cc_id	= explode(";", $_REQUEST["dc_acc_id_parent"]);
+	$cc_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 	if( !in_array("0", $cc_id ) ) {
 		$arr_id	= "";
 		if (is_array($cc_id)) {
@@ -338,7 +339,7 @@ if($_REQUEST["i_show_acc"] == 1) { // บัญชีคุม
 		}
 	} else { $txt_acc = "รายการบัญชีคุม : <font color='blue'>ทั้งหมด</font>"; }
 } else if($_REQUEST["i_show_acc"] == 2) { // บัญชีย่อย
-	$cc_id	= explode(";", $_REQUEST["dc_acc_id"]);
+	$cc_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 	if( !in_array("0", $cc_id ) ) {
 		$arr_id	= "";
 		if (is_array($cc_id)) {

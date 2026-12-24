@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -23,8 +24,8 @@ function List_QueryParam()
 
 	$sqlMain = "
 		SET NOCOUNT ON;
-		DECLARE @d_start_date DATETIME = '{$_REQUEST["d_date_start"]} 00:00:00.000';
-		DECLARE @d_end_date DATETIME = '{$_REQUEST["d_date_end"]} 23:59:59.000';
+		DECLARE @d_start_date DATETIME = '" . sqlStr($_REQUEST["d_date_start"] ?? null) . " 00:00:00.000';
+		DECLARE @d_end_date DATETIME = '" . sqlStr($_REQUEST["d_date_end"] ?? null) . " 23:59:59.000';
 
 		SELECT * FROM (
 			SELECT

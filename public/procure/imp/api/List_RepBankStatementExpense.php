@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php"); 
 include("../../lib/date/i_date.class.php");
@@ -19,13 +20,13 @@ function List_QueryParam() {
 	$conBank		= "";
 	$conSystem		= "";
 	
-	if($_REQUEST["dc_bank_acc_company_id"] > 0) { $conCheque .= " AND d.dc_bank_acc_company_id = ".$_REQUEST["dc_bank_acc_company_id"]; }
+	if($_REQUEST["dc_bank_acc_company_id"] > 0) { $conCheque .= " AND d.dc_bank_acc_company_id = " . sqlInt($_REQUEST["dc_bank_acc_company_id"] ?? null); }
 	if($_REQUEST["c_mm"] != "" && $_REQUEST["c_yyyy"] != "") {
-		$c_yyyy_mm	= $_REQUEST["c_yyyy"].$_REQUEST["c_mm"];
+		$c_yyyy_mm	= sqlIdSafe($_REQUEST["c_yyyy"].$_REQUEST["c_mm"]);
 		$conCheque	.= " AND CAST(YEAR(c.d_cheque) AS VARCHAR(4)) + RIGHT('0'+CAST(MONTH(c.d_cheque) AS VARCHAR(2)), 2) = ".$c_yyyy_mm;
 		$conBank	.= " AND CAST(YEAR(b.d_doc_date) AS VARCHAR(4)) + RIGHT('0'+CAST(MONTH(b.d_doc_date) AS VARCHAR(2)), 2) = ".$c_yyyy_mm;
 	}
-	if($_REQUEST["i_system"] > 0) { $conSystem .= "AND i_system=".$_REQUEST["i_system"]; }
+	if($_REQUEST["i_system"] > 0) { $conSystem .= "AND i_system=" . sqlInt($_REQUEST["i_system"] ?? null); }
 	
 	
 	$sqlMain = "SET NOCOUNT ON

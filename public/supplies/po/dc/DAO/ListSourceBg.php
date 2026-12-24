@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php") ;
 include("../../conf/configDc.php") ;
 include("../../../lib/database/DatabaseServer.php") ;
@@ -62,7 +63,7 @@ $sqlTempTable  = "select po_bg_type_hdr_id
 $arrParam[] = 1 ;
 if ( $mode == "SEARCH" ) {
     if ( isset ( $filter ) && $filter != "" ) {
-        $sqlTempTable .= " and " . $filter . " like ?" ;
+        $sqlTempTable .= " and " . sqlIdent($filter) . " like ?" ;
         $arrParam[]   = "%{$value}%" ;
     }
 }

@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -94,9 +95,9 @@ switch ($mode) {
                 if ($act == "SEARCH") {
                     $typeText = $_REQUEST['TypeTxt']??null;
                     switch ($typeText) {
-                        case 1 : $wh .= ($value != "") ? " and a.d_doc_ref like '%" . $value . "%' " : "";  break;
-                        case 2: $wh .= ($value != "") ? " and a.c_name like '%" . $value . "%' " : "";  break;
-                        case 3: $wh .= ($value != "") ? " and a.c_code like '%" . $value . "%' " : "";  break;
+                        case 1 : $wh .= ($value != "") ? " and a.d_doc_ref like '%" . sqlStr($value) . "%' " : "";  break;
+                        case 2: $wh .= ($value != "") ? " and a.c_name like '%" . sqlStr($value) . "%' " : "";  break;
+                        case 3: $wh .= ($value != "") ? " and a.c_code like '%" . sqlStr($value) . "%' " : "";  break;
                     }
                 } else {
                     $wh .= "";

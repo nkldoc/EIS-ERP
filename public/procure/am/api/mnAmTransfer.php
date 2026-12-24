@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -148,7 +149,7 @@ switch ($mode) {
 	case "Transfer" :
 		$data = $util->mnUser($_REQUEST, "ADD");
 		$asset = @$_REQUEST["chk"];
-		$hdr_id = $_REQUEST["am_tf_hdr_id"];
+		$hdr_id = sqlIdSafe($_REQUEST["am_tf_hdr_id"]);
 		$data["c_code_gen"] = $code_gen;
 		if (is_array($asset))
 		{

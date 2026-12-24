@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -23,27 +24,27 @@ function List_QueryParam()
     // print_r($pieces); // ผลลัพธ์คือ Array ([0] => Apple [1] => Banana [2] => Cherry [3] => Date)
 
 	$DB_NAME = '';
-	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
+	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
 
 	if ($_REQUEST["i_expense"] == 1) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv1"]);
-		// $for_id = explode(";", $_REQUEST["bg_expense_id_lv1"]);
-		// $for_id = explode(";", $_REQUEST["bg_expense_id_lv1"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv1"]));
+		// $for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv1"]));
+		// $for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv1"]));
 		$bg_expense1 = $for_id[0];
 		$bg_expense2 = @$for_id[1];
 		$bg_expense3 = @$for_id[2];
 	} else if ($_REQUEST["i_expense"] == 2) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv2"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv2"]));
 		$bg_expense1 = $for_id[0];
 		$bg_expense2 = @$for_id[1];
 		$bg_expense3 = @$for_id[2];
 	} else if ($_REQUEST["i_expense"] == 3) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv3"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv3"]));
 		$bg_expense1 = $for_id[0];
 		$bg_expense2 = @$for_id[1];
 		$bg_expense3 = @$for_id[2];
 	} else {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv4"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv4"]));
 		$bg_expense1 = $for_id[0];
 		$bg_expense2 = @$for_id[1];
 		$bg_expense3 = @$for_id[2];
@@ -58,24 +59,24 @@ function List_QueryParam()
 	$expense_where3 = null ;
 	$select_expense2 = null ;
 	$select_expense3 = null ;
-	$con1 .= ($bg_expense1 != "") ? " AND cc.bg_expense_lv".$_REQUEST["i_expense"]."_id IN (" . $bg_expense1. ")" : "";
+	$con1 .= ($bg_expense1 != "") ? " AND cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id IN (" . $bg_expense1. ")" : "";
 	$sum_expense = "		isnull((
 		isnull((select  isnull(total,0)  from #tempAllexpense1 where month = a.[month] ),0)   
 		),0)
 		as f_sum ";
 	if ($bg_expense2) {
-		$con2 .= ($bg_expense2 != "") ? " AND cc.bg_expense_lv".$_REQUEST["i_expense"]."_id IN (" . $bg_expense2 . ")" : "";
+		$con2 .= ($bg_expense2 != "") ? " AND cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id IN (" . $bg_expense2 . ")" : "";
 		$select_expense2 = "	--2
 		SELECT
 				isnull(Right(convert(varchar,0) + convert(varchar,DATEPART(MONTH, d_create)),2),0) AS month,		
 				SUM(isnull(aa.f_amt,0)) AS total
-				,cc.bg_expense_lv".$_REQUEST["i_expense"]."_id as bg_expense
+				,cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id as bg_expense
 				INTO #tempAllexpense2	
 		FROM NMU.dbo.bg_reserve_money aa
 		INNER JOIN NMU.dbo.vw_bg_expense_with_parent cc ON aa.bg_expense_id = cc.bg_expense_lv4_id
 		WHERE aa.i_enable = 1 AND aa.i_year = @i_year and aa.i_reserve = 1
 		AND aa.f_amt > 0  {$con2} {$budget1}
-			GROUP BY  DATEPART(MONTH, aa.d_create) 	,cc.bg_expense_lv".$_REQUEST["i_expense"]."_id " ;
+			GROUP BY  DATEPART(MONTH, aa.d_create) 	,cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id " ;
 
 
 		$expense_where2 = "isnull((select c_name from nmu..bg_expense where bg_expense_id =  {$bg_expense2}),0) as bg_expense2 ,
@@ -87,18 +88,18 @@ function List_QueryParam()
 			as f_sum ";
 	}
 	if ($bg_expense3)  {	
-		$con3 .= ($bg_expense3 != "") ? " AND cc.bg_expense_lv".$_REQUEST["i_expense"]."_id IN (" . $bg_expense3 . ")" : "";
+		$con3 .= ($bg_expense3 != "") ? " AND cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id IN (" . $bg_expense3 . ")" : "";
 		$select_expense3 = "	--3
 				SELECT
 						isnull(Right(convert(varchar,0) + convert(varchar,DATEPART(MONTH, d_create)),2),0) AS month,		
 						SUM(isnull(aa.f_amt,0)) AS total
-						,cc.bg_expense_lv".$_REQUEST["i_expense"]."_id as bg_expense
+						,cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id as bg_expense
 						INTO #tempAllexpense3	
 				FROM NMU.dbo.bg_reserve_money aa
 				INNER JOIN NMU.dbo.vw_bg_expense_with_parent cc ON aa.bg_expense_id = cc.bg_expense_lv4_id
 				WHERE aa.i_enable = 1 AND aa.i_year = @i_year and aa.i_reserve = 1
 				AND aa.f_amt > 0  {$con3} {$budget1}
-					GROUP BY  DATEPART(MONTH, aa.d_create) 	,cc.bg_expense_lv".$_REQUEST["i_expense"]."_id";
+					GROUP BY  DATEPART(MONTH, aa.d_create) 	,cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id";
 		$expense_where3 = "isnull((select c_name from nmu..bg_expense where bg_expense_id =  {$bg_expense3}),0) as bg_expense2 ,
 		isnull((select  isnull(total,0)  from #tempAllexpense3 where month = a.[month] ),0) as total3 ,
 		" ;
@@ -119,18 +120,18 @@ function List_QueryParam()
 					INSERT INTO #temp_month (Month)
 					VALUES (01),(02),(03),(04),(05),(06),(07),(08),(09),(10),(11), (12)
 					--1
-					DECLARE @i_year AS numeric = {$_REQUEST["i_year"]};
+					DECLARE @i_year AS numeric = " . sqlInt($_REQUEST["i_year"] ?? null) . ";
 					SELECT
 							isnull(Right(convert(varchar,0) + convert(varchar,DATEPART(MONTH, d_create)),2),0) AS month,		
 							SUM(isnull(aa.f_amt,0)) AS total
-							,isnull(cc.bg_expense_lv".$_REQUEST["i_expense"]."_id,0) as bg_expense
+							,isnull(cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id,0) as bg_expense
 							INTO #tempAllexpense1		
 					FROM NMU.dbo.bg_reserve_money aa
 					INNER JOIN NMU.dbo.vw_bg_expense_with_parent cc ON aa.bg_expense_id = cc.bg_expense_lv4_id
 					WHERE aa.i_enable = 1 AND aa.i_year = @i_year  and aa.i_reserve = 1
 					AND aa.f_amt > 0  
 					{$con1} {$budget1}
-						GROUP BY  DATEPART(MONTH, aa.d_create) 	,cc.bg_expense_lv".$_REQUEST["i_expense"]."_id
+						GROUP BY  DATEPART(MONTH, aa.d_create) 	,cc.bg_expense_lv" . sqlInt($_REQUEST["i_expense"] ?? null) . "_id
 					{$select_expense2}
 					{$select_expense3}
 

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/date/i_date.class.php");
@@ -39,7 +40,7 @@ $arrStatus = array("0"=>"ทั้งหมด", STATUS_ENABLE=>"ใช้งา
 $arrBranch = array(DC_AREA_LOCATION_BRANCH=>"สาขา", DC_AREA_LOCATION_HEADQUARTER=>"สำนักงานใหญ๋");
 $where = "";
 if ($i_enable > 0)
-    $where .= " and i_enable = {$i_enable}";
+    $where .= " and i_enable = " . sqlInt($i_enable) . "";
 $sql = "SELECT c_branch
             , c_name
             , c_addr

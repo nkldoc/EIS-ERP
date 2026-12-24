@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -35,7 +36,7 @@ $date 	= new i_date();
 ########################################################################## 
 //print_r($_REQUEST);exit;
 //iSearch
-$dc_cost_id = $_REQUEST["dc_cost_id"];
+$dc_cost_id = sqlIdSafe($_REQUEST["dc_cost_id"]);
 $d_begin = (!empty($_REQUEST["d_begin"]))? $date->bc_to_ad($_REQUEST["d_begin"]) : null;
 $d_end = (!empty($_REQUEST["d_end"]))? $date->bc_to_ad($_REQUEST["d_end"]) : null;
 //===========================================

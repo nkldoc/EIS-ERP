@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../cm/conf/configCm.php");
 include("../../ap/conf/configAp.php");
 include("../../lib/database/DatabaseServer.php");
@@ -116,7 +117,7 @@ switch ( $mode ) {
 				$arrValue[] = $_REQUEST["id"];
 				$sql		= "UPDATE {$table} SET ".substr($addField, 1)." WHERE {$pk_id} = ?";
 				$para		= $db->QueryParam($sql, $arrValue);
-				$id			= $_REQUEST["id"];
+				$id			= sqlIdSafe($_REQUEST["id"]);
 				
 			}
 			
@@ -250,7 +251,7 @@ switch ( $mode ) {
 		$arrValue[] = $_REQUEST["cm_voucher_one_id"];
 		$sql		= "UPDATE {$table} SET ".substr($addField, 1)." WHERE {$pk_id} = ?";
 		$para		= $db->QueryParam($sql, $arrValue);
-		$id			= $_REQUEST["cm_voucher_one_id"];
+		$id			= sqlIdSafe($_REQUEST["cm_voucher_one_id"]);
 
 		/*====================== เซตสถานะเป็นอนุมัติแล้ว ======================*/
 		$sql1	= "UPDATE ap_expen_hdr SET i_is_status=".FI_BR_I_IS_STATUS12." WHERE ap_expen_hdr_id=?";

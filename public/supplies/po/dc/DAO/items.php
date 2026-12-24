@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("./../../../conf/config.php");
 include("./../../../lib/database/DatabaseServer.php");
@@ -47,7 +48,7 @@ if ($_REQUEST['type'] == 'storeSo') {
     $table = "ar_so_hdr";
     $root = "data";
     $data = array();
-    $dc_cnt_id = $_POST['dc_cnt_id'] ?? null;
+    $dc_cnt_id = sqlIdSafe($_POST['dc_cnt_id'] ?? null);
 
     $sqlTempTable = "select ar_so_hdr_id
                         ,c_code
@@ -60,7 +61,7 @@ if ($_REQUEST['type'] == 'storeSo') {
                      where c_code != '0' and dc_cnt_id = ?";
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select *"
                 . ", (select top 1 c_name from dc_cnt where dc_cnt_id=a.dc_cnt_id) as dc_cnt_name"
@@ -103,7 +104,7 @@ if ($_REQUEST['type'] == 'storeSo') {
     $table = "ar_bill_invoice_hdr";
     $root = "data";
     $data = array();
-    $ar_so_hdr_id = $_POST['ar_so_hdr_id'] ?? null;
+    $ar_so_hdr_id = sqlIdSafe($_POST['ar_so_hdr_id'] ?? null);
 
     $sqlTempTable = "SELECT ar_bill_invoice_hdr_id
                         , ar_so_hdr_id
@@ -218,7 +219,7 @@ if ($_REQUEST['type'] == 'storeSo') {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select a.* from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = array(STATUS_ENABLE, "%{$value}%", $start, $limit);
@@ -276,7 +277,7 @@ if ($_REQUEST['type'] == 'storeSo') {
     if ($mode == "SEARCH") {
 
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select *"
                 . ", (select top 1 c_code +' '+ c_name from dc_cnt_type where dc_cnt_type_id=a.dc_cnt_type_id) as dc_cnt_type_name"

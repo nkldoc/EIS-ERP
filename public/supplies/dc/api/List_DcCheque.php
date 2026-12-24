@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -45,10 +46,10 @@ switch ($i_read) {
 
 if ($mode == "SEARCH") {
 	if ($status > 0) {
-		$con	.= "AND a.i_enable = " . $status;
+		$con	.= "AND a.i_enable = " . sqlInt($status);
 	}
 	if ($value != "") {
-		$con	.= " AND a." . $filter . " LIKE '%$value%' ";
+		$con	.= " AND a." . sqlIdent($filter) . " LIKE '%" . sqlStr($value) . "%' ";
 	}
 }
 

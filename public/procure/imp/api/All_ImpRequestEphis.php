@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -13,7 +14,7 @@ $con = null;
 if ($_REQUEST["type"] == "dc_expense_budget_type") {
 
 	if (@$_REQUEST["i_type"] != "") {
-		$con = " AND a.i_type = " . $_REQUEST["itype"];
+		$con = " AND a.i_type = " . sqlInt($_REQUEST["itype"] ?? null);
 	}
 	$sqlMain = "
 		SELECT * FROM dc_expense_budget_type a
@@ -142,7 +143,7 @@ if ($_REQUEST["type"] == "dc_expense_budget_type") {
 
 	if (@$_REQUEST["full"] == "full") {
 	} else {
-		$con = ($_REQUEST["dc_expense_group_vsn_id"] > 0) ? " AND b.dc_expense_group_vsn_id = {$_REQUEST["dc_expense_group_vsn_id"]}" : " AND b.dc_expense_group_vsn_id = 0";
+		$con = ($_REQUEST["dc_expense_group_vsn_id"] > 0) ? " AND b.dc_expense_group_vsn_id = " . sqlInt($_REQUEST["dc_expense_group_vsn_id"] ?? null) . "" : " AND b.dc_expense_group_vsn_id = 0";
 	}
 
 	$sqlMain = "
@@ -188,9 +189,9 @@ else if ($_REQUEST["type"] == "gl_dc_config_creditor") {
 	{
 		$ww1 = " and c.i_config IN (";
 		
-		$ww1 .=  ($_REQUEST["fixed1_gl_dc_config_method"] > 0) 					?  $_REQUEST["fixed1_gl_dc_config_method"] 		: "";
-		$ww1 .=  ($ww1!="") && ($_REQUEST["fixed2_gl_dc_config_method"] > 0) 	?  ",".$_REQUEST["fixed2_gl_dc_config_method"]	: "";
-		$ww1 .=  ($ww1=="") && ($_REQUEST["fixed2_gl_dc_config_method"] > 0) 	? $_REQUEST["fixed2_gl_dc_config_method"]		: "";
+		$ww1 .=  ($_REQUEST["fixed1_gl_dc_config_method"] > 0) 					?  sqlInt($_REQUEST["fixed1_gl_dc_config_method"]) 		: "";
+		$ww1 .=  ($ww1!="") && ($_REQUEST["fixed2_gl_dc_config_method"] > 0) 	?  ",".sqlInt($_REQUEST["fixed2_gl_dc_config_method"])	: "";
+		$ww1 .=  ($ww1=="") && ($_REQUEST["fixed2_gl_dc_config_method"] > 0) 	? sqlInt($_REQUEST["fixed2_gl_dc_config_method"])		: "";
 		$ww1 .= ")";
 
 	}

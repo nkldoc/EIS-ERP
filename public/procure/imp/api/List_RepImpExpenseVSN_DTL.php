@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -16,7 +17,7 @@ function List_QueryParam()
 
 	$totalCount = 0;
 
-	$for_id = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {
@@ -28,7 +29,7 @@ function List_QueryParam()
 	}
 
 	if ($_REQUEST["i_show_acc"] == 1) {
-		$for_id = explode(";", $_REQUEST["dc_acc_id_parent"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -39,7 +40,7 @@ function List_QueryParam()
 			}
 		}
 	} else if ($_REQUEST["i_show_acc"] == 3) {
-		$for_id = explode(";", $_REQUEST["dc_acc_id_parent_lv5"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent_lv5"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -50,7 +51,7 @@ function List_QueryParam()
 			}
 		}
 	} else {
-		$for_id = explode(";", $_REQUEST["dc_acc_id"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -63,18 +64,18 @@ function List_QueryParam()
 	}
 
 	if ($_REQUEST["i_type_year"] > 0) {
-		$con .= " AND b.i_type_year = " . $_REQUEST["i_type_year"];
-		$con .= " AND b.c_budget_year = " . $_REQUEST["c_budget_year"];
+		$con .= " AND b.i_type_year = " . sqlInt($_REQUEST["i_type_year"] ?? null);
+		$con .= " AND b.c_budget_year = " . sqlInt($_REQUEST["c_budget_year"] ?? null);
 	}
 
 	if ($_REQUEST["i_cal_gl"] > 0) {
-		$con .= " AND b.i_cal_gl = " . $_REQUEST["i_cal_gl"];
+		$con .= " AND b.i_cal_gl = " . sqlInt($_REQUEST["i_cal_gl"] ?? null);
 	}
 
 	$sqlMain = "
 		SET NOCOUNT ON
-		DECLARE @d_begin datetime = '{$_REQUEST["d_date_start"]}';
-		DECLARE @d_end datetime = '{$_REQUEST["d_date_end"]}';
+		DECLARE @d_begin datetime = '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "';
+		DECLARE @d_end datetime = '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "';
 		SELECT
 			a.*
 			,b.c_name AS dc_expense_budget_type_name
@@ -105,7 +106,7 @@ function List_QueryParam()
 				AND bb.i_type = 2
 				AND dd.i_enable = 1
 				AND CONVERT(DATETIME, bb.d_save_date, 102) BETWEEN CONVERT(DATETIME, @d_begin, 102) AND CONVERT(DATETIME, @d_end, 102)
-				AND cc.i_return = {$_REQUEST["i_return"]}
+				AND cc.i_return = " . sqlInt($_REQUEST["i_return"] ?? null) . "
 				{$con}
 			GROUP BY
 				cc.dc_expense_budget_type_id
@@ -144,7 +145,7 @@ function List_QueryParam()
 				AND ISNULL(cc.f_cr,0) > 0
 				AND bb.table_name IN ('gl_bank')
 				AND CONVERT(DATETIME, bb.d_save_date, 102) BETWEEN CONVERT(DATETIME, @d_begin, 102) AND CONVERT(DATETIME, @d_end, 102)
-				AND cc.i_return = {$_REQUEST["i_return"]}
+				AND cc.i_return = " . sqlInt($_REQUEST["i_return"] ?? null) . "
 				{$con}
 			GROUP BY
 				cc.dc_expense_budget_type_id
@@ -182,7 +183,7 @@ function List_QueryParam()
 				AND bb.i_type = 1
 				AND dd.i_enable = 1
 				AND CONVERT(DATETIME, bb.d_save_date, 102) BETWEEN CONVERT(DATETIME, @d_begin, 102) AND CONVERT(DATETIME, @d_end, 102)
-				AND cc.i_return = {$_REQUEST["i_return"]}
+				AND cc.i_return = " . sqlInt($_REQUEST["i_return"] ?? null) . "
 				{$con}
 			GROUP BY
 				cc.dc_expense_budget_type_id
@@ -221,7 +222,7 @@ function List_QueryParam()
 				AND ISNULL(cc.f_cr,0) > 0
 				AND bb.table_name IN ('imp_expense_vsn_hdr', 'imp_expense_hdr')
 				AND CONVERT(DATETIME, bb.d_save_date, 102) BETWEEN CONVERT(DATETIME, @d_begin, 102) AND CONVERT(DATETIME, @d_end, 102)
-				AND cc.i_return = {$_REQUEST["i_return"]}
+				AND cc.i_return = " . sqlInt($_REQUEST["i_return"] ?? null) . "
 				{$con}
 			GROUP BY
 				cc.dc_expense_budget_type_id

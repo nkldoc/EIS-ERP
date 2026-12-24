@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -80,11 +81,11 @@ switch ($mode) {
 		$data["d_update"]                           = date("Y-m-d H:i:s");
 
 		foreach ($data as $fld => $value) {
-			$addField .= ($value != "") ? ", {$fld} = '{$value}'" : ", {$fld} = NULL";
+			$addField .= ($value != "") ? ", {$fld} = '" . sqlStr($value) . "'" : ", {$fld} = NULL";
 		}
 		$sql = "
 			BEGIN TRANSACTION;
-			UPDATE dbo.ar_cut_adjust SET " . substr($addField, 1) . " WHERE ar_cut_adjust_id = {$_REQUEST["id"]};
+			UPDATE dbo.ar_cut_adjust SET " . substr($addField, 1) . " WHERE ar_cut_adjust_id = " . sqlInt($_REQUEST["id"] ?? null) . ";
 			COMMIT;";
 
 		$para = $db->QueryParam($sql, array());

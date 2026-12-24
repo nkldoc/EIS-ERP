@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -89,7 +90,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE {$table} SET " . substr($addField, 1) . " WHERE gl_bank_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -116,7 +117,7 @@ switch ($mode) {
 
 	case "SAVE_CHEQUE":
 
-		$sql		= "DELETE gl_bank_cheque WHERE i_status != 2 AND gl_bank_id = " . $_REQUEST["id"];
+		$sql		= "DELETE gl_bank_cheque WHERE i_status != 2 AND gl_bank_id = " . sqlInt($_REQUEST["id"] ?? null);
 		$para		= $db->QueryParam($sql, array());
 		if ($para) {
 
@@ -312,7 +313,7 @@ switch ($mode) {
 					$dc_cost_acc_id1	= 77; /* 0104040100 : คณะแพทยศาสตร์วชิรพยาบาล */
 					$dc_cost_acc_id2	= 36; /* 0104020200 : ฝ่ายการคลัง */
 
-					$sqlBank	= "	DECLARE @gl_bank_id AS BIGINT = " . $_REQUEST["id"] . ";
+					$sqlBank	= "	DECLARE @gl_bank_id AS BIGINT = " . sqlInt($_REQUEST["id"] ?? null) . ";
 									DECLARE @hdr_id AS BIGINT = " . $gl_tran_hdr_id_bank . ";
 									DECLARE @dc_cost_acc_id1 AS BIGINT = " . $dc_cost_acc_id1 . ";
 									DECLARE @dc_cost_acc_id2 AS BIGINT = " . $dc_cost_acc_id2 . ";
@@ -476,7 +477,7 @@ switch ($mode) {
 					$dc_cost_acc_id1	= 77; /* 0104040100 : คณะแพทยศาสตร์วชิรพยาบาล */
 					$dc_cost_acc_id2	= 36; /* 0104020200 : ฝ่ายการคลัง */
 
-					$sql	= "	DECLARE @gl_bank_id AS BIGINT = " . $_REQUEST["id"] . ";
+					$sql	= "	DECLARE @gl_bank_id AS BIGINT = " . sqlInt($_REQUEST["id"] ?? null) . ";
 								DECLARE @hdr_id AS BIGINT = " . $gl_tran_hdr_id . ";
 								DECLARE @dc_cost_acc_id1 AS BIGINT = " . $dc_cost_acc_id1 . ";
 								DECLARE @dc_cost_acc_id2 AS BIGINT = " . $dc_cost_acc_id2 . ";
@@ -763,7 +764,7 @@ switch ($mode) {
 
 		$arr_btn				= $db->GetDataBySQL("SELECT f_money,ISNULL(a.i_status,2) as i_status,gl_tran_hdr_id,gl_tran_hdr_id_bank_id FROM gl_bank a WHERE a.gl_bank_id = ?;", array($_REQUEST["id"]));
 		$i_status				= $arr_btn["i_status"];
-		$btn_id					= $_REQUEST["id"];
+		$btn_id					= sqlIdSafe($_REQUEST["id"]);
 		$i_cancel_doc_expense 	= 3;
 
 		$dc_user_update_id 						= $_SESSION["user_id"];
@@ -780,8 +781,8 @@ switch ($mode) {
 			$sqlBTNBankCancel = "	
 											SET NOCOUNT ON
 											
-											DECLARE @btn_id 						as bigint 			= {$btn_id};
-											DECLARE @d_save_date 					as varchar(10) 		= '{$d_save_jv_cancel}';
+											DECLARE @btn_id 						as bigint 			= " . sqlInt($btn_id) . ";
+											DECLARE @d_save_date 					as varchar(10) 		= '" . sqlStr($d_save_jv_cancel) . "';
 											DECLARE @strM 							as varchar(50) 		= '{$mmc1}';
 											DECLARE @strY 							as varchar(4) 		= '" . ($yyyyc1 + 543) . "';
 											DECLARE @create_id 						as bigint 			= {$dc_user_update_id};
@@ -841,7 +842,7 @@ switch ($mode) {
 
 			if ($gl_hdr_id_bank_cancel > 0) {
 				$sqlBankGXDtl1 = "	 
-												DECLARE @btn_id 				as bigint 			= {$btn_id}; 
+												DECLARE @btn_id 				as bigint 			= " . sqlInt($btn_id) . "; 
 												declare @new_gx_btn_bank_id 	as bigint = ?; 
 												declare	@old_gx_btn_bank_id  	as bigint = ?;
 						
@@ -942,8 +943,8 @@ switch ($mode) {
 			$sqlBTNExpenseCancel = "	
 										SET NOCOUNT ON
 										
-											DECLARE @btn_id 						as bigint 			= {$btn_id};
-											DECLARE @d_save_date 					as varchar(10) 		= '{$d_save_jv_cancel}';
+											DECLARE @btn_id 						as bigint 			= " . sqlInt($btn_id) . ";
+											DECLARE @d_save_date 					as varchar(10) 		= '" . sqlStr($d_save_jv_cancel) . "';
 											DECLARE @strM 							as varchar(50) 		= '{$mmc1}';
 											DECLARE @strY 							as varchar(4) 		= '" . ($yyyyc1 + 543) . "';
 											DECLARE @create_id 						as bigint 			= {$dc_user_update_id};
@@ -1002,7 +1003,7 @@ switch ($mode) {
 			$gl_hdr_id_btn_expense_cancel 	= $arr_gx_btn_expense_cancel["hdr_id"];
 
 			if ($gl_hdr_id_btn_expense_cancel > 0) {
-				$sqlBankGXDtl2 = "	 	DECLARE @btn_id 				as bigint 			= {$btn_id};
+				$sqlBankGXDtl2 = "	 	DECLARE @btn_id 				as bigint 			= " . sqlInt($btn_id) . ";
 												declare @new_gx_btn_bank_id 	as bigint = ?; 
 												declare	@old_gx_btn_bank_id  	as bigint = ?;
 						
@@ -1153,7 +1154,7 @@ switch ($mode) {
 
 			// UPDATE สถานะ ยกเลิก BTN
 			$sql	= "  
-						DECLARE @gl_bank_id 	int 	= {$btn_id};
+						DECLARE @gl_bank_id 	int 	= " . sqlInt($btn_id) . ";
 						DECLARE @cancel_id   	int		= {$cancel_id}; 
 				   
 	
@@ -1172,7 +1173,7 @@ switch ($mode) {
 								THEN 3 /*ยกเลิกเช็คบางใบ*/
 						END
 					,d_cancel_doc = GETDATE()
-					,d_save_jv_cancel = '{$_REQUEST["d_save_jv_cancel"]}'
+					,d_save_jv_cancel = '" . sqlStr($_REQUEST["d_save_jv_cancel"] ?? null) . "'
 					,imp_cancel_doc_expense_id = @cancel_id
 				FROM gl_bank
 				WHERE gl_bank_id = @gl_bank_id;
@@ -1251,8 +1252,8 @@ switch ($mode) {
 							SET " . substr($addField, 1) . "
 						WHERE gl_tran_hdr_id IN (SELECT aa.gl_tran_hdr_id FROM gl_tran_hdr aa
 							WHERE aa.table_name = 'gl_bank'
-								AND aa.table_pk_id = {$_REQUEST["id"]}
-						) AND dc_acc_id = (SELECT bb.dc_acc_id FROM gl_bank bb WHERE bb.gl_bank_id = {$_REQUEST["id"]})";
+								AND aa.table_pk_id = " . sqlInt($_REQUEST["id"] ?? null) . "
+						) AND dc_acc_id = (SELECT bb.dc_acc_id FROM gl_bank bb WHERE bb.gl_bank_id = " . sqlInt($_REQUEST["id"] ?? null) . ")";
 
 		$para		= $db->QueryParam($sql, $arrValue);
 

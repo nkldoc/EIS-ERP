@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 // echo 'test' ;exit; 
 include("../../conf/config.php");
 include("../conf/configDc.php");
@@ -59,7 +60,7 @@ $sqlTempTable = "
 if($mode=="SEARCH"){
     if (isset($filter)&&$filter!="")
     {
-        $sqlTempTable .= " and ".$filter." like ?";
+        $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         $arrParam[] = "%{$value}%";
     }
 }

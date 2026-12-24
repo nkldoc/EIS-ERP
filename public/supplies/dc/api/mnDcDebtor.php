@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -13,7 +14,7 @@ $util	= new apiUtil();
 // ========================= S A V E =============================== //
 
 $mode		= @$_REQUEST["mode"];
-$id		= @$_REQUEST["id"];
+$id		= sqlIdSafe(@$_REQUEST["id"]);
 $table		= "dc_debtor";
 
 $data = $util->mnUser($_REQUEST);
@@ -164,9 +165,9 @@ switch ($mode) {
         $data	= null;
 
         if($data["id"] > 0) {
-            $con .= " AND dc_debtor_id != ".$data["id"]."";
+            $con .= " AND dc_debtor_id != " . sqlInt($data["id"] ?? null) . "";
         }
-        $sql	= "SELECT * FROM vw_dc_debtor WHERE i_enable = ? AND c_ref_value = '".$_POST["value"]."' ".$con;
+        $sql	= "SELECT * FROM vw_dc_debtor WHERE i_enable = ? AND c_ref_value = '" . sqlStr($_POST["value"] ?? null) . "' ".$con;
         $stmt = $db->QueryParam($sql, array(STATUS_ENABLE));
         if(sqlsrv_has_rows($stmt)) {
             while($row =$db->Fetch($stmt)) {
@@ -188,9 +189,9 @@ switch ($mode) {
 	$data	= null;
 	
 	if($data["id"] > 0) {
-            $con .= " AND dc_debtor_id != ".$data["id"]."";
+            $con .= " AND dc_debtor_id != " . sqlInt($data["id"] ?? null) . "";
         }
-	$sql	= "SELECT * FROM vw_dc_debtor WHERE i_enable = ? AND c_tax_value = '".$_POST["value"]."' ".$con;
+	$sql	= "SELECT * FROM vw_dc_debtor WHERE i_enable = ? AND c_tax_value = '" . sqlStr($_POST["value"] ?? null) . "' ".$con;
 	$stmt = $db->QueryParam($sql, array(STATUS_ENABLE));
 	if(sqlsrv_has_rows($stmt)) {
             while($row =$db->Fetch($stmt)) {

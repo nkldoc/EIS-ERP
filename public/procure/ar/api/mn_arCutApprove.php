@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -32,7 +33,7 @@ switch ($mode) {
                         ,d.ar_treat_right_group_id
                         ,a.d_cut_date
                         ,CASE 
-                            WHEN a.d_cut_date BETWEEN '{$_REQUEST["d_start"]}' AND '{$_REQUEST["d_end"]}' THEN 1
+                            WHEN a.d_cut_date BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . "' THEN 1
                             ELSE 0
                         END AS i_between
                     FROM dbo.ar_cut_hdr a
@@ -64,7 +65,7 @@ switch ($mode) {
                     $data["d_update"]                           = date("Y-m-d H:i:s");
 
                     foreach ($data as $fld => $value) {
-                        $addField .= ($value != "") ? ", {$fld} = '{$value}'" : ", {$fld} = NULL";
+                        $addField .= ($value != "") ? ", {$fld} = '" . sqlStr($value) . "'" : ", {$fld} = NULL";
                     }
 
                     $sql = "
@@ -100,11 +101,11 @@ switch ($mode) {
         $data["d_update"]                           = date("Y-m-d H:i:s");
 
         foreach ($data as $fld => $value) {
-            $addField .= ($value != "") ? ", {$fld} = '{$value}'" : ", {$fld} = NULL";
+            $addField .= ($value != "") ? ", {$fld} = '" . sqlStr($value) . "'" : ", {$fld} = NULL";
         }
         $sql = "
             BEGIN TRANSACTION;
-            UPDATE dbo.ar_cut_dtl SET " . substr($addField, 1) . " WHERE ar_cut_hdr_id = {$_REQUEST["id"]};
+            UPDATE dbo.ar_cut_dtl SET " . substr($addField, 1) . " WHERE ar_cut_hdr_id = " . sqlInt($_REQUEST["id"] ?? null) . ";
             COMMIT;";
 
         $para = $db->QueryParam($sql, array());
@@ -136,7 +137,7 @@ switch ($mode) {
                 DISTINCT
                 i_success_approve
             FROM dbo.ar_cut_log a
-            WHERE a.d_action_date BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';", array());
+            WHERE a.d_action_date BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';", array());
 
         $f_total = $db->GetDataBySQL("
             SELECT
@@ -146,7 +147,7 @@ switch ($mode) {
                     AND b.i_status IN (0 , 1)
                 INNER JOIN dbo.ar_cut_item c ON b.ar_cut_dtl_id = c.ar_cut_dtl_id
                     AND c.i_enable = 1
-                    AND c.lastdate BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';", array());
+                    AND c.lastdate BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';", array());
 
         $f_approve = $db->GetDataBySQL("
             SELECT
@@ -156,7 +157,7 @@ switch ($mode) {
                     AND b.i_status = 1
                 INNER JOIN dbo.ar_cut_item c ON b.ar_cut_dtl_id = c.ar_cut_dtl_id
                     AND c.i_enable = 1
-                    AND c.lastdate BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';", array());
+                    AND c.lastdate BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';", array());
 
         if ($i_success_approve == 1) {
             $msg = "ประมวลผลรายการช่วงเดือน {$c_name} แล้ว !!!";
@@ -171,7 +172,7 @@ switch ($mode) {
                 BEGIN TRANSACTION;
                 UPDATE dbo.ar_cut_log
                     SET i_success_approve = 1
-                WHERE d_action_date BETWEEN '{$_REQUEST["d_start"]} 00:00:00.000' AND '{$_REQUEST["d_end"]} 23:59:59.000';
+                WHERE d_action_date BETWEEN '" . sqlStr($_REQUEST["d_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_end"] ?? null) . " 23:59:59.000';
                 COMMIT;";
 
             $para = $db->QueryParam($sql, array());

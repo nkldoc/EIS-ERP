@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -26,15 +27,15 @@ switch ( $mode ) {
 		$Arr	= json_decode($_REQUEST["data"], true);
 		if($Arr) {
 			
-			$i_type_year	= $db->GetDataBySQL("SELECT aa.i_type_year FROM imp_expense_dtl aa WHERE aa.imp_expense_dtl_id = ".$_REQUEST["imp_expense_dtl_id"],array());
+			$i_type_year	= $db->GetDataBySQL("SELECT aa.i_type_year FROM imp_expense_dtl aa WHERE aa.imp_expense_dtl_id = " . sqlInt($_REQUEST["imp_expense_dtl_id"] ?? null),array());
 			foreach( $Arr as $fld ) {
 				
 				if($i_type_year == 1) {
-					$data["dc_acc_id"]							= $db->GetDataBySQL("SELECT aa.dc_acc_id FROM dc_expense aa WHERE aa.dc_expense_id = ".$fld["dc_expense_id"],array());
+					$data["dc_acc_id"]							= $db->GetDataBySQL("SELECT aa.dc_acc_id FROM dc_expense aa WHERE aa.dc_expense_id = " . sqlInt($fld["dc_expense_id"]),array());
 					$data["dc_acc_id_overlap"]					= NULL;
 				} else {
 					$data["dc_acc_id"]							= NULL;
-					$data["dc_acc_id_overlap"]					= $db->GetDataBySQL("SELECT aa.dc_acc_id_overlap FROM dc_expense aa WHERE aa.dc_expense_id = ".$fld["dc_expense_id"],array());
+					$data["dc_acc_id_overlap"]					= $db->GetDataBySQL("SELECT aa.dc_acc_id_overlap FROM dc_expense aa WHERE aa.dc_expense_id = " . sqlInt($fld["dc_expense_id"]),array());
 				}
 				
 				$data["imp_expense_dtl_id"]						= $_REQUEST["imp_expense_dtl_id"];

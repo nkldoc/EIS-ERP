@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -159,7 +160,7 @@ if ($stmt === false) {
                     . ", sp_status_hdr_id = " . $f1['sp_status_hdr_id']
                     . ", i_menu = 1 "
                     . ", c_arrive_code= '{$c_code}' "
-                    . "WHERE {$keyName} = {$data["sp_check_period_hdr_id"]};";
+                    . "WHERE {$keyName} = " . sqlInt($data["sp_check_period_hdr_id"] ?? null) . ";";
                
              $d_update      = date("Y-m-d H:i:s"); 
              $d_tor_update  = date("Y-m-d"); 

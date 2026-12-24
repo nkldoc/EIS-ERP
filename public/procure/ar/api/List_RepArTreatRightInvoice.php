@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -19,14 +20,14 @@ function List_QueryParam()
 	$con_show = "";
 
 	if ($_REQUEST["d_date_start"] != "" && $_REQUEST["d_date_end"] != "") {
-		$con .= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date_end"]}'+' 23:59:59',102)";
+		$con .= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'+' 23:59:59',102)";
 	}
 
 	if ($_REQUEST["i_status"] != 99) {
-		$con .= " AND b.i_status = " . $_REQUEST["i_status"];
+		$con .= " AND b.i_status = " . sqlInt($_REQUEST["i_status"] ?? null);
 	}
 
-	$for_id = explode(";", $_REQUEST["ar_treat_right_group_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["ar_treat_right_group_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {

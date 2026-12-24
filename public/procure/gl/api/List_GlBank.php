@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -38,21 +39,21 @@ if ($_REQUEST["type"] == "gl_bank") {
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["value"] != "") {
 			if ($_REQUEST["filter"] == "c_code_gl_bank") {
-				$con	.= " AND g.c_code_post LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND g.c_code_post LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if ($_REQUEST["filter"] == "c_code_gl") {
-				$con	.= " AND f.c_code_post LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND f.c_code_post LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else {
-				$con	.= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			}
 		}
 		if ($_REQUEST["d_doc_date1"] != "" && $_REQUEST["d_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
 		if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-			$con	.= " AND a.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]} ";
+			$con	.= " AND a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . " ";
 		}
 		if ($_REQUEST["dc_user_id"] > 0) {
-			$con	.= " AND a.dc_user_create_id = {$_REQUEST["dc_user_id"]} ";
+			$con	.= " AND a.dc_user_create_id = " . sqlInt($_REQUEST["dc_user_id"] ?? null) . " ";
 		}
 	}
 
@@ -238,7 +239,7 @@ if ($_REQUEST["type"] == "gl_bank") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["value"] != "") {
-			$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
@@ -320,7 +321,7 @@ if ($_REQUEST["type"] == "gl_bank") {
 			LEFT JOIN dc_bank_acc_company c ON a.dc_bank_acc_company_id_source = c.dc_bank_acc_company_id
 			LEFT JOIN dc_bank_deposit_type d ON c.dc_bank_deposit_type_id = d.dc_bank_deposit_type_id
 			LEFT JOIN dc_cheque e ON b.dc_cheque_id = e.dc_cheque_id
-		WHERE a.gl_bank_id = " . $_REQUEST["hdr_id"];
+		WHERE a.gl_bank_id = " . sqlInt($_REQUEST["hdr_id"] ?? null);
 
 	$sqlMain = "SELECT * FROM ({$sqlTempTable}) a WHERE a.numrow > ? AND a.numrow <= ? ORDER BY a.numrow";
 
@@ -368,7 +369,7 @@ if ($_REQUEST["type"] == "gl_bank") {
 				FROM dbo.gl_bank a
 					INNER JOIN dbo.gl_bank_cheque c ON a.gl_bank_id = c.gl_bank_id
 					INNER JOIN dbo.dc_cheque d ON c.dc_cheque_id = d.dc_cheque_id
-				WHERE c.gl_bank_id = {$_REQUEST["gl_bank_id"]}
+				WHERE c.gl_bank_id = " . sqlInt($_REQUEST["gl_bank_id"] ?? null) . "
 					AND c.i_status = 1
 				ORDER BY d.c_cheque;";
 

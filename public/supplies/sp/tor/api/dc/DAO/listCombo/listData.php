@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 8) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 //include("../../../../../conf/config.php");
 include("../../../../../access/checkSession.php");
 include("../../../../../lib/database/DatabaseServer.php");
@@ -104,7 +105,7 @@ if ($getStore == "dc_pro_class") {
     echo json_encode(["success" => true, "debug" => $debug, "totalCount" => $totalCount, "data" => (isset($data) && $data != null) ? $data : '']);
     exit;
 } else if ($getStore == "dc_pro_kind") {
-    $id = $_REQUEST["id"] ?? 0;
+    $id = sqlIdSafe($_REQUEST["id"] ?? 0);
     $sqlMain = "select a.dc_product_type_id
             , a.c_code
             , a.c_name
@@ -327,7 +328,7 @@ if ($getStore == "dc_pro_class") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -374,7 +375,7 @@ if ($getStore == "dc_pro_class") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];
@@ -421,7 +422,7 @@ if ($getStore == "dc_pro_class") {
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = [STATUS_ENABLE, "%{$value}%", $start, $limit];

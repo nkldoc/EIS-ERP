@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -47,7 +48,7 @@ function get($a){ return isset($a) && !empty($a)?$a:null; }
     
     if($mode=="SEARCH"){
         if(isset($filter) && $filter !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }else {
             $sqlTempTable .= " and c_code like ?";
         }
@@ -117,7 +118,7 @@ function get($a){ return isset($a) && !empty($a)?$a:null; }
     }
     if($mode=="SEARCH"){
         if(isset($filter) && $filter !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }else {
             $sqlTempTable .= " and c_code like ?";
         }
@@ -170,7 +171,7 @@ function get($a){ return isset($a) && !empty($a)?$a:null; }
     
     if($mode=="SEARCH"){
         if(isset($filter) && $filter !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }else {
             $sqlTempTable .= " and c_code like ?";
         }
@@ -222,7 +223,7 @@ function get($a){ return isset($a) && !empty($a)?$a:null; }
     
     if($mode=="SEARCH"){
         if(isset($filter) && $filter !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }else {
             $sqlTempTable .= " and c_code like ?";
         }
@@ -274,7 +275,7 @@ function get($a){ return isset($a) && !empty($a)?$a:null; }
     
     if($mode=="SEARCH"){
         if(isset($filter) && $filter !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }else {
             $sqlTempTable .= " and c_code like ?";
         }
@@ -326,7 +327,7 @@ function get($a){ return isset($a) && !empty($a)?$a:null; }
     
     if($mode=="SEARCH"){
         if(isset($filter) && $filter !=""){ 
-            $sqlTempTable .= " and ".$filter." like ?"; 
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?"; 
         }else {
             $sqlTempTable .= " and c_code like ?";
         }

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/date/i_date.class.php");
@@ -35,11 +36,11 @@ $date 	= new i_date();
 //iSearch
  
  
-$cost1 = explode(" ", $_REQUEST['txtdc_cost_idID']);
-$cost2 = explode(" ", $_REQUEST['txtdc_cost_id2ID']);
+$cost1 = array_map('sqlStr', explode(" ", $_REQUEST['txtdc_cost_idID'] ?? ''));
+$cost2 = array_map('sqlStr', explode(" ", $_REQUEST['txtdc_cost_id2ID'] ?? ''));
 
 if(isset($_REQUEST['dc_debtor_id']) && $_REQUEST['dc_debtor_id']>0){
-	$debtor = "and b.dc_debtor_id in (select dc_debtor_id from dc_debtor where dc_debtor_id={$_REQUEST['dc_debtor_id']})";
+	$debtor = "and b.dc_debtor_id in (select dc_debtor_id from dc_debtor where dc_debtor_id=" . sqlInt($_REQUEST['dc_debtor_id'] ?? null) . ")";
 }else{
 	$debtor = "";
 }

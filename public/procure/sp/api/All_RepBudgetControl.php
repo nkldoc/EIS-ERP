@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -17,7 +18,7 @@ if ($_REQUEST["type"] == "bg_expense") {
 			a.*
 		FROM ".DB_NMU_EIS."bg_expense a
 		WHERE a.i_enable = 1 AND a.i_delete = 2
-			AND a.i_level = {$_REQUEST["i_level"]}
+			AND a.i_level = " . sqlInt($_REQUEST["i_level"] ?? null) . "
 		ORDER BY a.c_code_tree;";
 	$arrParam	= array(STATUS_ENABLE);
 	$stmt = $db->QueryParam($sqlMain, $arrParam);

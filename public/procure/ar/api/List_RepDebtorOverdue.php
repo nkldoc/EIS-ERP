@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -96,7 +97,7 @@ function List_QueryParam()
 		FROM dbo.ar_bill_hdr a
 			INNER JOIN dbo.ar_bill_dtl b ON a.ar_bill_hdr_id = b.ar_bill_hdr_id
 			INNER JOIN dbo.ar_bill_item c ON b.ar_bill_dtl_id = c.ar_bill_dtl_id
-		WHERE a.d_bill_date BETWEEN '{$_REQUEST["d_date_start"]} 00:00:00.000' AND '{$_REQUEST["d_date_end"]} 23:59:59.000'
+		WHERE a.d_bill_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . " 23:59:59.000'
 		GROUP BY
 			a.ar_bill_hdr_id
 			,b.ar_bill_dtl_id

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -28,11 +29,11 @@ function List_QueryParam()
 
 	// d_date_start
 	$i_tor_type = $_REQUEST["chart"] ?? 0;
-	$year_en = ($_REQUEST["year_en"] > 0) ?   " AND  a.i_pr_year =  {$_REQUEST["year_en"]}" : '';
+	$year_en = ($_REQUEST["year_en"] > 0) ?   " AND  a.i_pr_year =  " . sqlInt($_REQUEST["year_en"] ?? null) . "" : '';
 	$d_date_start = ($_REQUEST["d_date_start"] > 0) ?
 		" AND ISNULL(CONVERT(varchar(10), (select top 1 d_tor_status_date from sp_tor_item where sp_status_hdr_id = 13 AND tor_id = a.tor_id ORDER BY id desc  ), 120),
                 CONVERT(varchar(10), (select top 1 d_tor_before_status_date from sp_tor_item where sp_status_hdr_id = 26 AND tor_id = a.tor_id ORDER BY id desc  ), 120)
-                )  >= '{$_REQUEST["d_date_start"]}'"
+                )  >= '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "'"
 		: '';
 	$type_report_row = $_REQUEST["type_report_row"] ?? 0;
 	$detailMap = [];
@@ -49,7 +50,7 @@ function List_QueryParam()
 		case 'f_reserve_budget': // ครุภัณฑ์ 
 			$where = ' '    ;
 			$Column = ' ,cc.f_amt as  f_amt';
-			$where2 = '   AND cc.bg_reserve_money_id > 0  AND cc.i_year = '."'" . $_REQUEST["year_en"]."'" .'  AND cc.dc_budget_type_id = 2    AND cc.bg_expense_id =  '."'" . $_REQUEST["bg_expense_id"]."'"  ;
+			$where2 = '   AND cc.bg_reserve_money_id > 0  AND cc.i_year = '."'" . sqlStr($_REQUEST["year_en"] ?? null) . "'" .'  AND cc.dc_budget_type_id = 2    AND cc.bg_expense_id =  '."'" . sqlStr($_REQUEST["bg_expense_id"] ?? null) . "'"  ;
 			$JOIN = ' LEFT JOIN NMU_EIS..bg_reserve_money cc 
     ON cc.pr_id = a.tor_id AND cc.i_sys = 1 AND cc.i_enable = 1 
     AND cc.i_reserve = (

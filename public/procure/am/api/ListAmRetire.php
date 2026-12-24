@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -183,15 +184,15 @@ if($type == "HDR") {
 		$asset_code = @$_REQUEST["asset_code"];
 		if ($value != "")
 		{
-			$sqlMain .= " and a.{$fillter} like '%{$value}%'";
+			$sqlMain .= " and a." . sqlIdent($fillter) . " like '%" . sqlStr($value) . "%'";
 		}
 		
 		if ($asset_code != "")
-                    $sqlMain .= " and a.dc_asset_type_id in (select dc_asset_type_id from vw_dc_asset_type where c_code like '{$asset_code}%')";
+                    $sqlMain .= " and a.dc_asset_type_id in (select dc_asset_type_id from vw_dc_asset_type where c_code like '" . sqlStr($asset_code) . "%')";
 		else if ($asset_type != "")
-                    $sqlMain .= " and a.dc_asset_type_id in (select dc_asset_type_id from vw_dc_asset_type where c_code like '{$asset_type}%')";
+                    $sqlMain .= " and a.dc_asset_type_id in (select dc_asset_type_id from vw_dc_asset_type where c_code like '" . sqlStr($asset_type) . "%')";
 		else if ($asset_group != "")
-                    $sqlMain .= " and a.dc_asset_type_id in (select dc_asset_type_id from vw_dc_asset_type where c_code like '{$asset_group}%')";
+                    $sqlMain .= " and a.dc_asset_type_id in (select dc_asset_type_id from vw_dc_asset_type where c_code like '" . sqlStr($asset_group) . "%')";
 	}
 	
 	$arrParam[]	= $_REQUEST["am_tf_hdr_id"];

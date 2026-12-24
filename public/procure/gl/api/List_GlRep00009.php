@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php"); 
 include("../../lib/date/i_date.class.php");
@@ -51,9 +52,9 @@ function List_QueryParam() {
 		
 		
 		if($_REQUEST["date_start"] != "" && $_REQUEST["date_end"] != "") {
-			$conDateEP		.= " AND b.d_pay 			between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
-			$conDateVSN		.= " AND b.d_cheque 		between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
-			$conDateCancel 	.= " AND r.d_save_jv_cancel between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
+			$conDateEP		.= " AND b.d_pay 			between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
+			$conDateVSN		.= " AND b.d_cheque 		between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
+			$conDateCancel 	.= " AND r.d_save_jv_cancel between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
 		}
 		
 		$sqlMain = "SET NOCOUNT ON
@@ -480,7 +481,7 @@ function List_QueryParam() {
 		}
 		
 		if($_REQUEST["date_start"] != "" && $_REQUEST["date_end"] != "") {
-			$conDate	.= " AND a.d_doc_date between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
+			$conDate	.= " AND a.d_doc_date between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
 		}
 		
 		switch ($_REQUEST["i_book_type"]) {
@@ -574,8 +575,8 @@ function List_QueryParam() {
 		$conFixedAcc2 = " AND e.dc_bank_deposit_type_id=2"; //กระแส
 		
 		if($_REQUEST["date_start"] != "" && $_REQUEST["date_end"] != "") {
-			$conDate		.= " AND a.d_save_jv_date between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
-			$conDateCancel 	.= " AND r.d_save_jv_cancel between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
+			$conDate		.= " AND a.d_save_jv_date between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
+			$conDateCancel 	.= " AND r.d_save_jv_cancel between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
 		}
 	
 		$sqlMain = "SET NOCOUNT ON

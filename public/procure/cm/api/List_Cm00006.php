@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../ap/conf/configAp.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -33,13 +34,13 @@ if($_REQUEST["type"] == "cm_voucher_one") {
 	if($mode == "SEARCH") {
 		if($_REQUEST["value"] != "") { 
 			if($_REQUEST["filter"] == "c_code_ap") {
-				$con	.= " AND b.ap_expen_hdr_id=(SELECT aa.ap_expen_hdr_id FROM ap_expen_hdr aa WHERE aa.c_code LIKE '%".$_REQUEST["value"]."%')";
+				$con	.= " AND b.ap_expen_hdr_id=(SELECT aa.ap_expen_hdr_id FROM ap_expen_hdr aa WHERE aa.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%')";
 			} else {
-				$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+				$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			}
 		}
 		if($_REQUEST["s_doc_date1"] != "" && $_REQUEST["s_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["s_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["s_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["s_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["s_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
 	}
 	 
@@ -129,7 +130,7 @@ if($_REQUEST["type"] == "cm_voucher_one") {
 	
 	if($mode == "SEARCH") {
 		if($_REQUEST["value"] != "") {
-			$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 	

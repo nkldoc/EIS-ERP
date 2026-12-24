@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -127,11 +128,11 @@ $status = '  ' ;
 if($act == 'SEARCH'){
     // $SEARCH == '';
     // $SEARCH .= ($_REQUEST['tor_type_id'] != 0) ? " and a.tor_type_id =" . $_REQUEST['tor_type_id'] : "";
-    $SEARCH .= ($c_code_ref != "") ? " and s.c_code_ref like '%" . $c_code_ref . "%'" : "";
-    $SEARCH .= ($c_contract_code != "") ? " and s.c_contract_code like '%" . $c_contract_code . "%'" : "";
-    $SEARCH .= ($check_code != "") ? " and c.c_code like '%" . $check_code . "%'" : "";
-    $SEARCH .= ($arrive_code != "") ? " and c.c_arrive_code like '%" . $arrive_code . "%'" : "";
-    $SEARCH .= ($c_overlap != "") ? " and s.c_overlap like '%" . $c_overlap . "%'" : "";
+    $SEARCH .= ($c_code_ref != "") ? " and s.c_code_ref like '%" . sqlStr($c_code_ref) . "%'" : "";
+    $SEARCH .= ($c_contract_code != "") ? " and s.c_contract_code like '%" . sqlStr($c_contract_code) . "%'" : "";
+    $SEARCH .= ($check_code != "") ? " and c.c_code like '%" . sqlStr($check_code) . "%'" : "";
+    $SEARCH .= ($arrive_code != "") ? " and c.c_arrive_code like '%" . sqlStr($arrive_code) . "%'" : "";
+    $SEARCH .= ($c_overlap != "") ? " and s.c_overlap like '%" . sqlStr($c_overlap) . "%'" : "";
 } // else  
 if ($i_post == 1 )  {
     $status .= " and aa.i_status = 2  and  bb.i_enable = 1 "  ; //. $_REQUEST['i_enabled'];

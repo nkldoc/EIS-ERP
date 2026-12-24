@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -23,7 +24,7 @@ $stmt4 = true;
 
 $db->BeginTran();
 
-$id = $_REQUEST["sp_check_period_hdr_id"] ?? null;
+$id = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"] ?? null);
 function RunStatusPeriod($period_status = null,$period_id=null) {
     global $db; 
     
@@ -148,7 +149,7 @@ switch ($mode){
         case "GENCODECHECKING":
             $data['dc_user_create_cost_id'] = $_SESSION['dc_cost_id']; // ลงยัญชี
             $data['dc_user_create_id'] = $_SESSION['user_id'];  // ลงยัญชี
-            $ret_id = $_REQUEST["sp_check_period_hdr_id"] ?? null;
+            $ret_id = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"] ?? null);
 
             $arrValue   =    array();
             $arrValue[] =  $_REQUEST['dc_cost_id'];
@@ -196,12 +197,12 @@ switch ($mode){
             $ap_code = $arr_gen_code["c_code"];
             $c_code = $arr_gen_code["c_code"]."/".$cf;
             $i_product  = $_REQUEST["i_product_type"]>0?1:0; //สนแค่มีของ 
-            $i_product_type = $_REQUEST["i_product_type"]??null; //สนแค่มีของs
+            $i_product_type = sqlIdSafe($_REQUEST["i_product_type"]??null); //สนแค่มีของs
             $ref_id = $arr_gen_code["sp_check_period_hdr_id"];
             unset($arrValue);
         if ($ret_id == $ref_id) {
             //อัพเดท
-            $sql2 = "UPDATE {$table} SET i_menu = 2 ,c_code= '{$c_code}', ap_code = '{$ap_code}'  ,i_register_status = {$i_product}, i_register =  {$i_product_type} , sp_emp_id   = {$_SESSION['sp_emp_id']} WHERE {$keyName} = ?;";
+            $sql2 = "UPDATE {$table} SET i_menu = 2 ,c_code= '{$c_code}', ap_code = '{$ap_code}'  ,i_register_status = {$i_product}, i_register =  " . sqlInt($i_product_type) . " , sp_emp_id   = {$_SESSION['sp_emp_id']} WHERE {$keyName} = ?;";
             //update code
             $stmt2 = $db->QueryParam($sql2, array($data["sp_check_period_hdr_id"]));
              /*sp_status_hdr_id	c_code	c_name

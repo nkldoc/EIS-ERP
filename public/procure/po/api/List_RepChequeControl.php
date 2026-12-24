@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -98,11 +99,11 @@ function List_QueryParam()
 	// 	$wh_budget = " AND hdr.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}";
 	// }
 	if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-		$con .= " AND b.dc_expense_budget_type_id = " . $_REQUEST["dc_expense_budget_type_id"];
+		$con .= " AND b.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 	}
 
 	if ($_REQUEST["i_cheque"] > 0) {
-		$con .= " AND c.i_cheque = " . $_REQUEST["i_cheque"];
+		$con .= " AND c.i_cheque = " . sqlInt($_REQUEST["i_cheque"] ?? null);
 	}
 
 	if ($_REQUEST["i_success"] == 1) {
@@ -128,11 +129,11 @@ function List_QueryParam()
 		FROM dbo.po_working_hdr a
 			INNER JOIN dbo.po_working_dtl b ON a.po_working_hdr_id = b.po_working_hdr_id
 			INNER JOIN dbo.po_working_cheque c ON a.po_working_hdr_id = c.po_working_hdr_id
-			LEFT JOIN dbo.po_working_item d ON a.po_working_hdr_id = d.po_working_hdr_id AND d.i_status = {$_REQUEST["i_status"]}
+			LEFT JOIN dbo.po_working_item d ON a.po_working_hdr_id = d.po_working_hdr_id AND d.i_status = " . sqlInt($_REQUEST["i_status"] ?? null) . "
 			LEFT JOIN dbo.bg_expense e ON b.bg_expense_id = e.bg_expense_id
 			LEFT JOIN dbo.dc_expense_budget_type f ON b.dc_expense_budget_type_id = f.dc_expense_budget_type_id
 		WHERE a.i_enable = 1 AND d.d_doc_date IS NOT NULL
-			AND d.d_doc_date BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'
+			AND d.d_doc_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'
 			{$con}
 		ORDER BY [row];
 		

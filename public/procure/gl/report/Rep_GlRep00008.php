@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../api/List_GlRep00008.php");
 include("../../lib/export/exportUtil.php");
 
@@ -22,7 +23,7 @@ $mm1	= round($_REQUEST["c_mm1"]);
 $mm2	= round($_REQUEST["c_mm2"]);
 
 // =================== gen Head =================== //
-$arr_id = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+$arr_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 if (!in_array("0", $arr_id)) {
 	$in = "";
 	if (is_array($arr_id)) {
@@ -389,7 +390,7 @@ if (is_array($data_dtl) && count($data_dtl["data"]) > 0) {
 		if ($_REQUEST["i_show_acc"] == 1) { // บัญชีคุม Lv4
 
 			// =======================================//
-			$ss_id = explode(";", $_REQUEST["dc_acc_id_parent"]);
+			$ss_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 			if (!in_array("0", $ss_id)) {
 				$in = "";
 				foreach ($ss_id as $val) {
@@ -412,7 +413,7 @@ if (is_array($data_dtl) && count($data_dtl["data"]) > 0) {
 		} else if ($_REQUEST["i_show_acc"] == 3) { // บัญชีคุม Lv5
 
 			// =======================================//
-			$ss_id = explode(";", $_REQUEST["dc_acc_id_parent_lv5"]);
+			$ss_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent_lv5"]));
 			if (!in_array("0", $ss_id)) {
 				$in = "";
 				foreach ($ss_id as $val) {
@@ -435,7 +436,7 @@ if (is_array($data_dtl) && count($data_dtl["data"]) > 0) {
 		} else if ($_REQUEST["i_show_acc"] == 2) { // บัญชีย่อย
 
 			// =======================================//
-			$ss_id = explode(";", $_REQUEST["dc_acc_id"]);
+			$ss_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 			if (!in_array("0", $ss_id)) {
 				$in = "";
 				foreach ($ss_id as $val) {

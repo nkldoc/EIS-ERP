@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -18,7 +19,7 @@ $addField	= null;
 $addValue	= null;
 $arrValue	= array();
 
-$step			= $_REQUEST["step"];
+$step			= sqlIdSafe($_REQUEST["step"]);
 $month			= $_REQUEST["month"];
 $year			= $_REQUEST["year"];
 $cur_month		= sprintf("%02d%",$month,"");

@@ -152,7 +152,7 @@ try {
     } else if ($fn == 'List_Detail') {
         // ---- Drill Down Detail ----
         $method_name = $_REQUEST['method_name'] ?? '';
-        $month_no = $_REQUEST['month_no'] ?? 0;
+        $month_no = sqlIdSafe($_REQUEST['month_no'] ?? 0);
 
         $whDetail = $wh;
         if ($month_no > 0) {

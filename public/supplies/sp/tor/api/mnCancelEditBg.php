@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -23,7 +24,7 @@ $stmt4 = true;
 
 $db->BeginTran();
 
-$id = $_REQUEST["id"] ?? null;
+$id = sqlIdSafe($_REQUEST["id"] ?? null);
 
 function RunStatusPeriod($period_status = null, $period_id = null) {
     global $db;

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -279,7 +280,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE {$table} SET " . substr($addField, 1) . " WHERE {$key_id} = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -335,11 +336,11 @@ switch ($mode) {
 				WHERE a.imp_expense_vsn_dtl_id = ?
 					AND (
 						a.f_inv != {$ff["f_inv"]}
-						OR a.f_tax_personal != {$ff["f_tax_personal"]}
-						OR a.f_social_security != {$ff["f_social_security"]}
-						OR a.f_prov_fund != {$ff["f_prov_fund"]}
-						OR a.f_fine != {$ff["f_fine"]}
-						OR a.f_total != {$ff["f_total"]}
+						OR a.f_tax_personal != " . sqlNum($ff["f_tax_personal"]) . "
+						OR a.f_social_security != " . sqlNum($ff["f_social_security"]) . "
+						OR a.f_prov_fund != " . sqlNum($ff["f_prov_fund"]) . "
+						OR a.f_fine != " . sqlNum($ff["f_fine"]) . "
+						OR a.f_total != " . sqlNum($ff["f_total"]) . "
 					)
 					;", array($ff["imp_expense_vsn_dtl_id"]));
 			$c_approve .= ($dtl["c_approve"]) ? "เลขที่ฎีกา : " . $dtl["c_approve"] . "<br>" : "";
@@ -361,11 +362,11 @@ switch ($mode) {
 				$FIXED_CREDITOR		= 374;
 
 				if ($fld["i_type_year"] == 1) {
-					$data["dc_acc_id"]							= ($fld["dc_expense_acc_vsn_id"] > 0) ? $db->GetDataBySQL("SELECT aa.dc_acc_id FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = " . $fld["dc_expense_acc_vsn_id"], array()) : null;
+					$data["dc_acc_id"]							= ($fld["dc_expense_acc_vsn_id"] > 0) ? $db->GetDataBySQL("SELECT aa.dc_acc_id FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = " . sqlInt($fld["dc_expense_acc_vsn_id"]), array()) : null;
 					$data["dc_acc_id_overlap"]					= null;
 				} else {
 					$data["dc_acc_id"]							= null;
-					$data["dc_acc_id_overlap"]					= ($fld["dc_expense_acc_vsn_id"] > 0) ? $db->GetDataBySQL("SELECT aa.dc_acc_id_overlap FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = " . $fld["dc_expense_acc_vsn_id"], array()) : null;
+					$data["dc_acc_id_overlap"]					= ($fld["dc_expense_acc_vsn_id"] > 0) ? $db->GetDataBySQL("SELECT aa.dc_acc_id_overlap FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = " . sqlInt($fld["dc_expense_acc_vsn_id"]), array()) : null;
 				}
 
 				$data["i_type_year"]							= $fld["i_type_year"];
@@ -374,7 +375,7 @@ switch ($mode) {
 				$data["c_booking"]								= $fld["c_booking"];
 				$data["dc_expense_group_vsn_id"]				= $fld["dc_expense_group_vsn_id"];
 				$data["dc_expense_acc_vsn_id"]					= $fld["dc_expense_acc_vsn_id"];
-				$data["dc_expense_vsn_id"]						= ($fld["dc_expense_acc_vsn_id"] > 0) ? $db->GetDataBySQL("SELECT aa.dc_expense_vsn_id FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = " . $fld["dc_expense_acc_vsn_id"], array()) : null;
+				$data["dc_expense_vsn_id"]						= ($fld["dc_expense_acc_vsn_id"] > 0) ? $db->GetDataBySQL("SELECT aa.dc_expense_vsn_id FROM dc_expense_acc_vsn aa WHERE aa.dc_expense_acc_vsn_id = " . sqlInt($fld["dc_expense_acc_vsn_id"]), array()) : null;
 
 				$data["f_inv"]									= $fld["f_inv"];
 				$data["f_tax_personal"]							= $fld["f_tax_personal"];
@@ -422,7 +423,7 @@ switch ($mode) {
 									END)
 						FROM imp_expense_vsn_dtl a
 							INNER JOIN imp_expense_vsn_item b ON a.imp_expense_vsn_dtl_id = b.imp_expense_vsn_dtl_id
-						WHERE a.imp_expense_vsn_dtl_id = {$fld["imp_expense_vsn_dtl_id"]}";
+						WHERE a.imp_expense_vsn_dtl_id = " . sqlInt($fld["imp_expense_vsn_dtl_id"]) . "";
 					$db->QueryParam($sql_acc, array());
 				} else {
 					// $data["imp_expense_vsn_hdr_id"]					= $_REQUEST["id"];
@@ -673,7 +674,7 @@ switch ($mode) {
 					$dc_cost_acc_id2	= 36; /* 0104020200 : ฝ่ายการคลัง */
 
 					$sqlBankDtl	= "	
-						DECLARE @imp_expense_vsn_hdr_id AS BIGINT = " . $_REQUEST["id"] . ";
+						DECLARE @imp_expense_vsn_hdr_id AS BIGINT = " . sqlInt($_REQUEST["id"] ?? null) . ";
 						DECLARE @hdr_id AS BIGINT = " . $gl_tran_hdr_id_bank . ";
 						DECLARE @dc_cost_acc_id1 AS BIGINT = " . $dc_cost_acc_id1 . ";
 						DECLARE @dc_cost_acc_id2 AS BIGINT = " . $dc_cost_acc_id1 . ";
@@ -875,7 +876,7 @@ switch ($mode) {
 					$FIXED_WHT_DC_ACC_ID		= 1089;	/* 20102010110  เงินรับฝาก-ภาษีหัก ณ ที่จ่าย */
 
 					$sql	= "	
-						DECLARE @imp_expense_vsn_hdr_id AS BIGINT = " . $_REQUEST["id"] . ";
+						DECLARE @imp_expense_vsn_hdr_id AS BIGINT = " . sqlInt($_REQUEST["id"] ?? null) . ";
 						DECLARE @hdr_id 				AS BIGINT = " . $gl_tran_hdr_id . ";
 						DECLARE @dc_cost_acc_id1 		AS BIGINT = " . $dc_cost_acc_id1 . ";
 						DECLARE @dc_cost_acc_id2 		AS BIGINT = " . $dc_cost_acc_id2 . ";
@@ -1177,7 +1178,7 @@ switch ($mode) {
 
 		$msg	= "";
 
-		$sql = "UPDATE gl_tran_hdr SET i_enable = " . STATUS_DISABLE . " WHERE table_name = 'imp_expense_vsn_hdr' AND table_pk_id = " . $_REQUEST["id"] . ";";
+		$sql = "UPDATE gl_tran_hdr SET i_enable = " . STATUS_DISABLE . " WHERE table_name = 'imp_expense_vsn_hdr' AND table_pk_id = " . sqlInt($_REQUEST["id"] ?? null) . ";";
 
 		$stmt = $db->QueryParam($sql, array());
 

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -16,7 +17,7 @@ function List_QueryParam()
 
 	$totalCount = 0;
 
-	$i_year = $_REQUEST["i_year"] ?? "";
+	$i_year = sqlIdSafe($_REQUEST["i_year"] ?? "");
 
 	// [FIX] ปีงบประมาณไทยเริ่ม 1 ต.ค. ของปี (ค.ศ. i_year - 1) ถึง 30 ก.ย. ของปี (ค.ศ. i_year)
 	// เดิมพึ่งพา d_date_start/d_date_end ที่หน้าเรียกใช้ส่งมาเพียงอย่างเดียว ถ้าหน้านั้นส่งมาแบบ
@@ -45,10 +46,10 @@ $budget1 = "";
 if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 	$bg_type_val = $_REQUEST["dc_expense_budget_type_id"];
 	$budget1 = (strpos($bg_type_val, ',') !== false)
-		? " AND a.dc_expense_budget_type_id IN ({$bg_type_val})"
-		: " AND a.dc_expense_budget_type_id = {$bg_type_val}";
+		? " AND a.dc_expense_budget_type_id IN (" . sqlInt($bg_type_val) . ")"
+		: " AND a.dc_expense_budget_type_id = " . sqlInt($bg_type_val) . "";
 }	$i_pr_type = (isset($_REQUEST["i_pr_type"]) && $_REQUEST["i_pr_type"] == 2) ? " AND a.i_pr_type = 2" : "";
-	$cost1 = (!empty($_REQUEST["dc_cost_id"])) ? " AND a.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
+	$cost1 = (!empty($_REQUEST["dc_cost_id"])) ? " AND a.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "" : "";
 
 	// [FIX] พารามิเตอร์ dc_cost_acc_id ที่ URL ส่งมามักผิด (ส่งค่าเดียวกับ dc_cost_id ซ้ำ)
 	// ค่า dc_cost_acc_id ที่ถูกต้องจริงๆ ต้อง lookup จากตาราง dc_cost โดยอิงจาก dc_cost_id
@@ -61,14 +62,14 @@ if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 	if (!empty($dc_cost_acc_id_lookup)) {
 		$dc_cost_acc1 = " AND a.dc_cost_acc_id = {$dc_cost_acc_id_lookup}";
 	} else {
-		$dc_cost_acc1 = (!empty($_REQUEST["dc_cost_acc_id"])) ? " AND a.dc_cost_acc_id = {$_REQUEST["dc_cost_acc_id"]}" : "";
+		$dc_cost_acc1 = (!empty($_REQUEST["dc_cost_acc_id"])) ? " AND a.dc_cost_acc_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null) . "" : "";
 	}
 
 
 
 	$i_expense = $_REQUEST["i_expense"] ?? "";
 	if ($i_expense == 1) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv1"] ?? "");
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv1"] ?? ""));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -79,7 +80,7 @@ if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 			}
 		}
 	} else if ($i_expense == 2) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv2"] ?? "");
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv2"] ?? ""));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -90,7 +91,7 @@ if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 			}
 		}
 	} else if ($i_expense == 3) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv3"] ?? "");
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv3"] ?? ""));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -101,7 +102,7 @@ if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 			}
 		}
 	} else {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv4"] ?? "");
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv4"] ?? ""));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -114,12 +115,12 @@ if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 	}
 
 	$i_level = $_REQUEST["i_level"] ?? "";
-	$bg_expense_id = $_REQUEST["bg_expense_id"] ?? "0";
+	$bg_expense_id = sqlIdSafe($_REQUEST["bg_expense_id"] ?? "0");
 	// [FIX] bg_expense_id = 0 หมายถึง "เลือกทั้งหมด" ไม่ใช่ id จริง
 	// ถ้าเอาไปเทียบ c.bg_expense_lv{i_level}_id = 0 ตรงๆ จะไม่มีแถวไหน match เลย (INNER JOIN กรองทิ้งหมด)
 	// จึงต้องข้ามเงื่อนไขนี้ไปเมื่อเป็น 0 (ไม่กรอง = แสดงทุกหมวด)
 	$bg_expense_join_cond = (!empty($bg_expense_id) && $bg_expense_id != 0)
-		? " AND c.bg_expense_lv{$i_level}_id = {$bg_expense_id}"
+		? " AND c.bg_expense_lv" . sqlInt($i_level) . "_id = " . sqlInt($bg_expense_id) . ""
 		: "";
 
 	switch ($_REQUEST["i_reserve"] ?? "") {
@@ -331,7 +332,7 @@ if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 				WHERE a.i_reserve = 3
 					AND ISNULL(a.i_finish,0) = 0
 					AND a.i_year = ?
-					AND a.d_create BETWEEN '{$d_date_start}' AND '{$d_date_end}'
+					AND a.d_create BETWEEN '" . sqlStr($d_date_start) . "' AND '" . sqlStr($d_date_end) . "'
 					{$dc_cost_acc1}
 					{$con} 
 					{$budget1} 
@@ -446,7 +447,7 @@ if (!empty($_REQUEST["dc_expense_budget_type_id"])) {
 					) sp_chk ON a.pr_id = sp_chk.pr_tor_id AND a.po_id = sp_chk.po_sp_tor_contract_id AND sp_chk.chk_id = a.chk_id AND a.i_sys = sp_chk.i_sys
 				WHERE a.i_reserve = 3
 					AND ISNULL(a.i_finish,0) = 1
-					AND a.d_create BETWEEN '{$d_date_start}' AND '{$d_date_end}'
+					AND a.d_create BETWEEN '" . sqlStr($d_date_start) . "' AND '" . sqlStr($d_date_end) . "'
 					AND a.i_year = ?
 					{$dc_cost_acc1}
 					{$con} 

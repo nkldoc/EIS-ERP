@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configAp.php");
 include("../../dc/conf/configDc.php");
 include("../../tax/conf/configTax.php");
@@ -33,13 +34,13 @@ if($_REQUEST["type"] == "ap_expen_hdr") {
 // 	}
 
 	if($mode == "SEARCH") {
-		if(@$_REQUEST["value"] != "") { $con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' "; }
-		if(@$_REQUEST["s_is_status"] != "99") { $con	.= " AND a.i_is_status=".$_REQUEST["s_is_status"]; }
+		if(@$_REQUEST["value"] != "") { $con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' "; }
+		if(@$_REQUEST["s_is_status"] != "99") { $con	.= " AND a.i_is_status=" . sqlInt($_REQUEST["s_is_status"] ?? null); }
 		if(@$_REQUEST["s_doc_date1"] != "" && @$_REQUEST["s_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["s_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["s_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["s_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["s_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
-		if(@$_REQUEST["s_dc_cost_id"] > 0) { $con	.= " AND a.dc_cost_id=".$_REQUEST["s_dc_cost_id"]; }
-		if(@$_REQUEST["ap_expen_hdr_id"] > 0) { $con .= " AND a.ap_expen_hdr_id=".$_REQUEST["ap_expen_hdr_id"]; }
+		if(@$_REQUEST["s_dc_cost_id"] > 0) { $con	.= " AND a.dc_cost_id=" . sqlInt($_REQUEST["s_dc_cost_id"] ?? null); }
+		if(@$_REQUEST["ap_expen_hdr_id"] > 0) { $con .= " AND a.ap_expen_hdr_id=" . sqlInt($_REQUEST["ap_expen_hdr_id"] ?? null); }
 	}
 
 	if( $_REQUEST["PAGE_TYPE"] == 2 ) {
@@ -205,7 +206,7 @@ if($_REQUEST["type"] == "ap_expen_hdr") {
 	if (!$util->get($limit)) { 	$limit 	= 20; }else{ $limit=($limit+$start); }
 
 	if($mode == "SEARCH") {
-		if($_REQUEST["value"] != "") { $con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' "; }
+		if($_REQUEST["value"] != "") { $con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' "; }
 	}
 
 	$sqlMain = "SET NOCOUNT ON
@@ -273,8 +274,8 @@ if($_REQUEST["type"] == "ap_expen_hdr") {
 	if (!$util->get($limit)) { 	$limit 	= 20; }else{ $limit=($limit+$start); }
 
 	if($mode == "SEARCH") {
-		if(@$_REQUEST["pop-value"] != "") { $con .= " AND a.".$_REQUEST["pop-filter"]." LIKE '%".$_REQUEST["pop-value"]."%' "; }
-		else if(@$_REQUEST["value"] != "") { $con .= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' "; }
+		if(@$_REQUEST["pop-value"] != "") { $con .= " AND a." . sqlIdent($_REQUEST["pop-filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["pop-value"] ?? null) . "%' "; }
+		else if(@$_REQUEST["value"] != "") { $con .= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' "; }
 	}
 
 	$sqlMain = "SET NOCOUNT ON
@@ -506,7 +507,7 @@ if($_REQUEST["type"] == "ap_expen_hdr") {
 	if (!$util->get($start)) { 	$start 	= 0; }
 	if (!$util->get($limit)) { 	$limit 	= 20; }else{ $limit=($limit+$start); }
 
-	if($_REQUEST["value"] != "") { $con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' "; }
+	if($_REQUEST["value"] != "") { $con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' "; }
 
 	if( $_REQUEST["group_acc"] == "3" )		{ $con .= " AND a.i_group = 5 "; }
 	else if( $_REQUEST["group_acc"] == "1" ){ $con .= " AND a.i_group = 2 "; }
@@ -562,7 +563,7 @@ if($_REQUEST["type"] == "ap_expen_hdr") {
 
 	if(@$_REQUEST["value"] != "") {
 		$s	= ($_REQUEST["filter"] == "c_name")? "b" : "a";
-		$con	.= " AND $s.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+		$con	.= " AND $s." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 	}
 	
 	$sql	= "	SELECT * FROM ap_expen_hdr WHERE ap_expen_hdr_id = ?";
@@ -584,7 +585,7 @@ if($_REQUEST["type"] == "ap_expen_hdr") {
 				FROM tax_map_method a
 					INNER JOIN dc_tax_method b ON a.dc_tax_method_id = b.dc_tax_method_id
 				WHERE a.i_enable = ".STATUS_ENABLE."
-					AND a.dc_acc_id = ".$_REQUEST["dc_acc_id"]."
+					AND a.dc_acc_id = " . sqlInt($_REQUEST["dc_acc_id"] ?? null) . "
 					{$con};
 
 				SELECT * FROM #TemData a WHERE a.numrow > ? AND a.numrow <= ? ORDER BY a.numrow

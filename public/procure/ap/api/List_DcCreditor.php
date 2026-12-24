@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -35,10 +36,10 @@ if($_REQUEST["type"] == "cnt") {
 	}
 	
 	if($mode == "SEARCH") {
-		if($status > 0) { $con	.= "AND a.i_enable = ".$status; }
-		if($value != "") { $con	.= " AND a.".$filter." LIKE '%$value%' "; }
+		if($status > 0) { $con	.= "AND a.i_enable = " . sqlInt($status); }
+		if($value != "") { $con	.= " AND a." . sqlIdent($filter) . " LIKE '%" . sqlStr($value) . "%' "; }
 		if($_REQUEST["tax_customer_id"] > 0)
-			{ $con	.= " AND a.dc_tax_customer_id = ".$_REQUEST["tax_customer_id"]." "; }
+			{ $con	.= " AND a.dc_tax_customer_id = " . sqlInt($_REQUEST["tax_customer_id"] ?? null) . " "; }
 	}
 	
 	$sqlTempTable = "	SELECT
@@ -129,7 +130,7 @@ if($_REQUEST["type"] == "cnt") {
 	$data		= array();
 
 	$con	= null;	
-	$con	.= " AND a.dc_creditor_id = ".$_REQUEST["id"]." ";
+	$con	.= " AND a.dc_creditor_id = " . sqlInt($_REQUEST["id"] ?? null) . " ";
 	
 	$sqlTempTable = "	SELECT
 							ROW_NUMBER() OVER (ORDER BY a.c_name ASC) AS numrow,

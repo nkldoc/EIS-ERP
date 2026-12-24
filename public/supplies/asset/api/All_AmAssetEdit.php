@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 include("../../lib/date/i_date.class.php");
@@ -78,7 +79,7 @@ if ($_POST["type"] == "imp_assetall_dtl") {
 	$arrParam      = array();
 	$arrCountParam = array();
 
-	$con .= @$_REQUEST['id'] > 0 ? "AND a.am_asset_hdr_id NOT IN (SELECT am_asset_hdr_id FROM am_asset_edit_dtl WHERE am_asset_edit_hdr_id = " . @$_REQUEST['id'] . ")" : "";
+	$con .= @$_REQUEST['id'] > 0 ? "AND a.am_asset_hdr_id NOT IN (SELECT am_asset_hdr_id FROM am_asset_edit_dtl WHERE am_asset_edit_hdr_id = " . sqlInt($_REQUEST['id'] ?? null) . ")" : "";
 	$sqlTempTable = "select 
 						am_asset_hdr_id
                         , row_number() over (order by am_asset_hdr_id DESC) as row
@@ -208,7 +209,7 @@ if ($_POST["type"] == "imp_assetall_dtl") {
 	exit;
 }
 if ($_REQUEST["type"] == "Data_imp_assetall_dtl") {
-	$con .= $_REQUEST['id'] > 0 ? "AND a.am_asset_hdr_id = " . $_REQUEST['id'] : "";
+	$con .= $_REQUEST['id'] > 0 ? "AND a.am_asset_hdr_id = " . sqlInt($_REQUEST['id'] ?? null) : "";
 	
 	$sqlMain = "
 		SELECT 

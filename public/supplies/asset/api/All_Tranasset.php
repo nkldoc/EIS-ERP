@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 include("../../lib/date/i_date.class.php");
@@ -31,8 +32,8 @@ if ($_POST["type"] == "am_asset_hdr") {
 	$mode	= @$_REQUEST["mode"];
 	$arrParam      = array();
 	$arrCountParam = array();
-	$con .= @$_REQUEST['dc_cost_id'] > 0 ? " AND a.dc_cost_id = ". $_REQUEST['dc_cost_id'] : "";
-	$con .= @$_REQUEST['id'] > 0 ? " AND a.am_asset_hdr_id NOT IN (SELECT am_asset_hdr_id FROM am_asset_edit_dtl WHERE am_asset_edit_hdr_id = " . @$_REQUEST['id'] . ")" : "";
+	$con .= @$_REQUEST['dc_cost_id'] > 0 ? " AND a.dc_cost_id = " . sqlInt($_REQUEST['dc_cost_id'] ?? null) : "";
+	$con .= @$_REQUEST['id'] > 0 ? " AND a.am_asset_hdr_id NOT IN (SELECT am_asset_hdr_id FROM am_asset_edit_dtl WHERE am_asset_edit_hdr_id = " . sqlInt($_REQUEST['id'] ?? null) . ")" : "";
 	$sqlTempTable = "select 
 						a.am_asset_hdr_id
                         , row_number() over (order by a.am_asset_hdr_id DESC) as row

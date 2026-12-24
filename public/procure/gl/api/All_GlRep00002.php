@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 $db = new DatabaseServer();
 
@@ -9,7 +10,7 @@ if ($_REQUEST['type'] == 'dc_cost') {
 	
 	$ww_cost = "";
 	
-	if ($_REQUEST['i_type_user']=="1") $ww_cost = " and dc_cost_id='".$_REQUEST['fix_dc_cost_acc_id']."'";
+	if ($_REQUEST['i_type_user']=="1") $ww_cost = " and dc_cost_id='" . sqlStr($_REQUEST['fix_dc_cost_acc_id'] ?? null) . "'";
 	 
 	$sqlMain	= "SELECT *,c_code+' : '+c_name as c_full FROM dc_cost WHERE i_last=1 AND i_delete = ? ".$ww_cost." ORDER BY c_code";
 	$arrParam	= array(DELETE_FALSE);

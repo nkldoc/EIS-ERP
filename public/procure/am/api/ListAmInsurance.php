@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -129,8 +130,8 @@ if($type == "HDR") {
         ${$root}[] = $temp;
     }
 } else if($type == "DTL") {
-	$am_ins_hdr_id = $_REQUEST["am_ins_hdr_id"];
-	$dc_ins_town_hdr_id = $_REQUEST["dc_ins_town_hdr_id"];
+	$am_ins_hdr_id = sqlIdSafe($_REQUEST["am_ins_hdr_id"]);
+	$dc_ins_town_hdr_id = sqlIdSafe($_REQUEST["dc_ins_town_hdr_id"]);
 	$sqlMain = "select b.c_code as cost_code
                         , b.c_name as cost_name
                         , c.c_code as asset_code

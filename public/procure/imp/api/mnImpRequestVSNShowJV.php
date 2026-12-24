@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -370,7 +371,7 @@ switch ($mode) {
 		move_uploaded_file($_FILES["dtl_import"]["tmp_name"], $uploadfile); //ย้ายไฟล์จาก Tmp มาไว้โฟรเดอร์ที่กำหนด
 		$handle = @fopen($uploadfile,"r"); //เปิดใช้ไฟล์
 		$msg	= "";
-		$hdr_id = $_REQUEST["id"];
+		$hdr_id = sqlIdSafe($_REQUEST["id"]);
 	
 		if($handle != "") {
 			$copy_data	= array();
@@ -427,7 +428,7 @@ switch ($mode) {
 							$addValue .= ", {$value}";
 						}else{
 							$addField .= ", {$fld}";
-							$addValue .= ", '{$value}'";
+							$addValue .= ", '" . sqlStr($value) . "'";
 						}
 						
 					}
@@ -441,7 +442,7 @@ switch ($mode) {
 				//}
 			}
 			
-			$sql = "UPDATE {$table} SET c_receive_name = (select top 1 dspname from {$tableDtl} WHERE {$keyName} = {$hdr_id}) WHERE {$keyName} = {$hdr_id}";
+			$sql = "UPDATE {$table} SET c_receive_name = (select top 1 dspname from {$tableDtl} WHERE {$keyName} = " . sqlInt($hdr_id) . ") WHERE {$keyName} = " . sqlInt($hdr_id) . "";
 			$db->Query($sql);
 			
 			$db->CommitTran();

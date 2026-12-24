@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -22,7 +23,7 @@ if (!get($limit))	{ $limit	= 20; }else{ $limit=($limit+$start); }
 
 if($mode == "SEARCH") {
 	if($value != ""){
-		$con	.= " AND a.c_name LIKE '%$value%' ";
+		$con	.= " AND a.c_name LIKE '%" . sqlStr($value) . "%' ";
 	}
 }
 

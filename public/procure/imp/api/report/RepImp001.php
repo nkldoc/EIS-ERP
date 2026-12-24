@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../../lib/date/i_date.class.php");
@@ -17,7 +18,7 @@ if ($_REQUEST ["mode"] == "excel") {
 
 //iSearch
 //$d_doc_date = $_REQUEST["d_doc_date"];//$date->bc_to_ad($_REQUEST["d_doc_date"]);
-$c_yyyy = $_REQUEST["year"];
+$c_yyyy = sqlIdSafe($_REQUEST["year"]);
 $date_start = $_REQUEST["date_start"];
 $date_end = $_REQUEST["date_end"];
 

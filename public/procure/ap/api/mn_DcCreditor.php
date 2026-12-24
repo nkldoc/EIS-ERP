@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -16,9 +17,9 @@ if(@$_POST["type"] == "check_ref") {
 	$data	= null;
 	
 	if($_POST["mode"] == "EDIT") {
-		$con	.= " AND dc_creditor_id != ".$_POST["id"]."";
+		$con	.= " AND dc_creditor_id != " . sqlInt($_POST["id"] ?? null) . "";
 	}
-	$sql	= "SELECT * FROM NMU.dbo.dc_creditor WHERE i_enable = ? AND i_delete = ? AND c_ref_value = '".$_POST["value"]."' ".$con;
+	$sql	= "SELECT * FROM NMU.dbo.dc_creditor WHERE i_enable = ? AND i_delete = ? AND c_ref_value = '" . sqlStr($_POST["value"] ?? null) . "' ".$con;
 	$stmt = $db->QueryParam($sql, array(STATUS_ENABLE, DELETE_FALSE));
 	if(sqlsrv_has_rows($stmt)) {
 		while($row =$db->Fetch($stmt)) {
@@ -40,9 +41,9 @@ if(@$_POST["type"] == "check_ref") {
 	$data	= null;
 	
 	if($_POST["mode"] == "EDIT") {
-		$con	.= " AND dc_creditor_id != ".$_POST["id"]."";
+		$con	.= " AND dc_creditor_id != " . sqlInt($_POST["id"] ?? null) . "";
 	}
-	$sql	= "SELECT * FROM NMU.dbo.dc_creditor WHERE i_enable = ? AND i_delete = ? AND c_tax_value = '".$_POST["value"]."' ".$con;
+	$sql	= "SELECT * FROM NMU.dbo.dc_creditor WHERE i_enable = ? AND i_delete = ? AND c_tax_value = '" . sqlStr($_POST["value"] ?? null) . "' ".$con;
 	$stmt = $db->QueryParam($sql, array(STATUS_ENABLE, DELETE_FALSE));
 	if(sqlsrv_has_rows($stmt)) {
 		while($row =$db->Fetch($stmt)) {
@@ -61,9 +62,9 @@ if(@$_POST["type"] == "check_ref") {
 	
 } else if(@$_POST["type"] == "check_main") {
 		$con	= null;
-		$con	.= " AND dc_creditor_id = ".$_REQUEST["dc_creditor_id"]."";
+		$con	.= " AND dc_creditor_id = " . sqlInt($_REQUEST["dc_creditor_id"] ?? null) . "";
 		if($_POST["mode"] == "EDIT_BANK") {
-			$con	.= "AND dc_bank_acc_creditor_id != ".$_POST["id"]."";
+			$con	.= "AND dc_bank_acc_creditor_id != " . sqlInt($_POST["id"] ?? null) . "";
 		}
 		$sql	= "SELECT * FROM dc_bank_acc_creditor WHERE i_main = ? AND i_delete = ".DELETE_FALSE." ".$con;
 		$stmt = $db->QueryParam($sql, array($_POST["value"]));
@@ -175,7 +176,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE {$table} SET ".substr($addField, 1)." WHERE {$fld_id} = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 			
 		}
 		
@@ -274,7 +275,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE dc_bank_acc_creditor SET ".substr($addField, 1)." WHERE dc_bank_acc_creditor_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 				
 		}
 		

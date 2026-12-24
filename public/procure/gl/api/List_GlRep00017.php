@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -216,7 +217,7 @@ function List_QueryParam() {
 
 	}
 	
-	$sqlMain = "DECLARE @c_yyyy_mm varchar(6)	= '{$_REQUEST["year_start"]}09';
+	$sqlMain = "DECLARE @c_yyyy_mm varchar(6)	= '" . sqlStr($_REQUEST["year_start"] ?? null) . "09';
 				DECLARE	@dc_acc_special INT		= 513; 
 				DECLARE	@dc_acc_special2 INT	= 506;
 			

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -19,7 +20,7 @@ function List_QueryParam()
 	$i_enabled =  ($_REQUEST["i_enabled"] == 1) ? ' AND a.i_enabled = 1' : ' ';
 
 	$i_tor_type = $_REQUEST["chart"] ?? 0;
-	$year_en = ($_REQUEST["year_en"] > 0) ?   " AND  a.i_pr_year =  {$_REQUEST["year_en"]}" : '';
+	$year_en = ($_REQUEST["year_en"] > 0) ?   " AND  a.i_pr_year =  " . sqlInt($_REQUEST["year_en"] ?? null) . "" : '';
 	$detailMap = [];
 	$sqlDetail = "SET NOCOUNT ON 
 SELECT *

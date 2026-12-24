@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 use function PHPSTORM_META\expectedArguments;
 
@@ -17,15 +18,15 @@ function List_QueryParam()
 {
 	global $db, $date, $root, $data, $con, $arr_status;
 	$totalCount = 0;
-	$i_year = $_REQUEST["i_year"];
+	$i_year = sqlIdSafe($_REQUEST["i_year"]);
 	if($_REQUEST['i_type_bg'] == 1 ){
-	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type"]}" : "";
-	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = {$_REQUEST["bg_expense_id"]}" : "";
-	$i_reserve = ($_REQUEST["i_type_bg"] > 0) ? " AND  a.i_reserve = {$_REQUEST["i_type_bg"]}" : "";
+	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type"] ?? null) . "" : "";
+	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null) . "" : "";
+	$i_reserve = ($_REQUEST["i_type_bg"] > 0) ? " AND  a.i_reserve = " . sqlInt($_REQUEST["i_type_bg"] ?? null) . "" : "";
 	// $dc_cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND b.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
-		$con .=  " AND a.bg_expense_id IN ({$_REQUEST["bg_expense_id"]})";
+		$con .=  " AND a.bg_expense_id IN (" . sqlInt($_REQUEST["bg_expense_id"] ?? null) . ")";
 		$sqlMain = "SET NOCOUNT ON
-				DECLARE @i_year AS numeric = {$i_year}; 
+				DECLARE @i_year AS numeric = " . sqlInt($i_year) . "; 
 				SELECT 
 					b.c_code as pr_code 
 					,(select c_name from NMU_ERP.dbo.sp_status_hdr where sp_status_hdr_id = b.tor_status_id ) as sp_status_hdr
@@ -94,13 +95,13 @@ function List_QueryParam()
 
 	return json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
 } else if ($_REQUEST['i_type_bg'] == 2) {
-	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type"]}" : "";
-	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = {$_REQUEST["bg_expense_id"]}" : "";
-	$i_reserve = ($_REQUEST["i_type_bg"] > 0) ? " AND  a.i_reserve = {$_REQUEST["i_type_bg"]}" : "";
+	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type"] ?? null) . "" : "";
+	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null) . "" : "";
+	$i_reserve = ($_REQUEST["i_type_bg"] > 0) ? " AND  a.i_reserve = " . sqlInt($_REQUEST["i_type_bg"] ?? null) . "" : "";
 	// $dc_cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND b.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
-		$con .=  " AND a.bg_expense_id IN ({$_REQUEST["bg_expense_id"]})";
+		$con .=  " AND a.bg_expense_id IN (" . sqlInt($_REQUEST["bg_expense_id"] ?? null) . ")";
 		$sqlMain = "SET NOCOUNT ON
-				DECLARE @i_year AS numeric = {$i_year}; 
+				DECLARE @i_year AS numeric = " . sqlInt($i_year) . "; 
 				SELECT 
 					b.c_code as pr_code 
 					,(select c_name from NMU_ERP.dbo.sp_status_hdr where sp_status_hdr_id = b.tor_status_id ) as sp_status_hdr
@@ -170,13 +171,13 @@ function List_QueryParam()
 
 	return json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
 } else if ($_REQUEST['i_type_bg'] == 3) {
-	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type"]}" : "";
-	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = {$_REQUEST["bg_expense_id"]}" : "";
+	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type"] ?? null) . "" : "";
+	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null) . "" : "";
 	// $i_reserve = ($_REQUEST["i_type_bg"] > 0) ? " AND  a.i_reserve = {$_REQUEST["i_type_bg"]}" : "";
 	// $dc_cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND b.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
-		$con .=  " AND a.bg_expense_id IN ({$_REQUEST["bg_expense_id"]})";
+		$con .=  " AND a.bg_expense_id IN (" . sqlInt($_REQUEST["bg_expense_id"] ?? null) . ")";
 		$sqlMain = "SET NOCOUNT ON
-		DECLARE @i_year AS numeric = {$i_year}; 
+		DECLARE @i_year AS numeric = " . sqlInt($i_year) . "; 
 		SELECT 
 			(select c_code   from sp_tor where tor_id = a.pr_id ) as  pr_code 
 			,(select c_code   from sp_tor_contract where sp_tor_contract_id = a.po_id ) as  po_code 
@@ -256,14 +257,14 @@ function List_QueryParam()
 
 	return json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
 } else if ($_REQUEST['i_type_bg'] == 4) {
-	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type"]}" : "";
-	$budget2 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_budget_type_id = {$_REQUEST["dc_expense_budget_type"]}" : "";
-	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = {$_REQUEST["bg_expense_id"]}" : "";
-	$i_reserve = ($_REQUEST["i_type_bg"] > 0) ? " AND  a.i_reserve = {$_REQUEST["i_type_bg"]}" : "";
+	$budget1 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type"] ?? null) . "" : "";
+	$budget2 = ($_REQUEST["dc_expense_budget_type"] > 0) ? " AND  a.dc_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type"] ?? null) . "" : "";
+	$bg_expense_id = ($_REQUEST["bg_expense_id"] > 0) ? " AND  a.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null) . "" : "";
+	$i_reserve = ($_REQUEST["i_type_bg"] > 0) ? " AND  a.i_reserve = " . sqlInt($_REQUEST["i_type_bg"] ?? null) . "" : "";
 	// $dc_cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND b.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
-		$con .=  " AND a.bg_expense_id IN ({$_REQUEST["bg_expense_id"]})";
+		$con .=  " AND a.bg_expense_id IN (" . sqlInt($_REQUEST["bg_expense_id"] ?? null) . ")";
 		$sqlMain = "SET NOCOUNT ON
-		DECLARE @i_year AS numeric = {$i_year}; 
+		DECLARE @i_year AS numeric = " . sqlInt($i_year) . "; 
 		SELECT 	
 		a.po_id,a.dc_expense_budget_type_id
 		,a.bg_expense_id

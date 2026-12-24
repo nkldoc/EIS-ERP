@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -28,12 +29,12 @@ switch ($mode) {
 		$Arr_delete_id = json_decode($_REQUEST["data"], true);
 		foreach ($Arr_delete_id as $fldd_delete) {
 			if ($fldd_delete["am_asset_item_id"] > 0) {
-				$id_dalete .= "," . $fldd_delete["am_asset_item_id"];
+				$id_dalete .= "," . sqlInt($fldd_delete["am_asset_item_id"]);
 				$count_loop++;
 			}
 		}
 		$in_not = $count_loop > 0 ? " AND am_asset_item_id NOT IN (" . substr($id_dalete, 1) . ")" : "";
-		$sql = "DELETE am_asset_item WHERE am_asset_hdr_id = {$_REQUEST["id"]}" . $in_not;
+		$sql = "DELETE am_asset_item WHERE am_asset_hdr_id = " . sqlInt($_REQUEST["id"] ?? null) . "" . $in_not;
 		$stmt = $db->QueryParam($sql, array());
 		/*************************************/
 
@@ -112,7 +113,7 @@ switch ($mode) {
 		$sql		= "DELETE {$DATABASE_NAME} am_asset_edit_dtl  WHERE am_asset_edit_dtl_id = ?";
 		$arrValue[] = $_REQUEST["id"];
 		$para		= $db->QueryParam($sql, $arrValue);
-		$id			= $_REQUEST["id"];
+		$id			= sqlIdSafe($_REQUEST["id"]);
 		$re	= array("success" => true);
 		break;
 }

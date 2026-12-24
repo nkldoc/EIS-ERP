@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -34,8 +35,8 @@ switch ( $mode ) {
 				$addField	.= ", {$fld} = ?";
 			}
 			
-			$sqlC		= "UPDATE cm_imp_cheque_month_dtl SET ".substr($addField, 1)." WHERE cm_imp_cheque_month_dtl_id = ".$_REQUEST["cm_imp_cheque_month_dtl_id"];
-			$sqlB		= "UPDATE cm_imp_bank_month_dtl SET ".substr($addField, 1)." WHERE cm_imp_bank_month_dtl_id = ".$_REQUEST["cm_imp_bank_month_dtl_id"];
+			$sqlC		= "UPDATE cm_imp_cheque_month_dtl SET ".substr($addField, 1)." WHERE cm_imp_cheque_month_dtl_id = " . sqlInt($_REQUEST["cm_imp_cheque_month_dtl_id"] ?? null);
+			$sqlB		= "UPDATE cm_imp_bank_month_dtl SET ".substr($addField, 1)." WHERE cm_imp_bank_month_dtl_id = " . sqlInt($_REQUEST["cm_imp_bank_month_dtl_id"] ?? null);
 			
 			$paraC		= $db->QueryParam($sqlC, $arrValue);
 			$paraB		= $db->QueryParam($sqlB, $arrValue);

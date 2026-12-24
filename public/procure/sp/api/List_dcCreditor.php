@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -40,9 +41,9 @@ if ($_REQUEST["type"] == "dc_creditor") {
         if ($_REQUEST["value"] != "") {
 
             if ($_REQUEST["filter"] == 'c_tax') {
-                $con .= " AND a.c_tax_number_imp LIKE '%" . $_REQUEST["value"] . "%' ";
+                $con .= " AND a.c_tax_number_imp LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             } elseif ($_REQUEST["filter"] == 'c_name') {
-                $con .= " AND a.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+                $con .= " AND a.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             }
         }
     }
@@ -52,7 +53,7 @@ if ($_REQUEST["type"] == "dc_creditor") {
 		SELECT ROW_NUMBER() OVER (ORDER BY a.c_name) AS numrow ,a.dc_creditor_id
 		INTO #TemData
 		FROM NMU.dbo.dc_creditor a
-		WHERE a.i_enable = {$i_enable}  AND a.i_delete = 2
+		WHERE a.i_enable = " . sqlInt($i_enable) . "  AND a.i_delete = 2
 			{$con}; 
 		SELECT
 			a.numrow

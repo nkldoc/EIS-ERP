@@ -1,8 +1,9 @@
 <?php
+require_once dirname(__DIR__, 3) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../conf/config.php");
 
  
- $user_id = $_REQUEST["user_id"]??null;
+ $user_id = sqlIdSafe($_REQUEST["user_id"]??null);
  $mode = $_REQUEST["mode"]??null;
  
 if (isset($_REQUEST["user_id"]) && $_REQUEST["user_id"]!=0) {

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -19,7 +20,7 @@ if ($_REQUEST['type'] == 'storeSpEmp') {
 
     $TEAM_TOR = " 2,3 "; // จัดหาหนึ่ง จัดหาสอง
     $department_id = $_SESSION['dc_department_id'] ?? null;
-    $department_id = $_REQUEST['dc_department_id'] ?? $department_id;
+    $department_id = sqlIdSafe($_REQUEST['dc_department_id'] ?? $department_id);
     ###################
     $table = "dbo.sp_emp";
 
@@ -39,7 +40,7 @@ if ($_REQUEST['type'] == 'storeSpEmp') {
 
     if (@$mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = array($department_id, "%{$value}%", $start, $limit);
@@ -80,7 +81,7 @@ if ($_REQUEST['type'] == 'storeSpEmp') {
     $TEAM_TOR = " 2,3 "; //dc_department_type_id 23
     ###################
     $table = "dbo.sp_emp";
-    $dc_department_type_id = $_REQUEST['dc_department_type_id'] ?? null;
+    $dc_department_type_id = sqlIdSafe($_REQUEST['dc_department_type_id'] ?? null);
     $sqlTempTable = "select b.c_name as c_department
                     , a.c_name
                     , a.sp_emp_id
@@ -99,7 +100,7 @@ if ($_REQUEST['type'] == 'storeSpEmp') {
 
     if (@$mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = array(1, "%{$value}%", $start, $limit);
@@ -418,7 +419,7 @@ if (!get($sort)) {
     $TEAM_TOR = " 2,3 "; //dc_department_type_id 23
     ###################
     $table = "dbo.sp_emp";
-    $dc_department_type_id = $_REQUEST['dc_department_type_id'] ?? null;
+    $dc_department_type_id = sqlIdSafe($_REQUEST['dc_department_type_id'] ?? null);
     $sqlTempTable = "select b.c_name as c_department
                     , a.c_name
                     , a.sp_emp_id
@@ -435,7 +436,7 @@ if (!get($sort)) {
 
     if (@$mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = array(1, "%{$value}%", $start, $limit);

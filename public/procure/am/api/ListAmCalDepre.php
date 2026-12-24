@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -150,10 +151,10 @@ if($type == "HDR") {
 	
 } else if ($type == "CHECK_CALCULATE"){
 	
-    $id = $_REQUEST["id"];
+    $id = sqlIdSafe($_REQUEST["id"]);
     $asset_type = $_REQUEST["asset_type"];
     $cal_month = sprintf('%02d',$_REQUEST["cal_month"]);
-    $cal_year = $_REQUEST["cal_year"];
+    $cal_year = sqlIdSafe($_REQUEST["cal_year"]);
 
     if ($id > 0)
             $whereID = " and gl_depre_hdr_id <> @id";
@@ -266,7 +267,7 @@ if($type == "HDR") {
     echo json_encode(array("success"=>true, $root=>${$root}));
     exit;
 }else if($type == "VIEW"){
-    $gl_depre_hdr_id = $_REQUEST["gl_depre_hdr_id"];
+    $gl_depre_hdr_id = sqlIdSafe($_REQUEST["gl_depre_hdr_id"]);
 
     // title
     $sql_hdr = "select right(c_yyyy_mm, 2) as c_mm

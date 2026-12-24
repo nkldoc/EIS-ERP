@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -16,7 +17,7 @@ function fn_save_dc_menu_dtl($db,$dc_user_id,$data_dtl,$fld_dtl,$table_dtl)
 {
 	$check_detail = true;
 	$idx = $_POST['id']??0;
-	$menu_hdr_id = $_POST['menu_hdr_id']??0;
+	$menu_hdr_id = sqlIdSafe($_POST['menu_hdr_id']??0);
 	if (  ($dc_user_id>0) && (is_array($data_dtl) && count($data_dtl)>0 ))
 	{
 		$check_detail = false;
@@ -72,7 +73,7 @@ function fn_save_dc_menu_dtl($db,$dc_user_id,$data_dtl,$fld_dtl,$table_dtl)
 
 $mode = $_POST['mode']??null;
 $idx = $_POST['id']??0;
-$menu_hdr_id = $_POST['menu_hdr_id']??0;
+$menu_hdr_id = sqlIdSafe($_POST['menu_hdr_id']??0);
 
 if($mode==="UPDATEMENU" && $idx>0){
 

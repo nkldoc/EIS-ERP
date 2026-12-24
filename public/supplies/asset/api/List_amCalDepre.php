@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -22,7 +23,7 @@ if ($_REQUEST["type"] == "ar_log") {
 
 	$sqlMain = "
 			SET NOCOUNT ON
-			DECLARE @i_year AS INT = {$_POST["i_year"]};
+			DECLARE @i_year AS INT = " . sqlInt($_POST["i_year"] ?? null) . ";
 			DECLARE @m_start AS DATE = DATEFROMPARTS(@i_year-1,10,1);
 			DECLARE @m_end AS DATE = DATEADD(MONTH, 12, @m_start);
 							

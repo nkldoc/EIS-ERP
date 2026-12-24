@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -19,7 +20,7 @@ function List_QueryParam()
 	$totalCount = 0;
 
 	$ww_bank = "";
-	$for_id = explode(";", $_REQUEST["dc_bank_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_bank_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {
@@ -32,7 +33,7 @@ function List_QueryParam()
 	}
 
 	$ww_book_bank = "";
-	$for_id = explode(";", $_REQUEST["dc_bank_acc_company_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_bank_acc_company_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {
@@ -46,13 +47,13 @@ function List_QueryParam()
 
 	$conDate = $conBookGL = $conDateDoc = $conDateSave = $conDatePay = $conDateCheque = $conDateJV = "";
 	if ($_REQUEST["date_start"] != "" && $_REQUEST["date_end"] != "") {
-		$conDate		.= " aa.d_save_date between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
+		$conDate		.= " aa.d_save_date between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
 
-		$conDateDoc 	.= " AND a.d_doc_date between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
-		$conDateSave 	.= " AND c.d_save_date between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
-		$conDatePay 	.= " AND b.d_pay between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
-		$conDateCheque 	.= " AND b.d_cheque between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
-		$conDateJV 		.= " AND r.d_save_jv_cancel between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
+		$conDateDoc 	.= " AND a.d_doc_date between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
+		$conDateSave 	.= " AND c.d_save_date between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
+		$conDatePay 	.= " AND b.d_pay between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
+		$conDateCheque 	.= " AND b.d_cheque between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
+		$conDateJV 		.= " AND r.d_save_jv_cancel between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
 	}
 
 
@@ -65,7 +66,7 @@ gl_dc_book_type_id	I_BOOK_TYPE
 	
 	*/
 
-	$UI_gl_book_type_id = $_REQUEST["gl_book_type_id"];
+	$UI_gl_book_type_id = sqlIdSafe($_REQUEST["gl_book_type_id"]);
 	$cast_i_book 		= "";
 	switch ($_REQUEST["gl_book_type_id"]) {
 		case "1":
@@ -86,11 +87,11 @@ gl_dc_book_type_id	I_BOOK_TYPE
 	$conBookGL = "";
 	$conBookExpense = $conBook_EPHYS_VNET_BTN_ChequeFixed = $conBookIncomeFixed = "";
 	if ($_REQUEST["gl_book_type_id"] != 4) {
-		$conBookGL 								.= " AND aa.gl_dc_book_type_id = " . $UI_gl_book_type_id;
+		$conBookGL 								.= " AND aa.gl_dc_book_type_id = " . sqlInt($UI_gl_book_type_id);
 
-		$conBookExpense 						.= " AND c.gl_dc_book_type_id = " . $UI_gl_book_type_id;
+		$conBookExpense 						.= " AND c.gl_dc_book_type_id = " . sqlInt($UI_gl_book_type_id);
 
-		$conBook_EPHYS_VNET_BTN_ChequeFixed 	.= " AND 2 = " . $UI_gl_book_type_id;
+		$conBook_EPHYS_VNET_BTN_ChequeFixed 	.= " AND 2 = " . sqlInt($UI_gl_book_type_id);
 
 		$conBookIncomeFixed 					.= " AND a.i_book_type = " . $cast_i_book;
 	}
@@ -475,16 +476,16 @@ gl_dc_book_type_id	I_BOOK_TYPE
 	";
 
 	$sqlMain = "	
-				DECLARE @d_save_date_start VARCHAR(100) = '{$_REQUEST["date_start"]}';
-				DECLARE @d_save_date_end VARCHAR(100) = '{$_REQUEST["date_end"]}';
+				DECLARE @d_save_date_start VARCHAR(100) = '" . sqlStr($_REQUEST["date_start"] ?? null) . "';
+				DECLARE @d_save_date_end VARCHAR(100) = '" . sqlStr($_REQUEST["date_end"] ?? null) . "';
 				
 				DECLARE @mm_s INT 	= ''; 
 				DECLARE @yyyy_s INT = ''; 
 					
 				SET NOCOUNT ON
 
-				SELECT 	   @mm_s = substring(cast('{$_REQUEST["date_start"]}' as varchar(50)),6,2)
-						,@yyyy_s = substring(cast('{$_REQUEST["date_start"]}' as varchar(50)),1,4);				
+				SELECT 	   @mm_s = substring(cast('" . sqlStr($_REQUEST["date_start"] ?? null) . "' as varchar(50)),6,2)
+						,@yyyy_s = substring(cast('" . sqlStr($_REQUEST["date_start"] ?? null) . "' as varchar(50)),1,4);				
 				
 				SELECT *
 				INTO #temp_data

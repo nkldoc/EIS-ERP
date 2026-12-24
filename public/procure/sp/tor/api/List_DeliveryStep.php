@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -57,20 +58,20 @@ if ($_REQUEST["type"] == "deliveries") {
         if ($_REQUEST["value"] != "") {
 
             if ($_REQUEST["filter"] == "c_code_po") {
-                $wh    .= " AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                $wh    .= " AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             } else if ($_REQUEST["filter"] == "c_code") {
-                $wh    .= " AND cc.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+                $wh    .= " AND cc.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             } else if ($_REQUEST["filter"] == "dc_creditor_tax_numbe") {
-                $wh    .= " AND b.c_tax_number_imp LIKE '%" . $_REQUEST["value"] . "%' ";
+                $wh    .= " AND b.c_tax_number_imp LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             } else if ($_REQUEST["filter"] == "dc_creditor_name") {
-                $wh    .= " AND b.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+                $wh    .= " AND b.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
             }
         }
         if ($_REQUEST["i_type_contract"] > 0) {
-            $wh .= " AND cc.i_type_contract = " . $_REQUEST["i_type_contract"];
+            $wh .= " AND cc.i_type_contract = " . sqlInt($_REQUEST["i_type_contract"] ?? null);
         }
         if ($_REQUEST["i_budget_year"] > 0) {
-            $wh .= " AND cc.i_pr_year = " . $_REQUEST["i_budget_year"];
+            $wh .= " AND cc.i_pr_year = " . sqlInt($_REQUEST["i_budget_year"] ?? null);
         }
         if ($_REQUEST["i_year_contract"] > 0) {
             $wh .= " AND RIGHT(a.c_code,4) like '%" . ($_REQUEST["i_year_contract"] + 543) . "%'";
@@ -435,9 +436,9 @@ if ($_REQUEST["type"] == "deliveries") {
     $wh = null;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code LIKE '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and b.c_name LIKE '%" . $_REQUEST['c_name'] . "%'" : "";
-        $wh .= " and cc.i_type_bg = " . $i_contract;
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code LIKE '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and b.c_name LIKE '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+        $wh .= " and cc.i_type_bg = " . sqlInt($i_contract);
     } else {
         // $wh .= " and cc.i_type_bg = 8";
     }
@@ -738,8 +739,8 @@ if ($_REQUEST["type"] == "deliveries") {
     $wh = null;
 
     if ($act == "SEARCH") {
-        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code LIKE '%" . $_REQUEST['c_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_name'] != "") ? " and b.c_name LIKE '%" . $_REQUEST['c_name'] . "%'" : "";
+        $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code LIKE '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_name'] != "") ? " and b.c_name LIKE '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
     }
     if ((string) $i_enabled === "2") {
         $wh .= " and (a.i_enabled = 2 or cc.i_enabled = 2)";

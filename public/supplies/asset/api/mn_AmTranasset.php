@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -91,7 +92,7 @@ switch ($mode) {
 			$sql		= "UPDATE {$DATABASE_NAME} am_asset_tf_hdr SET " . substr($addField, 1) . " WHERE am_asset_tf_hdr_id = ?";
 
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //

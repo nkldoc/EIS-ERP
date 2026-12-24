@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php"); 
 include("../../lib/date/i_date.class.php");
@@ -35,7 +36,7 @@ function List_QueryParam() {
 	global $db,$root,$data, $con,$ARR_GL_CFG_TEXT,$arr_status;
  
 	$totalCount		= 0;
-	$id				= $_REQUEST["gl_rep_acc_hdr_id"];
+	$id				= sqlIdSafe($_REQUEST["gl_rep_acc_hdr_id"]);
 
 	// ========================================================================================== //
 	$dataHdr	= $db->GetDataBySQL("SELECT * FROM gl_rep_acc_hdr WHERE gl_rep_acc_hdr_id = ?;", array($id));
@@ -79,7 +80,7 @@ function List_QueryParam() {
 		$str_case		.= " WHEN 5 THEN ".query_money($method_type5);
 	}
 	
-	$str_post	= ($_REQUEST["i_is_post"] == 1)? " IN (2,3)" : " = ".$_REQUEST["i_is_post"];
+	$str_post	= ($_REQUEST["i_is_post"] == 1)? " IN (2,3)" : " = " . sqlInt($_REQUEST["i_is_post"] ?? null);
 	
 	if ( $_REQUEST["i_process"] == 1 ) { // แสดงข้อมูลโดยไม่ต้องประมวลผล
 		$query_money = "SELECT
@@ -101,7 +102,7 @@ function List_QueryParam() {
 											inner join dc_acc c on b.dc_acc_id = c.dc_acc_id
 											inner join @tblStructure d on c.dc_acc_id = d.dc_acc_id
 										where a.i_is_post ".$str_post." and a.i_enable = 1 and a.i_is_close_year = 2
-											and a.c_yyyy = ".$_REQUEST["year"]."
+											and a.c_yyyy = " . sqlInt($_REQUEST["year"] ?? null) . "
 											and c.i_group in (".$str_left_acc.")
 										group by b.dc_acc_id
 											, a.c_mm
@@ -124,7 +125,7 @@ function List_QueryParam() {
 											inner join dc_acc c on b.dc_acc_id = c.dc_acc_id
 											inner join @tblStructure d on c.dc_acc_id = d.dc_acc_id
 										where b.i_is_post ".$str_post." and b.i_is_close_year = 2
-											and b.c_yyyy = ".$_REQUEST["year"]."
+											and b.c_yyyy = " . sqlInt($_REQUEST["year"] ?? null) . "
 											and c.i_group in (".$str_left_acc.")
 										group by c.dc_acc_id
 											, b.c_mm

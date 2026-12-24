@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 /* * */
 include("../../../conf/config.php");
 include("../../conf/configDc.php");
@@ -438,7 +439,7 @@ switch ($mode) {
         $sql = "
             SET NOCOUNT ON 
             UPDATE dbo.po_working_dtl SET
-                c_code = '{$data["c_code_ref"]}'
+                c_code = '" . sqlStr($data["c_code_ref"] ?? null) . "'
                 ,i_budget_year = " . intval($data["i_budget_year"]) . "
                 ,i_budget_year_overlap = " . intval($data["i_budget_year_overlap"]) . "
                 ,dc_expense_budget_type_id = " . intval($data["dc_expense_budget_type_id"]) . "
@@ -446,20 +447,20 @@ switch ($mode) {
                 ,c_detail = '" . (($data["bg_expense_id"] > 0) ? $data["c_detail"] : "") . "'
                 ,po_creditor_transfer_id = " . (($data["po_creditor_transfer_id"] > 0) ? intval($data["po_creditor_transfer_id"]) : null) . "
                 ,po_creditor_id = " . (($data["po_creditor_id"] > 0) ? intval($data["po_creditor_id"]) : null) . "
-                ,c_code_invoice = '" . $data["c_code_invoice"] . "'
+                ,c_code_invoice = '" . sqlStr($data["c_code_invoice"] ?? null) . "'
                 ,c_cnt_name = '" . (($data["po_creditor_id"] > 0) ? $data["po_creditor_name"] : "") . "'
                 ,dc_cost_id = " . (intval($data["dc_cost_id"])) . "
-                ,c_qty = '" . $data["c_qty"] . "'
+                ,c_qty = '" . sqlStr($data["c_qty"] ?? null) . "'
                 ,f_total = " . (floatval(preg_replace('/[^\d.]/', '', $data["f_total"]))) . "
                 ,d_audit_date = " . (($data["d_audit_date"] === null || $data["d_audit_date"] === "") ? null : "'" . $date->bc_to_ad($data["d_audit_date"])) . "'" . "
                 ,po_emp_id = " . intval($data["po_emp_id"]) . "
                 ,d_doc_date = " . (($data["d_doc_date"] === null || $data["d_doc_date"] === "") ? null : "'" . $date->bc_to_ad($data["d_doc_date"])) . "'" . "
                 ,dc_approve_id = " . intval($data["dc_approve_id"]) . "
                 ,d_inv_date = " . (($data["d_inv_date"] === null || $data["d_inv_date"] === "") ? null : "'" . $date->bc_to_ad($data["d_inv_date"])) . "'" . "
-                ,dc_user_update_id = " . $data["dc_user_update_id"] . "
-                ,dc_user_update_cost_id = " . $data["dc_user_update_cost_id"] . "
-                ,d_update = '" . $data["d_update"] . "'
-            WHERE po_working_hdr_id = " . $data["po_working_hdr_id"] . ";
+                ,dc_user_update_id = " . sqlInt($data["dc_user_update_id"] ?? null) . "
+                ,dc_user_update_cost_id = " . sqlInt($data["dc_user_update_cost_id"] ?? null) . "
+                ,d_update = '" . sqlStr($data["d_update"] ?? null) . "'
+            WHERE po_working_hdr_id = " . sqlInt($data["po_working_hdr_id"] ?? null) . ";
             UPDATE dbo.po_working_hdr SET parent_id=? ,c_code_ref=? ,c_detail=?, c_comment=?
                         ,i_enable = ? 
                         ,dc_user_update_id = ?

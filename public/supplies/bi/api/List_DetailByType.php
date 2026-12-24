@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -24,8 +25,8 @@ function List_QueryParam()
 	$i_enabled =  ($_REQUEST["i_enabled"] == 1) ? ' AND a.i_enabled = 1' :' ';
 
 	$i_tor_type = $_REQUEST["chart"] ?? 0;
-	$year_en = ($_REQUEST["year_en"] > 0) ?   " AND  a.i_pr_year =  {$_REQUEST["year_en"]}" : '';
-	$sp_emp_id = ($_REQUEST["sp_emp_id"] == 9999999) ?  ''  : " AND isnull(a.sp_emp_id,0) =  {$_REQUEST["sp_emp_id"]}";
+	$year_en = ($_REQUEST["year_en"] > 0) ?   " AND  a.i_pr_year =  " . sqlInt($_REQUEST["year_en"] ?? null) . "" : '';
+	$sp_emp_id = ($_REQUEST["sp_emp_id"] == 9999999) ?  ''  : " AND isnull(a.sp_emp_id,0) =  " . sqlInt($_REQUEST["sp_emp_id"] ?? null) . "";
 	switch ($type) {
 		case "i_product_type":
 			$where = '';

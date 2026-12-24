@@ -1,4 +1,5 @@
 <?php 
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -32,26 +33,26 @@ if( $_REQUEST["type"] == "fi_receive_other_hdr" ) {
 	if($mode == "SEARCH") {
 		if( $_REQUEST["value"] != "" ) {
 			if( $_REQUEST["filter"] == "print_code" ) {
-				$con	.= " AND b.c_area_code LIKE '%".$_REQUEST["value"]."%' ";
+				$con	.= " AND b.c_area_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else {
-				$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+				$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			}
 		}
 		if ( $_REQUEST["c_name"] != "" ) {
-			$con	.= " AND (	a.dc_emp_id IN (SELECT dc_emp_id FROM dbo.vw_dc_emp WHERE c_name LIKE '%".$_REQUEST["c_name"]."%')
-								OR a.dc_debtor_id IN (SELECT dc_debtor_id FROM dbo.vw_customer WHERE c_name LIKE '%".$_REQUEST["c_name"]."%')
-								OR a.c_other_name LIKE '%".$_REQUEST["c_name"]."%' )";
+			$con	.= " AND (	a.dc_emp_id IN (SELECT dc_emp_id FROM dbo.vw_dc_emp WHERE c_name LIKE '%" . sqlStr($_REQUEST["c_name"] ?? null) . "%')
+								OR a.dc_debtor_id IN (SELECT dc_debtor_id FROM dbo.vw_customer WHERE c_name LIKE '%" . sqlStr($_REQUEST["c_name"] ?? null) . "%')
+								OR a.c_other_name LIKE '%" . sqlStr($_REQUEST["c_name"] ?? null) . "%' )";
 		}
-		if ( $_REQUEST["emp_no"] != "" ) { $con .= " AND a.dc_emp_id IN (SELECT dc_emp_id FROM dc_emp WHERE c_code LIKE '%".$_REQUEST["emp_no"]."%')"; }
-		if ( $_REQUEST["cus_no"] != "" ) { $con .= " AND a.dc_debtor_id IN (SELECT dc_debtor_id FROM dc_cnt WHERE c_code LIKE '%".$_REQUEST["cus_no"]."%')"; }		
+		if ( $_REQUEST["emp_no"] != "" ) { $con .= " AND a.dc_emp_id IN (SELECT dc_emp_id FROM dc_emp WHERE c_code LIKE '%" . sqlStr($_REQUEST["emp_no"] ?? null) . "%')"; }
+		if ( $_REQUEST["cus_no"] != "" ) { $con .= " AND a.dc_debtor_id IN (SELECT dc_debtor_id FROM dc_cnt WHERE c_code LIKE '%" . sqlStr($_REQUEST["cus_no"] ?? null) . "%')"; }		
 		if($_REQUEST["d_doc_date1"] != "" && $_REQUEST["d_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
-		if( $_REQUEST["doc_type_id"] > 0 ) { $con .= " AND a.i_type_doc=".$_REQUEST["doc_type_id"]; }
-		if( $_REQUEST["c_cheq_code"] != "" ) { $con .= " AND a.c_cheq_code LIKE '%".$_REQUEST["c_cheq_code"]."%' "; }
-		if( $_REQUEST["dc_bank_id"] > 0 ) { $con .= " AND a.dc_bank_id=".$_REQUEST["dc_bank_id"]; }
-		if( $_REQUEST["i_enable"] > 0 ) { $con .= " AND a.i_enable=".$_REQUEST["i_enable"]; }
-		if( $_REQUEST["fi_pymt_voucher_type_id"] > 0 ) { $con .= " AND a.fi_pymt_voucher_type_id=".$_REQUEST["fi_pymt_voucher_type_id"]; }
+		if( $_REQUEST["doc_type_id"] > 0 ) { $con .= " AND a.i_type_doc=" . sqlInt($_REQUEST["doc_type_id"] ?? null); }
+		if( $_REQUEST["c_cheq_code"] != "" ) { $con .= " AND a.c_cheq_code LIKE '%" . sqlStr($_REQUEST["c_cheq_code"] ?? null) . "%' "; }
+		if( $_REQUEST["dc_bank_id"] > 0 ) { $con .= " AND a.dc_bank_id=" . sqlInt($_REQUEST["dc_bank_id"] ?? null); }
+		if( $_REQUEST["i_enable"] > 0 ) { $con .= " AND a.i_enable=" . sqlInt($_REQUEST["i_enable"] ?? null); }
+		if( $_REQUEST["fi_pymt_voucher_type_id"] > 0 ) { $con .= " AND a.fi_pymt_voucher_type_id=" . sqlInt($_REQUEST["fi_pymt_voucher_type_id"] ?? null); }
 	}
 
 	$sqlMain = "SET NOCOUNT ON
@@ -112,7 +113,7 @@ if( $_REQUEST["type"] == "fi_receive_other_hdr" ) {
 				FROM fi_receive_other_hdr a
 					LEFT JOIN fi_print_receive_other_hdr b ON b.fi_receive_other_hdr_id = a.fi_receive_other_hdr_id
 				WHERE ISNULL(a.i_is_settle,0)='0'
-					AND ISNULL(a.i_enable,2) = ".$_REQUEST["ena"]."
+					AND ISNULL(a.i_enable,2) = " . sqlInt($_REQUEST["ena"] ?? null) . "
 					AND ISNULL(a.i_is_advance,0)!='1'
 					AND ISNULL(a.i_is_other,0)='1'
 					AND ISNULL(a.i_is_tax,0)!='1'
@@ -244,7 +245,7 @@ if( $_REQUEST["type"] == "fi_receive_other_hdr" ) {
 
 	if($mode == "SEARCH") {
 		if( $_REQUEST["value"] != "" ) {
-			$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
@@ -303,7 +304,7 @@ if( $_REQUEST["type"] == "fi_receive_other_hdr" ) {
 
 	if($mode == "SEARCH") {
 		if( $_REQUEST["value"] != "" ) {
-			$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
@@ -363,7 +364,7 @@ if( $_REQUEST["type"] == "fi_receive_other_hdr" ) {
 
 	if($mode == "SEARCH") {
 		if( $_REQUEST["value"] != "" ) {
-			$con	.= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con	.= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 

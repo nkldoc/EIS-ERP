@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -58,11 +59,11 @@ if ($_REQUEST['type'] == 'storeAccExpense') {
                         ,a.c_code
                         ,a.c_name
                     FROM ".DB_CENTER."dc_acc  a
-                    WHERE a.i_delete=2 AND a.i_enable=1 AND a.i_last = 1 AND i_level=6 AND i_group = {$c_code}";
+                    WHERE a.i_delete=2 AND a.i_enable=1 AND a.i_last = 1 AND i_level=6 AND i_group = " . sqlInt($c_code) . "";
 
     if ($mode == "SEARCH") {
         if (isset($value) && $value != "") {
-            $sqlTempTable .= " and " . $filter . " like ?";
+            $sqlTempTable .= " and " . sqlIdent($filter) . " like ?";
         }
         $sqlMain = "select * from ({$sqlTempTable}) a WHERE a.row > ? and a.row <= ?";
         $arrParam = array("%{$value}%", $start, $limit);
@@ -211,8 +212,8 @@ if ($_REQUEST['type'] == 'storeAccExpense') {
 } 
 //------------------------------------------------------------
 else if ($_REQUEST['type'] == 'GlSpHdr') {
-     $bg_expense =  $_REQUEST["bg_expense_id"] ??null;
-     $po_expense_id = $_REQUEST["po_expense_id"] ??null;
+     $bg_expense =  sqlIdSafe($_REQUEST["bg_expense_id"] ??null);
+     $po_expense_id = sqlIdSafe($_REQUEST["po_expense_id"] ??null);
      $where  = null ;
     if ($bg_expense ) {
         $where  = " and bg_expense_id =  " .$bg_expense ;
@@ -258,7 +259,7 @@ else if ($_REQUEST['type'] == 'GlSpHdr') {
     exit;
 } else if ($_REQUEST['type'] == 'group') {
     // $bg_expense =  $_REQUEST["bg_expense_id"] ??null;
-    $po_expense_id = $_REQUEST["po_expense_id"] ??null;
+    $po_expense_id = sqlIdSafe($_REQUEST["po_expense_id"] ??null);
     $where  = null ;
 
     if ($po_expense_id ) {
@@ -294,8 +295,8 @@ else if ($_REQUEST['type'] == 'GlSpHdr') {
     echo json_encode(array("debug" => true, $root => ${$root}));
     exit;
 } else if ($_REQUEST['type'] == 'NMU_gl_sp_hdr_tor') {
-    $bg_expense =  $_REQUEST["bg_expense_id"] ??null;
-    $sp_tor_id =  $_REQUEST["sp_tor_id"] ??null;
+    $bg_expense =  sqlIdSafe($_REQUEST["bg_expense_id"] ??null);
+    $sp_tor_id =  sqlIdSafe($_REQUEST["sp_tor_id"] ??null);
     $where  = null ;
    if ($bg_expense) {
        $where  = " and bg_expense_id =  " .$bg_expense ;
@@ -312,7 +313,7 @@ FROM NMU..gl_sp_bg_hdr  a
 inner join nmu..gl_sp_dc_hdr b on b.gl_sp_dc_hdr_id = a.gl_sp_dc_hdr_id 
 inner join sp_gl_monthly_dtl c on a.gl_sp_dc_hdr_id = c.gl_sp_dc_hdr_id
 inner join sp_gl_monthly_hdr d on c.sp_gl_monthly_hdr_id = d.sp_gl_monthly_hdr_id 
-WHERE a.i_delete=2 AND a.i_enable=1  and d.sp_tor_id =  {$sp_tor_id} ";
+WHERE a.i_delete=2 AND a.i_enable=1  and d.sp_tor_id =  " . sqlInt($sp_tor_id) . " ";
 
 
     $arrParam = array();

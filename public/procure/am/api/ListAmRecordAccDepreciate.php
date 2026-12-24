@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -154,7 +155,7 @@ if($type == "HDR") {
     exit;
 	
 } else if ($type == "DTL"){
-	$hdr_id =  @$_REQUEST["id"];
+	$hdr_id =  sqlIdSafe(@$_REQUEST["id"]);
 	$sql = "select b.parent_code, b.parent_name
                     , c.c_code as cost_code, c.c_name as cost_name
                     , sum(isnull(a.f_depre_amt,0)) as f_depre_amt

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -23,7 +24,7 @@ function List_QueryParam()
 
 	/* ====================== */
 	$conn = "";
-	$for_id = explode(";", $_REQUEST["dc_expense_budget_type_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_expense_budget_type_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {
@@ -36,12 +37,12 @@ function List_QueryParam()
 	}
 
 	if ($_REQUEST["i_type_year"] > 0) {
-		$con .= " AND b.i_type_year = " . $_REQUEST["i_type_year"] . "AND b.c_budget_year = " . $_REQUEST["c_budget_year"];
-		$conn .= " AND cc.i_type_year = " . $_REQUEST["i_type_year"] . " AND cc.c_budget_year = " . $_REQUEST["c_budget_year"];
+		$con .= " AND b.i_type_year = " . sqlInt($_REQUEST["i_type_year"] ?? null) . "AND b.c_budget_year = " . sqlInt($_REQUEST["c_budget_year"] ?? null);
+		$conn .= " AND cc.i_type_year = " . sqlInt($_REQUEST["i_type_year"] ?? null) . " AND cc.c_budget_year = " . sqlInt($_REQUEST["c_budget_year"] ?? null);
 	}
 
 	if ($_REQUEST["i_show_acc"] == 1) {
-		$for_id = explode(";", $_REQUEST["dc_acc_id_parent"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -53,7 +54,7 @@ function List_QueryParam()
 			}
 		}
 	} else if ($_REQUEST["i_show_acc"] == 3) {
-		$for_id = explode(";", $_REQUEST["dc_acc_id_parent_lv5"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent_lv5"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -65,7 +66,7 @@ function List_QueryParam()
 			}
 		}
 	} else {
-		$for_id = explode(";", $_REQUEST["dc_acc_id"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -78,7 +79,7 @@ function List_QueryParam()
 		}
 	}
 
-	$for_id = explode(";", $_REQUEST["dc_user_create_id"]);
+	$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_user_create_id"]));
 	if (!in_array("0", $for_id)) {
 		$in = "";
 		if (is_array($for_id)) {
@@ -198,8 +199,8 @@ function List_QueryParam()
 
 	if ($subSql != "") {
 		$sql = "
-			DECLARE @d_begin datetime = '{$_REQUEST["d_date_start"]}';
-			DECLARE @d_end datetime = '{$_REQUEST["d_date_end"]}';
+			DECLARE @d_begin datetime = '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "';
+			DECLARE @d_end datetime = '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "';
 			/* ========== BTN ========== */
 			SELECT
 				a.i_return
@@ -224,18 +225,18 @@ function List_QueryParam()
 
 	// รายการ
 	if ($_REQUEST["d_date_start"] != "" && $_REQUEST["d_date_end"] != "") {
-		$con .= " AND b.d_doc BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date_end"]}'+' 23:59:59',102)";
+		$con .= " AND b.d_doc BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'+' 23:59:59',102)";
 	}
 	if ($_REQUEST["dc_expense_acc_vsn_id"] > 0) {
-		$con .= " AND b.dc_expense_acc_vsn_id = " . $_REQUEST["dc_expense_acc_vsn_id"];
+		$con .= " AND b.dc_expense_acc_vsn_id = " . sqlInt($_REQUEST["dc_expense_acc_vsn_id"] ?? null);
 	}
 
 	if ($_REQUEST["i_cal_gl"] > 0) {
-		$con .= " AND b.i_cal_gl = " . $_REQUEST["i_cal_gl"];
+		$con .= " AND b.i_cal_gl = " . sqlInt($_REQUEST["i_cal_gl"] ?? null);
 	}
 
 	if ($_REQUEST["i_system"] > 0) {
-		$con .= " AND a.i_system = " . $_REQUEST["i_system"];
+		$con .= " AND a.i_system = " . sqlInt($_REQUEST["i_system"] ?? null);
 	}
 
 	$sqlMain = "

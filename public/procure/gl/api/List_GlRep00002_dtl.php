@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configGl.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -34,7 +35,7 @@ function List_QueryParam() {
 											INNER JOIN gl_tran_dtl b ON a.gl_tran_hdr_id = b.gl_tran_hdr_id
 											INNER JOIN dc_acc acc ON acc.dc_acc_id=b.dc_acc_id
 										WHERE  
-											a.c_yyyy=".$_REQUEST["year_start"]." AND a.c_mm=".$month_start."
+											a.c_yyyy=" . sqlInt($_REQUEST["year_start"] ?? null) . " AND a.c_mm=".$month_start."
 											AND a.i_is_post=".BOOK_ACC_GL."
 											AND a.i_is_close_year=".GL_CLOSE_YEAR_NONE."
 											AND a.i_enable=".STATUS_ENABLE."												 
@@ -84,7 +85,7 @@ function List_QueryParam() {
 														,".$CFG_ROW_DATA." as i_type
 														,a.i_level
 													FROM @Dc_acc a
-													WHERE a.i_level IN (".GL_ACC_1ST_LEVEL.",".$_REQUEST["i_show_acc"].")
+													WHERE a.i_level IN (".GL_ACC_1ST_LEVEL."," . sqlInt($_REQUEST["i_show_acc"] ?? null) . ")
 														".$con_acc."													
 													GROUP BY  a.dc_acc_id,a.c_code,a.c_name,a.i_group,a.i_level;";
 						$ww_report_summary_show = " SELECT a.dc_acc_id,a.c_code,cast ('รวม '+a.c_name as varchar(150)) as c_name,ISNULL((SELECT SUM(b.f_money) FROM @GL_MONEY_DETAILS b WHERE b.i_group=a.i_group GROUP BY b.i_group),0),a.i_group,".$CFG_ROW_SUMMARY." as i_type,a.i_level
@@ -286,7 +287,7 @@ function List_QueryParam() {
 							,c.c_sub_lv5
 					FROM gl_balance_cost a
 					INNER JOIN @Dc_acc c ON a.dc_acc_id = c.dc_acc_id
-					WHERE a.c_yyyy=".$_REQUEST["year_start"]." AND a.c_mm=".$month_start."
+					WHERE a.c_yyyy=" . sqlInt($_REQUEST["year_start"] ?? null) . " AND a.c_mm=".$month_start."
 							AND a.i_is_post=".BOOK_ACC_GL."
 							AND a.i_is_close_year=".GL_CLOSE_YEAR_NONE."
 							AND 1=".STATUS_ENABLE."

@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -22,8 +23,8 @@ function List_QueryParam() {
 	$totalCount		= 0;
 
 	// ========================================================================================== //
-	if( $_REQUEST["gl_dc_group_admin_hdr_id"] > 0 ) { $con .= " AND a.gl_dc_group_admin_hdr_id=".$_REQUEST["gl_dc_group_admin_hdr_id"]; }
-	if( $_REQUEST["i_enable"] > 0 ) { $con .= " AND a.i_enable=".$_REQUEST["i_enable"]; }
+	if( $_REQUEST["gl_dc_group_admin_hdr_id"] > 0 ) { $con .= " AND a.gl_dc_group_admin_hdr_id=" . sqlInt($_REQUEST["gl_dc_group_admin_hdr_id"] ?? null); }
+	if( $_REQUEST["i_enable"] > 0 ) { $con .= " AND a.i_enable=" . sqlInt($_REQUEST["i_enable"] ?? null); }
 	
 	$sqlMain	= "	SET NOCOUNT ON
 					SELECT

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -26,14 +27,14 @@ if($_REQUEST["type"] == "cm_voucher_one") {
 	if($mode == "SEARCH") {
 		
 		if( $_REQUEST["value"] != "" ) { 
-			$con .= " AND a.".$_REQUEST["filter"]." LIKE '%".$_REQUEST["value"]."%' ";
+			$con .= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		if( $_REQUEST["d_doc_date1"] != "" && $_REQUEST["d_doc_date2"] != "" ) {
-			$con .= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}',102)";
+			$con .= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date2"] ?? null) . "',102)";
 		}
-		if( $_REQUEST["cm_pay_type_id"] != "99" ) { $con .= " AND a.cm_pay_type_id=".$_REQUEST["cm_pay_type_id"]; }
+		if( $_REQUEST["cm_pay_type_id"] != "99" ) { $con .= " AND a.cm_pay_type_id=" . sqlInt($_REQUEST["cm_pay_type_id"] ?? null); }
 		if( $_REQUEST["chk_date_pv"] == "true" ) {
-			$con .= " AND a.d_doc_date_pv BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date_pv1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date_pv2"]}',102)";
+			$con .= " AND a.d_doc_date_pv BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date_pv1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date_pv2"] ?? null) . "',102)";
 		}
 	}
 	

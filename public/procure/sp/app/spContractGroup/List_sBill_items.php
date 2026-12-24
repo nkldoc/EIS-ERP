@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
  include("../../../conf/config.php");
  include("../../../lib/database/DatabaseServer.php");
@@ -51,9 +52,9 @@
  
 if ($act == "SEARCH") {
     $wh .= (intval($_REQUEST['tor_type_id'] ?? 0) != 0) ? " and a.tor_type_id =" . intval($_REQUEST['tor_type_id']) : "";
-    $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . $_REQUEST['c_code'] . "%'" : "";
-    $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . $_REQUEST['c_name'] . "%'" : "";
-    $wh .= " and a.i_enabled =" . $_REQUEST['i_enabled'];
+    $wh .= ($_REQUEST['c_code'] != "") ? " and a.c_code like '%" . sqlStr($_REQUEST['c_code'] ?? null) . "%'" : "";
+    $wh .= ($_REQUEST['c_name'] != 0) ? " and a.c_name like '%" . sqlStr($_REQUEST['c_name'] ?? null) . "%'" : "";
+    $wh .= " and a.i_enabled =" . sqlInt($_REQUEST['i_enabled'] ?? null);
 } else {
     $wh .= ($tor_type_show == true) ? " and tor_status_id is null" : "";
 }
@@ -98,9 +99,9 @@ if ($act == "SEARCH") {
     $where = '';
     $c_code = $_REQUEST['c_code'] ?? null;
     if ($act == "SEARCH") {
-        $wh .= ($c_code != "") ? "          and ac.c_code like '%" . $c_code . "%'" : "";
-        $wh .= ($_REQUEST['c_arrive_code'] != "") ? "   and cc.c_arrive_code like '%" . $_REQUEST['c_arrive_code'] . "%'" : "";
-        $wh .= ($_REQUEST['c_doc_ref'] != "") ? "       and cc.c_code like '%" . $_REQUEST['c_doc_ref'] . "%'" : "";
+        $wh .= ($c_code != "") ? "          and ac.c_code like '%" . sqlStr($c_code) . "%'" : "";
+        $wh .= ($_REQUEST['c_arrive_code'] != "") ? "   and cc.c_arrive_code like '%" . sqlStr($_REQUEST['c_arrive_code'] ?? null) . "%'" : "";
+        $wh .= ($_REQUEST['c_doc_ref'] != "") ? "       and cc.c_code like '%" . sqlStr($_REQUEST['c_doc_ref'] ?? null) . "%'" : "";
     }
     $i_level = $_SESSION['i_level'];
     $dc_department = $_SESSION['dc_department_id'];

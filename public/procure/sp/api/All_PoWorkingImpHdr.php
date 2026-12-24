@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include_once("../../conf/config.php");
 if (($_REQUEST["type"] ?? "") === "project_expense_year" && session_status() === PHP_SESSION_ACTIVE) session_write_close();
@@ -109,8 +110,8 @@ if ($_REQUEST["type"] == "dc_cost_all") {
 		INSERT INTO @TEMP_SP_USER_COST_SYS EXEC " . DB_CENTER . "SP_USER_COST_SYS "
             . (@$_SESSION["user_id"] ?? "null") . ","
             . (@$_SESSION['i_type_user'] ?? "null") . ","
-            . (@$_REQUEST["i_read"] ?? "null") . ","
-            . (@$_REQUEST["c_code_sys"] ? "'" . $_REQUEST["c_code_sys"] . "'" : "null") . ";
+            . sqlInt($_REQUEST["i_read"] ?? 0) . ","
+            . (@$_REQUEST["c_code_sys"] ? "'" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "'" : "null") . ";
 
 		select
 			dc_cost_id as dc_cost_main_id
@@ -183,7 +184,7 @@ if ($_REQUEST["type"] == "dc_cost_all") {
     $join = "";
     $con_bg_expense_id = "";
     if (@$_REQUEST['i_filter_acc'] != "") {
-        $con .= " AND c_code LIKE '" . $_REQUEST['i_filter_acc'] . "%'";
+        $con .= " AND c_code LIKE '" . sqlStr($_REQUEST['i_filter_acc'] ?? null) . "%'";
     }
 
     if (@$_REQUEST["bg_expense_id"] > 0) {
@@ -191,7 +192,7 @@ if ($_REQUEST["type"] == "dc_cost_all") {
 			INNER JOIN " . DB_CENTER . " dc_bg_acc_dtl b ON a.dc_acc_id = b.dc_acc_id
 			INNER JOIN " . DB_CENTER . " dc_bg_acc_hdr c ON c.dc_bg_acc_hdr_id = b.dc_bg_acc_hdr_id AND c.i_enable = 1 AND c.i_delete = 2
 		";
-        $con_bg_expense_id = " AND c.bg_expense_id = " . $_REQUEST["bg_expense_id"];
+        $con_bg_expense_id = " AND c.bg_expense_id = " . sqlInt($_REQUEST["bg_expense_id"] ?? null);
     }
     if (@$_REQUEST['i_product_type'] == 1) {
         $i_group = ' AND c.i_group in (5) ';
@@ -464,7 +465,7 @@ if ($_REQUEST["type"] == "dc_cost_all") {
 } else if ($_REQUEST["type"] == "dc_sub_cost") {
     $dc_cost_id = null;
     if (@$_REQUEST['dc_cost_id']) {
-        $dc_cost_id = " AND dc_cost_id = " . $_REQUEST['dc_cost_id'];
+        $dc_cost_id = " AND dc_cost_id = " . sqlInt($_REQUEST['dc_cost_id'] ?? null);
     }
 
     $sqlMain = "
@@ -718,13 +719,13 @@ if ($_REQUEST["type"] == "dc_cost_all") {
 } else if ($_REQUEST["type"] == "dc_expense_budget_type") {
     $budget_type = "";
     if (@$_REQUEST["c_dc_expense_budget_type_id"] > 0) {
-        $budget_type = " and a.dc_expense_budget_type_id = " . $_REQUEST["c_dc_expense_budget_type_id"];
+        $budget_type = " and a.dc_expense_budget_type_id = " . sqlInt($_REQUEST["c_dc_expense_budget_type_id"] ?? null);
     }
     if (@$_REQUEST["c_dc_expense_budget_type2_id"] > 0) {
-        $budget_type = " and a.dc_expense_budget_type_id in (" . $_REQUEST["c_dc_expense_budget_type_id"] . "," . $_REQUEST["c_dc_expense_budget_type2_id"] . ")";
+        $budget_type = " and a.dc_expense_budget_type_id in (" . sqlInt($_REQUEST["c_dc_expense_budget_type_id"] ?? null) . "," . sqlInt($_REQUEST["c_dc_expense_budget_type2_id"] ?? null) . ")";
     }
     if (@$_REQUEST["c_dc_expense_budget_type3_id"] > 0) {
-        $budget_type = " and a.dc_expense_budget_type_id in (" . $_REQUEST["c_dc_expense_budget_type_id"] . "," . $_REQUEST["c_dc_expense_budget_type2_id"] . "," . $_REQUEST["c_dc_expense_budget_type3_id"] . ")";
+        $budget_type = " and a.dc_expense_budget_type_id in (" . sqlInt($_REQUEST["c_dc_expense_budget_type_id"] ?? null) . "," . sqlInt($_REQUEST["c_dc_expense_budget_type2_id"] ?? null) . "," . sqlInt($_REQUEST["c_dc_expense_budget_type3_id"] ?? null) . ")";
     }
 
     $sqlMain = "SELECT a.dc_expense_budget_type_id,a.c_name ,isnull(a.i_bg_type,0) as i_bg_type "
@@ -774,8 +775,8 @@ if ($_REQUEST["type"] == "dc_cost_all") {
 				INSERT INTO @TEMP_SP_USER_COST_SYS EXEC " . DB_CENTER . "SP_USER_COST_SYS "
                     . (@$_SESSION["dc_center_user"] ?? "null") . ","
                     . (@$_SESSION['i_type_user'] ?? "null") . ","
-                    . (@$_REQUEST["i_read"] ?? "null") . ","
-                    . (@$_REQUEST["c_code_sys"] ? "'" . $_REQUEST["c_code_sys"] . "'" : "null") . ";
+                    . sqlInt($_REQUEST["i_read"] ?? 0) . ","
+                    . (@$_REQUEST["c_code_sys"] ? "'" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "'" : "null") . ";
 
 				DECLARE  @TEMP_SP_COST_TO_BG_TYPE TABLE (dc_expense_budget_type_id BIGINT);
 				SELECT @dc_cost_id_s = STRING_AGG(CAST(dc_cost_id AS VARCHAR), ',') FROM @TEMP_SP_USER_COST_SYS;
@@ -844,7 +845,7 @@ if ($_REQUEST["type"] == "dc_cost_all") {
 } else if ($_REQUEST["type"] == "po_expense") {
     $po_expense = "";
     if (@$_REQUEST["po_expense_id"] > 0) {
-        $po_expense = " and bg_expense_id = " . $_REQUEST["po_expense_id"];
+        $po_expense = " and bg_expense_id = " . sqlInt($_REQUEST["po_expense_id"] ?? null);
     }
     $sqlMain = "SELECT * FROM " . DB_NMU_EIS . "bg_expense WHERE i_enable = ? AND i_level = 4  {$po_expense} ORDER BY c_code";
     $arrParam = array(STATUS_ENABLE);
@@ -900,7 +901,7 @@ if ($_REQUEST["type"] == "dc_cost_all") {
 } else if ($_REQUEST["type"] == "po_expense_expire") {
     $po_expense = "";
     if (@$_REQUEST["po_expense_id"] > 0) {
-        $po_expense = " and bg_expense_id = " . $_REQUEST["po_expense_id"];
+        $po_expense = " and bg_expense_id = " . sqlInt($_REQUEST["po_expense_id"] ?? null);
     }
     $sqlMain = "SELECT * FROM " . DB_NMU_EIS . "bg_expense WHERE i_enable = ? and isnull(i_expire,0) != 1 AND i_level = 4  {$po_expense} ORDER BY c_code";
     $arrParam = array(STATUS_ENABLE);

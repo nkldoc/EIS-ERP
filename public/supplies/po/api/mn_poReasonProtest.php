@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -67,7 +68,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE po_reason_protest SET " . substr($addField, 1) . " WHERE po_reason_protest_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -106,11 +107,11 @@ switch ($mode) {
 		}
 
 		$arrValue[] = $_REQUEST["id"];
-		$sql		= "UPDATE po_reason_protest SET i_row = i_row-1 where i_row > (SELECT i_row FROM po_reason_protest WHERE po_reason_protest_id = ".$_REQUEST["id"].");";
+		$sql		= "UPDATE po_reason_protest SET i_row = i_row-1 where i_row > (SELECT i_row FROM po_reason_protest WHERE po_reason_protest_id = " . sqlInt($_REQUEST["id"] ?? null) . ");";
 		$sql		.= "UPDATE po_reason_protest SET " . substr($addField, 1) . ",i_row = NULL WHERE po_reason_protest_id = ?;";
 		//echo $sql ;exit;
 		$para		= $db->QueryParam($sql, $arrValue);
-		$id			= $_REQUEST["id"];
+		$id			= sqlIdSafe($_REQUEST["id"]);
 
 		if (@$para) {
 			$re = array(

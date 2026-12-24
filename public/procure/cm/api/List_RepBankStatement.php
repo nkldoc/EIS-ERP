@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -41,7 +42,7 @@ function List_QueryParam()
 	$sqlMain	= "
 		SET NOCOUNT ON;
 					
-		DECLARE @dc_bank_acc_company_id INT = " . $_REQUEST["dc_bank_acc_company_id"] . ";
+		DECLARE @dc_bank_acc_company_id INT = " . sqlInt($_REQUEST["dc_bank_acc_company_id"] ?? null) . ";
 		DECLARE @c_yyyy_mm_s INT = " . $year_s . $month_s . ";
 		DECLARE @c_yyyy_mm_e INT = " . $year_e . $month_e . ";
 		

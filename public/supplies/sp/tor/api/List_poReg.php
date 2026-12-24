@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/configPo.php");
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -72,16 +73,16 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 	}
 
 	if (@$_REQUEST["only_id"]) {
-		$con .= " AND a.po_working_hdr_id=" . $_REQUEST["only_id"];
+		$con .= " AND a.po_working_hdr_id=" . sqlInt($_REQUEST["only_id"] ?? null);
 	} else if ($_REQUEST["i_status"] == -1) {
 
 		//$con .= " AND wb.i_working_type != 7";
 
 		if ($_REQUEST["i_budget_year"] > 0) {
-			$con .= " AND i_budget_year=" . $_REQUEST["i_budget_year"];
+			$con .= " AND i_budget_year=" . sqlInt($_REQUEST["i_budget_year"] ?? null);
 		}
 		if ($_REQUEST["i_budget_year_overlap"] > 0) {
-			$con .= " AND i_budget_year_overlap=" . $_REQUEST["i_budget_year_overlap"];
+			$con .= " AND i_budget_year_overlap=" . sqlInt($_REQUEST["i_budget_year_overlap"] ?? null);
 		}
 		$_REQUEST["i_status_enable"] = @$_REQUEST["i_status_enable"] ? $_REQUEST["i_status_enable"] : 1;
 		if ($_REQUEST["i_status_enable"] == 1) {
@@ -96,42 +97,42 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 				if (strpos($_REQUEST["value"], '|') !== false) {
 					$con	.= " AND (case a.i_working_type when 7 then wb.c_code_per else a.c_code_ref end) IN (" . "'" . implode("','", explode('|', $_REQUEST["value"])) . "'" . ") ";
 				} else {
-					$con	.= " AND (case a.i_working_type when 7 then wb.c_code_per else a.c_code_ref end) LIKE '%" . $_REQUEST["value"] . "%' ";
+					$con	.= " AND (case a.i_working_type when 7 then wb.c_code_per else a.c_code_ref end) LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 				}
 			} else if ($_REQUEST["filter"] == "c_approve") {
-				$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if ($_REQUEST["filter"] == "c_creditor_name") {
-				$con	.= " AND dc.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND dc.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 				$join_creditor = "INNER JOIN " . DB_NMU . " dc_creditor dc on dc.dc_creditor_id = b.dc_creditor_id";
 			} else if ($_REQUEST["filter"] == "c_cost") {
-				$con	.= " AND cst.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND cst.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if ($_REQUEST["filter"] == "c_code_debt") {
-				$con	.= " AND b.c_code_debt LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con	.= " AND b.c_code_debt LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			}
 			if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-				$con .= " AND b.dc_expense_budget_type_id=" . $_REQUEST["dc_expense_budget_type_id"];
+				$con .= " AND b.dc_expense_budget_type_id=" . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 			}
 			if ($_REQUEST["dc_cost_acc_id"] > 0) {
-				$con .= " AND b.dc_cost_acc_id=" . $_REQUEST["dc_cost_acc_id"];
+				$con .= " AND b.dc_cost_acc_id=" . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 			}
 			if ($_REQUEST["s_i_status"] != '0') {
-				$con .= " AND a.i_sub_status = '" . $_REQUEST["s_i_status"] . "'";
+				$con .= " AND a.i_sub_status = '" . sqlStr($_REQUEST["s_i_status"] ?? null) . "'";
 			}
 			if ($_REQUEST["checkbox_date"] > 0) {
 				if ($_REQUEST["s_date"] == "d_doc_1") {
 
-					$con 	.= " AND CONVERT(date, a.d_create) BETWEEN '{$_REQUEST["date_start"]}' AND '{$_REQUEST["date_end"]}'";
+					$con 	.= " AND CONVERT(date, a.d_create) BETWEEN '" . sqlStr($_REQUEST["date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["date_end"] ?? null) . "'";
 				} else if ($_REQUEST["s_date"] == "d_doc_2") {
 					$con_join .= " \nLEFT JOIN po_working_item ii2 on ii2.po_working_hdr_id = b.po_working_hdr_id and ii2.i_sub_status = '2.00'";
-					$con 	.= " AND CONVERT(date, ii2.d_doc_date) BETWEEN '{$_REQUEST["date_start"]}' AND '{$_REQUEST["date_end"]}'";
+					$con 	.= " AND CONVERT(date, ii2.d_doc_date) BETWEEN '" . sqlStr($_REQUEST["date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["date_end"] ?? null) . "'";
 				} else if ($_REQUEST["s_date"] == "d_doc_3") {
 					$con_join .= " \nLEFT JOIN po_working_item i3 on i3.po_working_hdr_id = b.po_working_hdr_id and i3.i_sub_status = '4.00'";
-					$con 	.= " AND CONVERT(date, i3.d_doc_date) BETWEEN '{$_REQUEST["date_start"]}' AND '{$_REQUEST["date_end"]}'";
+					$con 	.= " AND CONVERT(date, i3.d_doc_date) BETWEEN '" . sqlStr($_REQUEST["date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["date_end"] ?? null) . "'";
 				} else if ($_REQUEST["s_date"] == "d_doc_4") {
-					$con 	.= " AND CONVERT(date, b.d_pv_date) BETWEEN '{$_REQUEST["date_start"]}' AND '{$_REQUEST["date_end"]}'";
+					$con 	.= " AND CONVERT(date, b.d_pv_date) BETWEEN '" . sqlStr($_REQUEST["date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["date_end"] ?? null) . "'";
 				} else if ($_REQUEST["s_date"] == "d_doc_5") {
 					$con_join .= " \nLEFT JOIN po_working_item i8 on i8.po_working_hdr_id = b.po_working_hdr_id and i8.i_sub_status = '11.00'";
-					$con 	.= " AND CONVERT(date, i8.d_doc_date) BETWEEN '{$_REQUEST["date_start"]}' AND '{$_REQUEST["date_end"]}'";
+					$con 	.= " AND CONVERT(date, i8.d_doc_date) BETWEEN '" . sqlStr($_REQUEST["date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["date_end"] ?? null) . "'";
 				}
 			}
 		}
@@ -151,28 +152,28 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		}
 
 		if (@$_REQUEST["only_id"]) {
-			$con .= " AND a.po_working_hdr_id=" . $_REQUEST["only_id"];
+			$con .= " AND a.po_working_hdr_id=" . sqlInt($_REQUEST["only_id"] ?? null);
 		} else if (@$_REQUEST["muti_save"]) {
 			$con .= " AND a.i_enable = 1";
 			if (!($_REQUEST["i_status"] > 7)) {
 				$con .= "AND wb.i_working_type != 7";
 			}
-			$con .= " AND CONVERT(FLOAT,wb.i_sub_status) = CONVERT(FLOAT,'" . $_REQUEST["i_sub_status_before"] . "')";
+			$con .= " AND CONVERT(FLOAT,wb.i_sub_status) = CONVERT(FLOAT,'" . sqlStr($_REQUEST["i_sub_status_before"] ?? null) . "')";
 			if (@$_REQUEST["dc_cost_acc_id"]) {
-				$con .= " AND b.dc_cost_acc_id = " . $_REQUEST["dc_cost_acc_id"];
+				$con .= " AND b.dc_cost_acc_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 			}
 		} else {
 			if (!($_REQUEST["i_status"] > 7)) {
 				$con .= " AND wb.i_working_type != 7";
 			}
 			if ($_REQUEST["i_sub_status_before"] == "3.00") { //ส่งทักท้วง
-				$con .= " AND CONVERT(FLOAT,wb.i_sub_status) = CONVERT(FLOAT,'" . $_REQUEST["i_sub_status_before"] . "')";
+				$con .= " AND CONVERT(FLOAT,wb.i_sub_status) = CONVERT(FLOAT,'" . sqlStr($_REQUEST["i_sub_status_before"] ?? null) . "')";
 			} else if ($_REQUEST["i_sub_status"] == "0.30") { // บันทึกใบขอเบิก
 				// $con .= " AND wb.i_sub_status BETWEEN '0.20' AND '0.21'";
-				$con .= " AND CONVERT(FLOAT,wb.i_sub_status) >= CONVERT(FLOAT,'" . $_REQUEST["i_sub_status_before"] . "')";
+				$con .= " AND CONVERT(FLOAT,wb.i_sub_status) >= CONVERT(FLOAT,'" . sqlStr($_REQUEST["i_sub_status_before"] ?? null) . "')";
 			} else {
 				// $con .= " AND wb.i_sub_status BETWEEN '" . $_REQUEST["i_sub_status_before"] . "' AND '" . $_REQUEST["i_sub_status"] . "'";
-				$con .= " AND CONVERT(FLOAT,wb.i_sub_status) >= CONVERT(FLOAT,'" . $_REQUEST["i_sub_status_before"] . "')";
+				$con .= " AND CONVERT(FLOAT,wb.i_sub_status) >= CONVERT(FLOAT,'" . sqlStr($_REQUEST["i_sub_status_before"] ?? null) . "')";
 			}
 
 			if ($mode == "SEARCH") {
@@ -181,23 +182,23 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 					if (strpos($_REQUEST["value"], '|') !== false) {
 						$con	.= " AND (case a.i_working_type when 7 then wb.c_code_per else a.c_code_ref end) IN (" . "'" . implode("','", explode('|', $_REQUEST["value"])) . "'" . ") ";
 					} else {
-						$con	.= " AND (case a.i_working_type when 7 then wb.c_code_per else a.c_code_ref end) LIKE '%" . $_REQUEST["value"] . "%' ";
+						$con	.= " AND (case a.i_working_type when 7 then wb.c_code_per else a.c_code_ref end) LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 					}
 				} else if ($_REQUEST["filter"] == "c_approve") {
-					$con	.= " AND b." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+					$con	.= " AND b." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 				} else if ($_REQUEST["filter"] == "c_creditor_name") {
-					$con	.= " AND dc.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+					$con	.= " AND dc.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 					$join_creditor = "INNER JOIN " . DB_NMU . " dc_creditor dc on dc.dc_creditor_id = b.dc_creditor_id";
 				} else if ($_REQUEST["filter"] == "c_cost") {
-					$con	.= " AND cst.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+					$con	.= " AND cst.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 				} else if ($_REQUEST["filter"] == "c_code_debt") {
-					$con	.= " AND b.c_code_debt LIKE '%" . $_REQUEST["value"] . "%' ";
+					$con	.= " AND b.c_code_debt LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 				}
 				if ($_REQUEST["dc_expense_budget_type_id"] > 0) {
-					$con .= " AND b.dc_expense_budget_type_id=" . $_REQUEST["dc_expense_budget_type_id"];
+					$con .= " AND b.dc_expense_budget_type_id=" . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null);
 				}
 				if ($_REQUEST["dc_cost_acc_id"] > 0) {
-					$con .= " AND b.dc_cost_acc_id=" . $_REQUEST["dc_cost_acc_id"];
+					$con .= " AND b.dc_cost_acc_id=" . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 				}
 				// if ($_REQUEST["i_sub_status"] != '99') {
 				// 	$con .= " AND wb.i_sub_status = '" . $_REQUEST["i_sub_status"] . "'";
@@ -205,10 +206,10 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 			}
 
 			if ($_REQUEST["i_budget_year"] > 0) {
-				$con .= " AND i_budget_year=" . $_REQUEST["i_budget_year"];
+				$con .= " AND i_budget_year=" . sqlInt($_REQUEST["i_budget_year"] ?? null);
 			}
 			if ($_REQUEST["i_budget_year_overlap"] > 0) {
-				$con .= " AND i_budget_year_overlap=" . $_REQUEST["i_budget_year_overlap"];
+				$con .= " AND i_budget_year_overlap=" . sqlInt($_REQUEST["i_budget_year_overlap"] ?? null);
 			}
 			if (@$CONF_I_SUB_STATUS_VIEW[@$_REQUEST["i_sub_status"]] && @$_REQUEST["i_view_my_status"]) {
 				$implode_status = "'" . implode("','", $CONF_I_SUB_STATUS_VIEW[@$_REQUEST["i_sub_status"]]) . "'";
@@ -252,8 +253,8 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		INSERT INTO @TEMP_SP_USER_COST_SYS EXEC " . DB_CENTER . "SP_USER_COST_SYS "
 		. (@$_SESSION["user_id"] ?? "null") . ","
 		. (@$_SESSION['i_type_user'] ?? "null") . ","
-		. (@$_REQUEST["i_read"] ?? "null") . ","
-		. (@$_REQUEST["c_code_sys"] ? "'" . $_REQUEST["c_code_sys"] . "'" : "null") . ";
+		. sqlInt($_REQUEST["i_read"] ?? 0) . ","
+		. (@$_REQUEST["c_code_sys"] ? "'" . sqlStr($_REQUEST["c_code_sys"] ?? null) . "'" : "null") . ";
 
 		{$insert_temp_user}
 
@@ -483,7 +484,7 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 			LEFT JOIN dbo.po_creditor h ON c.po_creditor_id = h.po_creditor_id AND h.i_enable = 1
 			LEFT JOIN #temp_s2 s2 ON s2.po_working_hdr_id = a.po_working_hdr_id
 			--INNER JOIN dbo.po_working_item s2 ON s2.po_working_hdr_id = a.po_working_hdr_id AND s2.i_status = (select MAX(i_status) from po_working_item aa where aa.po_working_hdr_id = a.po_working_hdr_id and aa.i_enable = 1) AND s2.i_enable = 1
-			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1 AND aa.i_sub_status = '{$_REQUEST["i_sub_status"]}') a1 ON b.po_working_hdr_id = a1.po_working_hdr_id
+			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1 AND aa.i_sub_status = '" . sqlStr($_REQUEST["i_sub_status"] ?? null) . "') a1 ON b.po_working_hdr_id = a1.po_working_hdr_id
 			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1 AND aa.i_status = 3) a2 ON b.po_working_hdr_id = a2.po_working_hdr_id
 			LEFT JOIN (SELECT aa.* FROM dbo.po_working_item aa WHERE aa.i_enable = 1) a3 ON b.po_working_hdr_id = a3.po_working_hdr_id AND b.i_sub_status = a3.i_sub_status
 			LEFT JOIN " . DB_CENTER . " dc_map_send_jv sjv ON sjv.po_working_hdr_id = b.po_working_hdr_id and sjv.i_enable = 1 
@@ -659,7 +660,7 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 
 	$sqlMain = "
 		SET NOCOUNT ON
-		DECLARE @po_working_hdr_id BIGINT = {$_REQUEST["hdr_id"]};
+		DECLARE @po_working_hdr_id BIGINT = " . sqlInt($_REQUEST["hdr_id"] ?? null) . ";
 		SELECT
 			ROW_NUMBER() OVER (ORDER BY a.i_status, CASE WHEN a.c_cheque IS NULL THEN 0 ELSE 1 END DESC,a.c_cheque) AS numrow
 			,1 AS i_type
@@ -1106,17 +1107,17 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["filter"] == "c_code_per") {
-			$con .= "\n AND isnull((select c_contract_code from " . DB_NMU_ERP . "sp_tor_hdr_period  where sp_tor_hdr_period_id = a.sp_tor_hdr_period_id),c.c_code) LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND isnull((select c_contract_code from " . DB_NMU_ERP . "sp_tor_hdr_period  where sp_tor_hdr_period_id = a.sp_tor_hdr_period_id),c.c_code) LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_title") {
-			$con .= "\n AND b.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND b.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_code_debt") {
-			$con .= "\n AND  case when c.i_type_bg in(5) then null else   a.c_code end   LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND  case when c.i_type_bg in(5) then null else   a.c_code end   LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_cost_name") {
 			$join 	.= "\n INNER JOIN " . DB_CENTER . " dc_cost cst on cst.dc_cost_id = c.dc_cost_id";
-			$con .= "\n AND cst.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND cst.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_creditor_name") {
 			$join 	.= "\n INNER JOIN " . DB_NMU . " dc_creditor dc on dc.dc_creditor_id = a.dc_creditor_id";
-			$con	.= "\n AND dc.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= "\n AND dc.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
@@ -1125,11 +1126,11 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		if (@$_REQUEST["cost_acc_view"]) {
 			$con .= " AND (SELECT aa.dc_cost_acc_id FROM " . DB_CENTER . " dc_cost aa WHERE aa.dc_cost_id = c.dc_cost_id ) = (SELECT aa.dc_cost_acc_id FROM " . DB_CENTER . " dc_cost aa WHERE aa.dc_cost_id = 77 )";
 		} else {
-			$con .= "\n AND c.dc_cost_id = " . $_REQUEST["dc_cost_id"];
+			$con .= "\n AND c.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null);
 		}
 	}
 	if (in_array(@$_REQUEST["i_working_type"], ["1", "2"])) {
-		$con .= "\n AND case when c.i_type_bg = 5 then 1 else 2 end = " . $_REQUEST["i_working_type"];
+		$con .= "\n AND case when c.i_type_bg = 5 then 1 else 2 end = " . sqlInt($_REQUEST["i_working_type"] ?? null);
 	}
 
 	if (@$_REQUEST["preview"] == 1) {
@@ -1154,7 +1155,7 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		$con .= "\n AND isnull(pwh.po_working_hdr_id,0) = 0 ";
 	}
 
-	$con_edit_id = @$_REQUEST["edit_id"] > 0 ? " AND pwh.po_working_hdr_id != " . $_REQUEST["edit_id"] : "";
+	$con_edit_id = @$_REQUEST["edit_id"] > 0 ? " AND pwh.po_working_hdr_id != " . sqlInt($_REQUEST["edit_id"] ?? null) : "";
 
 	/** COPY TO "/po/pdf/api/PDF_List_PoWorking.php" TYPE select_data_ss_77 **/
 	$sqlTempTable = "
@@ -1449,15 +1450,15 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 	$join = "";
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["filter"] == "c_code_per") {
-			$con .= "\n AND (select aa.c_contract_code from " . DB_EIS_PROCURE . "sp_tor_hdr_period aa where aa.sp_tor_hdr_period_id = a.sp_tor_hdr_period_id) LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND (select aa.c_contract_code from " . DB_EIS_PROCURE . "sp_tor_hdr_period aa where aa.sp_tor_hdr_period_id = a.sp_tor_hdr_period_id) LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_code_debt") {
-			$con .= "\n AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_cost_name") {
 			$join 	.= "\n INNER JOIN " . DB_CENTER . " dc_cost cst on cst.dc_cost_id = c.dc_cost2_id";
-			$con .= "\n AND cst.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND cst.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_creditor_name") {
 			$join 	.= "\n INNER JOIN " . DB_NMU . " dc_creditor dc on dc.dc_creditor_id = a.dc_creditor_id";
-			$con	.= "\n AND dc.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con	.= "\n AND dc.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
@@ -1466,11 +1467,11 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		if (@$_REQUEST["cost_acc_view"]) {
 			$con .= " AND (SELECT aa.dc_cost_acc_id FROM " . DB_CENTER . " dc_cost aa WHERE aa.dc_cost_id = c.dc_cost2_id ) = (SELECT aa.dc_cost_acc_id FROM " . DB_CENTER . " dc_cost aa WHERE aa.dc_cost_id = 77 )";
 		} else {
-			$con .= "\n AND c.dc_cost2_id = " . $_REQUEST["dc_cost_id"];
+			$con .= "\n AND c.dc_cost2_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null);
 		}
 	}
 	if (in_array(@$_REQUEST["i_working_type"], ["1", "2"])) {
-		$con .= "\n AND case when c.i_type_bg = 5 then 1 else 2 end = " . $_REQUEST["i_working_type"];
+		$con .= "\n AND case when c.i_type_bg = 5 then 1 else 2 end = " . sqlInt($_REQUEST["i_working_type"] ?? null);
 	}
 
 
@@ -1497,7 +1498,7 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		$con .= "\n AND isnull(pwh.po_working_hdr_id,0) = 0 ";
 	}
 
-	$con_edit_id = @$_REQUEST["edit_id"] > 0 ? " AND pwh.po_working_hdr_id != " . $_REQUEST["edit_id"] : "";
+	$con_edit_id = @$_REQUEST["edit_id"] > 0 ? " AND pwh.po_working_hdr_id != " . sqlInt($_REQUEST["edit_id"] ?? null) : "";
 
 	/** COPY TO "/po/pdf/api/PDF_List_PoWorking.php" TYPE select_data_ss_99 **/
 	$sqlTempTable = "
@@ -1796,17 +1797,17 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 	$arrCountParam = array();
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["filter"] == "c_code_per") {
-			$con .= "\n AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_title") {
-			$con .= "\n AND b.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND b.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
 	if (@$_REQUEST["dc_cost_acc_id"]) {
-		$con .= " AND a.dc_cost_department_id = " . $_REQUEST["dc_cost_acc_id"];
+		$con .= " AND a.dc_cost_department_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 	}
 	if (@$_REQUEST["dc_cost_id"] && @$_REQUEST["dc_cost_acc_id"] != 77) {
-		$con .= " AND a.dc_cost_id = " . $_REQUEST["dc_cost_id"];
+		$con .= " AND a.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null);
 	}
 
 	$sqlTempTable = "
@@ -1970,17 +1971,17 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["filter"] == "c_code_per") {
-			$con .= "\n AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_title") {
-			$con .= "\n AND b.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND b.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 
 	if (@$_REQUEST["dc_cost_acc_id"]) {
-		$con .= " AND a.dc_cost_department_id = " . $_REQUEST["dc_cost_acc_id"];
+		$con .= " AND a.dc_cost_department_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 	}
 	if (@$_REQUEST["dc_cost_id"] && @$_REQUEST["dc_cost_acc_id"] != 77) {
-		$con .= " AND a.dc_cost_id = " . $_REQUEST["dc_cost_id"];
+		$con .= " AND a.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null);
 	}
 
 	$sqlTempTable = "
@@ -2140,30 +2141,30 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 	$arrCountParam = array();
 	if ($mode == "SEARCH") {
 		if ($_REQUEST["filter"] == "c_code_per") {
-			$con .= "\n AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_title") {
-			$con .= "\n AND a.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND a.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_doc_ref1") {
-			$con .= "\n AND a.c_doc_ref1 LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND a.c_doc_ref1 LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		} else if ($_REQUEST["filter"] == "c_fund") {
-			$con .= "\n AND (SELECT cc.c_name FROM " . DB_FM_NMU . "dc_cost cc where cc.dc_cost_id = a.dc_cost_id) LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= "\n AND (SELECT cc.c_name FROM " . DB_FM_NMU . "dc_cost cc where cc.dc_cost_id = a.dc_cost_id) LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 	}
 	if ($_REQUEST["i_fund"] == 1) {
 		if (@$_REQUEST["dc_cost_id"]) {
-			$con1 .= " AND a.dc_cost_id = " . $_REQUEST["dc_cost_id"];
+			$con1 .= " AND a.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null);
 		}
 	}
 
 	if ($_REQUEST["i_group"] == 0) {
 		if (@$_REQUEST["cm_receive_tran_hdr_id"]) {
-			$con .= " AND ISNULL(a.cm_receive_tran_hdr_id,0) = " . $_REQUEST["cm_receive_tran_hdr_id"] . "\n";
+			$con .= " AND ISNULL(a.cm_receive_tran_hdr_id,0) = " . sqlInt($_REQUEST["cm_receive_tran_hdr_id"] ?? null) . "\n";
 		} else {
 			$con .= " AND b.c_code_per is null\n";
 		}
 		if ($_REQUEST["i_fund"] == 0) {
 			if (@$_REQUEST["dc_cost_acc_id"] > 0) {
-				$con .= " AND a.dc_cost_id = " . $_REQUEST["dc_cost_acc_id"];
+				$con .= " AND a.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 			}
 		}
 	}
@@ -3004,9 +3005,9 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 
 		if ($mode == "SEARCH") {
 			if ($_REQUEST["filter"] == "c_code_per") {
-				$con .= "\n AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con .= "\n AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if ($_REQUEST["filter"] == "c_title") {
-				$con .= "\n AND b.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con .= "\n AND b.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			}
 		}
 
@@ -3015,10 +3016,10 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		// 	$con .= " AND a.dc_cost_department_id = " . $_REQUEST["dc_cost_acc_id"];
 		// }
 		if (@$_REQUEST["i_budget_year"]) {
-			$con .= " AND a.i_year = " . $_REQUEST["i_budget_year"];
+			$con .= " AND a.i_year = " . sqlInt($_REQUEST["i_budget_year"] ?? null);
 		}
 		if (@$_REQUEST["dc_cost_acc_id"]) {
-			$con .= " AND a.dc_cost_acc_id = " . $_REQUEST["dc_cost_acc_id"];
+			$con .= " AND a.dc_cost_acc_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 		}
 
 		$sqlTempTable = "
@@ -3160,9 +3161,9 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 
 		if ($mode == "SEARCH") {
 			if ($_REQUEST["filter"] == "c_code_per") {
-				$con .= "\n AND a.c_code LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con .= "\n AND a.c_code LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			} else if ($_REQUEST["filter"] == "c_title") {
-				$con .= "\n AND b.c_name LIKE '%" . $_REQUEST["value"] . "%' ";
+				$con .= "\n AND b.c_name LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 			}
 		}
 
@@ -3171,10 +3172,10 @@ if ($_REQUEST["type"] == "po_working_hdr") {
 		// 	$con .= " AND a.dc_cost_department_id = " . $_REQUEST["dc_cost_acc_id"];
 		// }
 		if (@$_REQUEST["i_budget_year"]) {
-			$con .= " AND b.c_budget_year = " . $_REQUEST["i_budget_year"];
+			$con .= " AND b.c_budget_year = " . sqlInt($_REQUEST["i_budget_year"] ?? null);
 		}
 		if (@$_REQUEST["dc_cost_acc_id"]) {
-			$con .= " AND c.dc_cost_acc_id = " . $_REQUEST["dc_cost_acc_id"];
+			$con .= " AND c.dc_cost_acc_id = " . sqlInt($_REQUEST["dc_cost_acc_id"] ?? null);
 		}
 
 		$sqlTempTable = "

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -58,13 +59,13 @@ switch ($mode) {
 
 		// DEL DATA OLD
 		foreach ($impDtl as $ss) {
-			$db->QueryParam("DELETE " . $_REQUEST["table"] . "_dtl_cheque WHERE " . $_REQUEST["table"] . "_dtl_id = ?;", array($ss[$_REQUEST["table"] . "_dtl_id"]));
+			$db->QueryParam("DELETE " . sqlIdent($_REQUEST["table"] ?? null) . "_dtl_cheque WHERE " . sqlIdent($_REQUEST["table"] ?? null) . "_dtl_id = ?;", array($ss[$_REQUEST["table"] . "_dtl_id"]));
 		}
 
 		foreach ($Arr as $fld) {
 			// ================== INSERT DTL ================== //
-			$data["" . $_REQUEST["table"] . "_dtl_id"]			= $fld["" . $_REQUEST["table"] . "_dtl_id"];
-			$data["" . $_REQUEST["table"] . "_hdr_id"]			= $_REQUEST["id"];
+			$data["" . sqlIdent($_REQUEST["table"] ?? null) . "_dtl_id"]			= $fld["" . sqlIdent($_REQUEST["table"] ?? null) . "_dtl_id"];
+			$data["" . sqlIdent($_REQUEST["table"] ?? null) . "_hdr_id"]			= $_REQUEST["id"];
 			$data["dc_cheque_id"]							= $fld["dc_cheque_id"];
 			$data["c_creditor"]								= null;
 			$data["c_comment"]								= null;
@@ -77,7 +78,7 @@ switch ($mode) {
 				$addValue	.= ", ?";
 			}
 
-			$sql	= "INSERT INTO " . $_REQUEST["table"] . "_dtl_cheque (" . substr($addField, 1) . ") VALUES (" . substr($addValue, 1) . ");";
+			$sql	= "INSERT INTO " . sqlIdent($_REQUEST["table"] ?? null) . "_dtl_cheque (" . substr($addField, 1) . ") VALUES (" . substr($addValue, 1) . ");";
 			$db->QueryParam($sql, $arrValue);
 
 			// ============== //
@@ -102,10 +103,10 @@ switch ($mode) {
 		$ArrDtl		= array(); // มีเช็คมากกว่า 2 ใบ
 		$ArrDup		= array(); // ซ้ำกับในระบบ
 
-		$tableHdr	= $_REQUEST["table"] . "_hdr";
-		$HdrPk		= $_REQUEST["table"] . "_hdr_id";
-		$tableDtl	= $_REQUEST["table"] . "_dtl";
-		$DtlPk		= $_REQUEST["table"] . "_dtl_id";
+		$tableHdr	= sqlIdent($_REQUEST["table"] ?? '') . "_hdr";
+		$HdrPk		= sqlIdent($_REQUEST["table"] ?? '') . "_hdr_id";
+		$tableDtl	= sqlIdent($_REQUEST["table"] ?? '') . "_dtl";
+		$DtlPk		= sqlIdent($_REQUEST["table"] ?? '') . "_dtl_id";
 
 		$sql	= "
 			SELECT
@@ -126,7 +127,7 @@ switch ($mode) {
 			INNER JOIN {$tableDtl} b ON a.{$HdrPk} = b.{$HdrPk}
 				LEFT JOIN vw_dc_bank_acc_company_full c ON a.dc_bank_acc_company_id_source = c.dc_bank_acc_company_id
 				LEFT JOIN tb_cheque_vsn d ON b.imp_expense_vsn_dtl_id = d.imp_expense_vsn_dtl_id
-			WHERE a.i_enable = " . STATUS_ENABLE . " AND a.{$HdrPk} = {$_REQUEST["id"]};";
+			WHERE a.i_enable = " . STATUS_ENABLE . " AND a.{$HdrPk} = " . sqlInt($_REQUEST["id"] ?? null) . ";";
 
 		$stmt = $db->QueryParam($sql, array());
 
@@ -153,7 +154,7 @@ switch ($mode) {
 								INNER JOIN dbo.{$tableDtl} b ON a.{$HdrPk} = b.{$HdrPk}
 								INNER JOIN dbo.{$tableDtl}_cheque c ON b.{$DtlPk} = c.{$DtlPk}
 								INNER JOIN dbo.dc_cheque d ON c.dc_cheque_id = d.dc_cheque_id
-							WHERE a.{$HdrPk} = {$_REQUEST["id"]}
+							WHERE a.{$HdrPk} = " . sqlInt($_REQUEST["id"] ?? null) . "
 								AND c.i_status = 2
 								AND d.c_cheque = '{$val}';",
 							array()
@@ -222,7 +223,7 @@ switch ($mode) {
 							$data["dc_cheque_id"]			= $db->GetDataBySQL("SELECT dc_cheque_id FROM dc_cheque WHERE dc_bank_acc_company_id = {$row["dc_bank_acc_company_id_source"]} AND c_cheque = '{$val}' AND i_enable = " . STATUS_ENABLE . " AND i_delete = " . DELETE_FALSE . ";", array());
 							$data["c_comment"]				= "โหลดเช็คค่าใช้จ่าย";
 							$data["d_cheque"]				= $row["d_cheque"];
-							$data["f_cheque"]				= ($row["count_cheque_row"] > 1) ? 0 : ($ii == 0) ? $row["f_inv"] : $row["f_tax"];
+							$data["f_cheque"]				= (($row["count_cheque_row"] > 1) ? 0 : ($ii == 0)) ? $row["f_inv"] : $row["f_tax"]; // PHP 8: ใส่วงเล็บให้ทำงานเหมือน PHP 7 เดิม (ประเมินซ้ายไปขวา)
 
 							foreach ($data as $fld => $value) {
 								$arrValue[]	= ($value != "") ? $value : null;
@@ -293,7 +294,7 @@ switch ($mode) {
 	case "SAVE_CHEQUE":
 
 		if ($_REQUEST["table"] == "imp_expense_vsn") {
-			$sql = "DELETE imp_expense_vsn_dtl_cheque WHERE i_status != 2 AND imp_expense_vsn_dtl_id = " . $_REQUEST["dtl_id"];
+			$sql = "DELETE imp_expense_vsn_dtl_cheque WHERE i_status != 2 AND imp_expense_vsn_dtl_id = " . sqlInt($_REQUEST["dtl_id"] ?? null);
 			$para		= $db->QueryParam($sql, array());
 			if ($para) {
 

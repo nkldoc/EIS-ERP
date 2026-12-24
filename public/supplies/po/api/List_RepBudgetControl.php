@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -16,11 +17,11 @@ function List_QueryParam()
 
 	$totalCount = 0;
 
-	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
-	$budget2 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND bb.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
+	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
+	$budget2 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND bb.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
 
 	if ($_REQUEST["i_expense"] == 1) {
-		$for_id = explode(";", $_REQUEST["po_expense_id_lv1"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["po_expense_id_lv1"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -31,7 +32,7 @@ function List_QueryParam()
 			}
 		}
 	} else if ($_REQUEST["i_expense"] == 2) {
-		$for_id = explode(";", $_REQUEST["po_expense_id_lv2"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["po_expense_id_lv2"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -42,7 +43,7 @@ function List_QueryParam()
 			}
 		}
 	} else if ($_REQUEST["i_expense"] == 3) {
-		$for_id = explode(";", $_REQUEST["po_expense_id_lv3"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["po_expense_id_lv3"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -53,7 +54,7 @@ function List_QueryParam()
 			}
 		}
 	} else {
-		$for_id = explode(";", $_REQUEST["po_expense_id_lv4"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["po_expense_id_lv4"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -67,7 +68,7 @@ function List_QueryParam()
 
 	$sqlMain = "
 		SET NOCOUNT ON
-		DECLARE @i_year AS numeric = {$_REQUEST["i_year"]};
+		DECLARE @i_year AS numeric = " . sqlInt($_REQUEST["i_year"] ?? null) . ";
 		/* งบประมาณตามบัญชีจัดสรร */
 		SELECT
 			bb.po_expense_id
@@ -138,7 +139,7 @@ function List_QueryParam()
 		WHERE aa.i_enable = 1
 			AND bb.i_budget_year_overlap = @i_year
 			AND bb.f_total > 0
-			AND dd.d_doc_date BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'
+			AND dd.d_doc_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'
 			{$con} {$budget2}
 		GROUP BY bb.po_expense_id;
 

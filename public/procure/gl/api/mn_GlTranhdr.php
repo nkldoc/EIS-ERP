@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -28,7 +29,7 @@ switch ($mode) {
 			$i_is_post	= ($mode == "EDIT" || $mode == "GEN_CODE") ? $db->GetDataBySQL("SELECT i_is_post FROM dbo.gl_tran_hdr WHERE gl_tran_hdr_id = ?", array($_REQUEST["id"])) : 1;
 
 			// CHECK วันที่เอกสาร
-			$status_doc		= $db->GetDataBySQL("SELECT i_status FROM dbo.gl_dc_period WHERE c_yyyy = YEAR('" . $_REQUEST["d_doc_date"] . "') AND c_mm = MONTH('" . $_REQUEST["d_doc_date"] . "') AND i_system = 1 AND i_last_period = 1", array(null));
+			$status_doc		= $db->GetDataBySQL("SELECT i_status FROM dbo.gl_dc_period WHERE c_yyyy = YEAR('" . sqlStr($_REQUEST["d_doc_date"]) . "') AND c_mm = MONTH('" . sqlStr($_REQUEST["d_doc_date"]) . "') AND i_system = 1 AND i_last_period = 1", array(null));
 			if ($status_doc == 1) {
 			} else if ($status_doc == 2) {
 				$msg	.= "- ไม่สามารถบันทึกรายการ <span style='color:red;'>\"วันที่เอกสาร\"</span> ได้<br>เนื่องจาก ปิดงวดบัญชีแล้ว<br>";
@@ -65,7 +66,7 @@ switch ($mode) {
 
 			if ($i_is_post == 1) {
 				// CHECK วันที่บันทึกบัญชี
-				$status_save	= $db->GetDataBySQL("SELECT i_status FROM dbo.gl_dc_period WHERE c_yyyy = YEAR('" . $_REQUEST["d_save_date"] . "') AND c_mm = MONTH('" . $_REQUEST["d_save_date"] . "') AND i_system = 1 AND i_last_period = 1", array(null));
+				$status_save	= $db->GetDataBySQL("SELECT i_status FROM dbo.gl_dc_period WHERE c_yyyy = YEAR('" . sqlStr($_REQUEST["d_save_date"]) . "') AND c_mm = MONTH('" . sqlStr($_REQUEST["d_save_date"]) . "') AND i_system = 1 AND i_last_period = 1", array(null));
 				if ($status_save == 1) {
 				} else if ($status_save == 2) {
 					$msg	.= "- ไม่สามารถบันทึกรายการ <span style='color:red;'>\"วันที่บันทึกบัญชี\"</span> ได้<br>เนื่องจาก ปิดงวดบัญชีแล้ว<br>";
@@ -164,7 +165,7 @@ switch ($mode) {
 									UPDATE gl_tran_hdr SET " . substr($addField, 1) . " WHERE gl_tran_hdr_id = ?;
 									COMMIT;";
 					$para		= $db->QueryParam($sql, $arrValue);
-					$id			= $_REQUEST["id"];
+					$id			= sqlIdSafe($_REQUEST["id"]);
 					$msg		= "บันทึกรายการเรียบร้อย";
 				} else if ($mode == "GEN_CODE") {
 
@@ -205,7 +206,7 @@ switch ($mode) {
 						);
 					}
 
-					$id			= $_REQUEST["id"];
+					$id			= sqlIdSafe($_REQUEST["id"]);
 				}
 
 				// ============== //
@@ -556,7 +557,7 @@ switch ($mode) {
 		}
 
 		if ($Validate) {
-			$sql		= "DELETE gl_tran_dtl WHERE gl_tran_hdr_id = {$_REQUEST["id"]};";
+			$sql		= "DELETE gl_tran_dtl WHERE gl_tran_hdr_id = " . sqlInt($_REQUEST["id"]) . ";";
 
 			$data_dtl	= json_decode(@$_REQUEST["data"], true);
 			if (is_array($data_dtl) && count($data_dtl) > 0) {
@@ -629,7 +630,7 @@ switch ($mode) {
 		$msg	= "";
 
 		$db->QueryParam("BEGIN TRANSACTION;
-						DELETE gl_tran_purchase_tax WHERE gl_tran_hdr_id = {$_REQUEST["id"]};
+						DELETE gl_tran_purchase_tax WHERE gl_tran_hdr_id = " . sqlInt($_REQUEST["id"]) . ";
 						COMMIT;", array());
 
 		if ($_REQUEST["i_chk_gl_purchase"] == "true") {

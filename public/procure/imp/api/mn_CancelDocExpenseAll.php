@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -74,7 +75,7 @@ $arrValue	= array();
 				$FIXED_WHT_DC_ACC_ID	= 1089;	/* 20102010110  เงินรับฝาก-ภาษีหัก ณ ที่จ่าย */
 			}
 			
-			$cancel_dtl_id 				= @$_REQUEST["dtl_id"]; 
+			$cancel_dtl_id 				= sqlIdSafe(@$_REQUEST["dtl_id"]); 
 			$dc_user_update_id 			= $_SESSION ["user_id"];
 			$dc_user_update_cost_id 	= $_SESSION ["dc_cost_id"];
 			$gl_hdr_id_expense_cancel	=0;
@@ -109,7 +110,7 @@ $arrValue	= array();
 											SET NOCOUNT ON
 											
 											DECLARE @imp_expense_hdr_id 			as bigint 			= {$doc_dtl[$tb_hdr_pk_name]};
-											DECLARE @d_save_date 					as varchar(10) 		= '{$d_save_jv_cancel}';
+											DECLARE @d_save_date 					as varchar(10) 		= '" . sqlStr($d_save_jv_cancel) . "';
 											DECLARE @strM 							as varchar(50) 		= '{$mmc1}';
 											DECLARE @strY 							as varchar(4) 		= '" . ($yyyyc1 + 543) . "';
 											DECLARE @create_id 						as bigint 			= {$dc_user_update_id};
@@ -289,7 +290,7 @@ $arrValue	= array();
 										SET NOCOUNT ON
 										
 										DECLARE @imp_expense_hdr_id 			as bigint 			= {$doc_dtl[$tb_hdr_pk_name]};
-										DECLARE @d_save_date 					as varchar(10) 		= '{$d_save_jv_cancel}';
+										DECLARE @d_save_date 					as varchar(10) 		= '" . sqlStr($d_save_jv_cancel) . "';
 										DECLARE @strM 							as varchar(50) 		= '{$mmc1}';
 										DECLARE @strY 							as varchar(4) 		= '" . ($yyyyc1 + 543) . "';
 										DECLARE @create_id 						as bigint 			= {$dc_user_update_id};
@@ -596,9 +597,9 @@ $arrValue	= array();
 				
 				// UPDATE สถานะ ยกเลิก cheque ที่เป็น GL
 				$sql	.= "
-							DECLARE @gl_tran_hdr_id AS  int 		= {$_REQUEST["gl_tran_hdr_id"]};
-							DECLARE @hdr_id 		AS  int 		= {$_REQUEST["hdr_id"]};
-							DECLARE @dtl_id 		AS  int 		= {$_REQUEST["dtl_id"]};
+							DECLARE @gl_tran_hdr_id AS  int 		= " . sqlInt($_REQUEST["gl_tran_hdr_id"] ?? null) . ";
+							DECLARE @hdr_id 		AS  int 		= " . sqlInt($_REQUEST["hdr_id"] ?? null) . ";
+							DECLARE @dtl_id 		AS  int 		= " . sqlInt($_REQUEST["dtl_id"] ?? null) . ";
 							DECLARE @cancel_id 		AS  int 		= {$cancel_id}; 
 				
 							  
@@ -608,17 +609,17 @@ $arrValue	= array();
 									SET
 										i_status =
 											CASE
-												WHEN (SELECT COUNT(*) FROM imp_cancel_doc_expense WHERE {$tb_dtl_pk_name} = {$cancel_dtl_id}) = 0
+												WHEN (SELECT COUNT(*) FROM imp_cancel_doc_expense WHERE {$tb_dtl_pk_name} = " . sqlInt($cancel_dtl_id) . ") = 0
 													THEN 1 /*ไม่มีสถานะเช็คยกเลิก*/
-												WHEN (SELECT COUNT(*) FROM {$tb_chq_name} WHERE {$tb_dtl_pk_name} = {$cancel_dtl_id})
-													= (SELECT COUNT(*) FROM imp_cancel_doc_expense WHERE {$tb_dtl_pk_name} = {$cancel_dtl_id})
+												WHEN (SELECT COUNT(*) FROM {$tb_chq_name} WHERE {$tb_dtl_pk_name} = " . sqlInt($cancel_dtl_id) . ")
+													= (SELECT COUNT(*) FROM imp_cancel_doc_expense WHERE {$tb_dtl_pk_name} = " . sqlInt($cancel_dtl_id) . ")
 													THEN 2 /*ยกเลิกเช็คทั้งหมด*/
-												WHEN (SELECT COUNT(*) FROM {$tb_chq_name} WHERE {$tb_dtl_pk_name} = {$cancel_dtl_id})
-													!= (SELECT COUNT(*) FROM imp_cancel_doc_expense WHERE {$tb_dtl_pk_name} = {$cancel_dtl_id})
+												WHEN (SELECT COUNT(*) FROM {$tb_chq_name} WHERE {$tb_dtl_pk_name} = " . sqlInt($cancel_dtl_id) . ")
+													!= (SELECT COUNT(*) FROM imp_cancel_doc_expense WHERE {$tb_dtl_pk_name} = " . sqlInt($cancel_dtl_id) . ")
 													THEN 3 /*ยกเลิกเช็คบางใบ*/
 											END
 										,d_cancel_doc = GETDATE()
-										,d_save_jv_cancel = '{$_REQUEST["d_save_jv_cancel"]}'
+										,d_save_jv_cancel = '" . sqlStr($_REQUEST["d_save_jv_cancel"] ?? null) . "'
 										,imp_cancel_doc_expense_id = @cancel_id 
 									WHERE $tb_dtl_pk_name = $cancel_dtl_id;
 

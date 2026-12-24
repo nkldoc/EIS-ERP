@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -18,12 +19,12 @@ function List_QueryParam()
 
 	if ($_REQUEST["type"] == "html" || $_REQUEST["type"] == "excel") {
 		if (@$_REQUEST["ar_bill_dtl_id"] > 0) {
-			$con .= " AND b.ar_bill_dtl_id = {$_REQUEST["ar_bill_dtl_id"]}";
+			$con .= " AND b.ar_bill_dtl_id = " . sqlInt($_REQUEST["ar_bill_dtl_id"] ?? null) . "";
 		} else {
-			$con .= " AND a.d_bill_date BETWEEN '{$_REQUEST["d_date_start"]} 00:00:00.000' AND '{$_REQUEST["d_date_end"]} 23:59:59.000'";
+			$con .= " AND a.d_bill_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . " 00:00:00.000' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . " 23:59:59.000'";
 		}
 	} else if ($_REQUEST["type"] == "preview") { // arBillApprove
-		$con .= " AND a.ar_bill_hdr_id = {$_REQUEST["preview_id"]}";
+		$con .= " AND a.ar_bill_hdr_id = " . sqlInt($_REQUEST["preview_id"] ?? null) . "";
 	} else {
 		echo "ติดต่อ admin";
 		exit;

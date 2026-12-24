@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -158,7 +159,7 @@ if ($_REQUEST['type'] == 'storeSpEmp') {
     $TEAM_TOR = " 2,3 "; //dc_department_type_id 23
     ###################
     $table = "dbo.sp_emp";
-    $dc_department_type_id = $_REQUEST['dc_department_type_id'] ?? null;
+    $dc_department_type_id = sqlIdSafe($_REQUEST['dc_department_type_id'] ?? null);
     $sqlTempTable = "select b.c_name as c_department
                     , a.c_name
                     , a.sp_emp_id
@@ -495,7 +496,7 @@ if ($_REQUEST['type'] == 'storeSpEmp') {
     $TEAM_TOR = " 2,3 "; //dc_department_type_id 23
     ###################
     $table = "dbo.sp_emp";
-    $dc_department_type_id = $_REQUEST['dc_department_type_id'] ?? null;
+    $dc_department_type_id = sqlIdSafe($_REQUEST['dc_department_type_id'] ?? null);
     $sqlTempTable = "select b.c_name as c_department
                     , a.c_name
                     , a.sp_emp_id

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -69,7 +70,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE po_working_imp_hdr SET " . substr($addField, 1) . " WHERE po_working_imp_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -273,7 +274,7 @@ switch ($mode) {
 				unset($arrValue);
 				// ============== //
 
-				$po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = {$fldd["id"]} AND i_status = ?;", array(2));
+				$po_working_item_id = $db->GetDataBySQL("SELECT po_working_item_id FROM dbo.po_working_item WHERE po_working_hdr_id = " . sqlInt($fldd["id"]) . " AND i_status = ?;", array(2));
 
 				$data["d_doc_date"]										= $_REQUEST["d_doc_date"];
 				$data["dc_user_update_id"]								= $_SESSION["user_id"];

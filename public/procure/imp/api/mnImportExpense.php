@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/database/apiUtil.php");
@@ -402,7 +403,7 @@ switch ($mode) {
 				foreach ( $data as $fld => $value ) {
 					if ($value != "") {
 						$addField .= ", {$fld}";
-						$addValue .= ", '{$value}'";
+						$addValue .= ", '" . sqlStr($value) . "'";
 					}
 				}
 				$sql = "INSERT INTO {$tableDtl} (" . substr ( $addField, 1 ) . ") VALUES (" . substr ( $addValue, 1 ) . ")";
@@ -528,12 +529,12 @@ switch ($mode) {
 			// ========================บันทึกบัญชี 1/2 [ธนาคาร ใบปะหน้า] ========================
 			$gl_hdr_id_bank = 0; 
 			
-			$sqlBank = "DECLARE @imp_expense_hdr_id as bigint = {$data["id"]};
+			$sqlBank = "DECLARE @imp_expense_hdr_id as bigint = " . sqlInt($data["id"] ?? null) . ";
 						DECLARE @d_save_date as varchar(10) = '{$d_doc_date}';
 						DECLARE @strM as varchar(50) = {$mm};
 						DECLARE @strY as varchar(4) = " . ($yyyy + 543) . ";
-						DECLARE @create_id as bigint = {$data["dc_user_update_id"]};
-						DECLARE @create_cost_id as bigint = {$data["dc_user_update_cost_id"]};
+						DECLARE @create_id as bigint = " . sqlInt($data["dc_user_update_id"] ?? null) . ";
+						DECLARE @create_cost_id as bigint = " . sqlInt($data["dc_user_update_cost_id"] ?? null) . ";
 						DECLARE @gl_dc_book_type_id_bank_fixed as bigint = {$gl_dc_book_type_general_id_fixed};
 						
 						/*insert gl_tran_hdr*/

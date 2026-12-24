@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -19,14 +20,14 @@ function List_QueryParam()
 	$con_1 = null;
 	$totalCount = 0;
 
-	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
-	$budget2 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND bb.dc_expense_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
-	$budget3 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = {$_REQUEST["dc_expense_budget_type_id"]}" : "";
-	$budget4 = ($_REQUEST["dc_expense_budget_type_id"]>0 ) ? " and CASE WHEN aa.i_purchase =1 THEN f.dc_bg_budget_type_id ELSE a.bg_type_id END = {$_REQUEST["dc_expense_budget_type_id"]}": "";
+	$budget1 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
+	$budget2 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND bb.dc_expense_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
+	$budget3 = ($_REQUEST["dc_expense_budget_type_id"] > 0) ? " AND aa.dc_budget_type_id = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "" : "";
+	$budget4 = ($_REQUEST["dc_expense_budget_type_id"]>0 ) ? " and CASE WHEN aa.i_purchase =1 THEN f.dc_bg_budget_type_id ELSE a.bg_type_id END = " . sqlInt($_REQUEST["dc_expense_budget_type_id"] ?? null) . "": "";
 
-	$cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND aa.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
-	$cost2 = ($_REQUEST["dc_cost_id"] > 0) ? " AND bb.dc_cost_id = {$_REQUEST["dc_cost_id"]}" : "";
-	$cost3 = ($_REQUEST["dc_cost_id"] > 0) ? " AND CASE WHEN ISNULL(bb.dc_cost_ref_id,0) = 0 THEN bb.dc_cost_id ELSE bb.dc_cost_ref_id END = {$_REQUEST["dc_cost_id"]}" : "";
+	$cost1 = ($_REQUEST["dc_cost_id"] > 0) ? " AND aa.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "" : "";
+	$cost2 = ($_REQUEST["dc_cost_id"] > 0) ? " AND bb.dc_cost_id = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "" : "";
+	$cost3 = ($_REQUEST["dc_cost_id"] > 0) ? " AND CASE WHEN ISNULL(bb.dc_cost_ref_id,0) = 0 THEN bb.dc_cost_id ELSE bb.dc_cost_ref_id END = " . sqlInt($_REQUEST["dc_cost_id"] ?? null) . "" : "";
 
 	$Income_Lv = $_REQUEST["i_year"] < 2022 ? '2' : '4';
 	$Income_Lv_null = $_REQUEST["i_year"] < 2022 ? '_lv2' : '';
@@ -34,7 +35,7 @@ function List_QueryParam()
 	$Lv2_enable = $_REQUEST["i_year"] < 2022 ? '' : '--';
 
 	if ($_REQUEST["i_expense"] == 1) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv1"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv1"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -46,7 +47,7 @@ function List_QueryParam()
 			}
 		}
 	} else if ($_REQUEST["i_expense"] == 2) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv2"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv2"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -58,7 +59,7 @@ function List_QueryParam()
 			}
 		}
 	} else if ($_REQUEST["i_expense"] == 3) {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv3"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv3"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -70,7 +71,7 @@ function List_QueryParam()
 			}
 		}
 	} else {
-		$for_id = explode(";", $_REQUEST["bg_expense_id_lv4"]);
+		$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["bg_expense_id_lv4"]));
 		if (!in_array("0", $for_id)) {
 			$in = "";
 			if (is_array($for_id)) {
@@ -86,7 +87,7 @@ function List_QueryParam()
 	$sqlMain = "
 	        
     SET NOCOUNT ON
-		DECLARE @i_year AS numeric = {$_REQUEST["i_year"]};
+		DECLARE @i_year AS numeric = " . sqlInt($_REQUEST["i_year"] ?? null) . ";
         /* งบประมาณตามบัญชีจัดสรร */
                 SELECT
                     bb.bg_expense_id

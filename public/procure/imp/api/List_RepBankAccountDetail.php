@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php"); 
 include("../../lib/date/i_date.class.php");
@@ -19,13 +20,13 @@ function List_QueryParam() {
 	$conDate		= "";
 	
 	if($_REQUEST["dc_bank_acc_company_id"] > 0) {
-		$conCheque .= " AND a.dc_bank_acc_company_id = ".$_REQUEST["dc_bank_acc_company_id"];
+		$conCheque .= " AND a.dc_bank_acc_company_id = " . sqlInt($_REQUEST["dc_bank_acc_company_id"] ?? null);
 	}
 	if($_REQUEST["date_start"] != "" && $_REQUEST["date_end"] != "") {
-		$conDate	.= " AND a.d_doc_date between '{$_REQUEST["date_start"]}' and '{$_REQUEST["date_end"]}' ";
+		$conDate	.= " AND a.d_doc_date between '" . sqlStr($_REQUEST["date_start"] ?? null) . "' and '" . sqlStr($_REQUEST["date_end"] ?? null) . "' ";
 	}
 	if($_REQUEST["i_book_type"] != 4){
-		$conCheque .= " AND a.i_book_type = ".$_REQUEST["i_book_type"];
+		$conCheque .= " AND a.i_book_type = " . sqlInt($_REQUEST["i_book_type"] ?? null);
 	}
 	
 	$sqlMain = "SELECT DAY(a.d_doc_date) AS dd

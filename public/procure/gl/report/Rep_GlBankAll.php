@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../api/List_GlRepBankAll.php");
 include("../../lib/export/exportUtil.php");
 
@@ -99,7 +100,7 @@ if ($_REQUEST["type"] == "excel") {
 
 		// ธนาคาร
 		if ($_REQUEST["dc_bank_id"] > 0) {
-			$for_id = explode(";", $_REQUEST["dc_bank_id"]);
+			$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_bank_id"]));
 			if (!in_array("0", $for_id)) {
 				$in = "";
 				foreach ($for_id as $val) {
@@ -121,7 +122,7 @@ if ($_REQUEST["type"] == "excel") {
 
 		// บัญชี
 		if ($_REQUEST["dc_bank_acc_company_id"] > 0) {
-			$for_id = explode(";", $_REQUEST["dc_bank_acc_company_id"]);
+			$for_id = array_map('sqlIdSafe', explode(";", $_REQUEST["dc_bank_acc_company_id"]));
 			if (!in_array("0", $for_id)) {
 				$in = "";
 				foreach ($for_id as $val) {

@@ -1,4 +1,5 @@
 ﻿<?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 	include("../../conf/config.php");
 	include("../../lib/database/DatabaseServer.php");
 	include("../../lib/database/apiUtil.php");
@@ -156,13 +157,13 @@
 								, f_tax_amt 				= ".(floatval(preg_replace('/[^\d.]/', '', $m->f_tax_amt)))."
 								, dc_user_update_id 		= ".$_SESSION["user_id"]."
 								, dc_user_update_cost_id 	= ".$_SESSION["dc_cost_id"]."
-								, d_update ='".date("Y-m-d H:i:s")."' WHERE {$keyName} = '{$_REQUEST["id"]}'"; 		 
+								, d_update ='".date("Y-m-d H:i:s")."' WHERE {$keyName} = '" . sqlInt($_REQUEST["id"] ?? null) . "'"; 		 
 			$stmt2 = $db->Query($sql);
 
 			$sql = "update ar_bill_invoice_hdr SET i_is_status=3
 								, dc_user_update_id 		= ".$_SESSION["user_id"]."
 								, dc_user_update_cost_id 	= ".$_SESSION["dc_cost_id"]."
-								, d_update ='".date("Y-m-d H:i:s")."' WHERE ar_bill_invoice_hdr_id = '{$_REQUEST["ar_bill_invoice_hdr_id"]}'"; 		
+								, d_update ='".date("Y-m-d H:i:s")."' WHERE ar_bill_invoice_hdr_id = '" . sqlInt($_REQUEST["ar_bill_invoice_hdr_id"] ?? null) . "'"; 		
 			$stmt3 = $db->Query($sql);
 			$db->QueryParam("EXEC SP_AR_PROCESS_MONTH_REPORT_INSERT_RECEIVE ? ,?", array($_REQUEST["ar_bill_invoice_hdr_id"],$_REQUEST["id"])); 
  

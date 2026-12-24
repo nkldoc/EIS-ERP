@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../api/List_RepBgProType2.php");
 
 $s_title = true;
@@ -111,7 +112,7 @@ function genPie($emp_id){
  		echo "<div align='center' style='padding-bottom:20px;'><strong> เดือน " . $date->l_month_thai[$c_mm] . "  " . $c_year ."</strong></div>";
  		
                 
-               $dc_expense_budget_type_id = $_REQUEST['dc_expense_budget_type_id']??null;
+               $dc_expense_budget_type_id = sqlIdSafe($_REQUEST['dc_expense_budget_type_id']??null);
                  
                 $str = str_replace(";", ",",$dc_expense_budget_type_id, $count);
                 $emp_arr = explode(',', $str);

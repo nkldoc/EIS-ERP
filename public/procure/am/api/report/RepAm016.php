@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
 include("../../conf/config_am.php");
@@ -35,7 +36,7 @@ $date 	= new i_date();
 ########################################################################## 
 //print_r($_REQUEST);exit;
 //iSearch
-$dc_building_id = $_REQUEST["dc_building_id"];
+$dc_building_id = sqlIdSafe($_REQUEST["dc_building_id"]);
 $i_enable = $_REQUEST["i_enable"];
 //===========================================
 $arrParam[] = DELETE_FALSE;

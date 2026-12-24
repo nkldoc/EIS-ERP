@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -25,7 +26,7 @@ function List_QueryParam() {
 	// ========================================================================================== //
 
 	// หน่วยธุรกิจ
-	$dc_area_id	= explode(";", $_REQUEST["dc_area_id"]);
+	$dc_area_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_area_id"]));
 	if( !in_array( "0", $dc_area_id ) ) {
 		$in_arr	= "";
 		foreach( $dc_area_id as $val ) {
@@ -60,9 +61,9 @@ function List_QueryParam() {
 										ROW_NUMBER() OVER(ORDER BY aa.gl_tran_hdr_id DESC) AS row_id
 										,aa.*
 									FROM gl_tran_purchase_tax aa
-									WHERE aa.c_mm = ".$_REQUEST["c_mm"]."
-										AND aa.c_yyyy = ".$_REQUEST["c_yyyy"]."
-										AND aa.i_more = ".$_REQUEST["i_more"].") b ON a.dc_area_id = b.dc_area_id
+									WHERE aa.c_mm = " . sqlInt($_REQUEST["c_mm"] ?? null) . "
+										AND aa.c_yyyy = " . sqlInt($_REQUEST["c_yyyy"] ?? null) . "
+										AND aa.i_more = " . sqlInt($_REQUEST["i_more"] ?? null) . ") b ON a.dc_area_id = b.dc_area_id
 						LEFT JOIN gl_tran_hdr c ON b.gl_tran_hdr_id = c.gl_tran_hdr_id
 					ORDER BY b.dc_area_id, a.c_branch;";
 

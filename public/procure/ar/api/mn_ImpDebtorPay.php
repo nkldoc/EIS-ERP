@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -39,7 +40,7 @@ switch ($mode) {
 
             $sql = "
                 BEGIN TRANSACTION;
-                DELETE imp_debtor_pay_dtl WHERE imp_debtor_pay_hdr_id = {$_REQUEST["hdr_id"]} {$con};
+                DELETE imp_debtor_pay_dtl WHERE imp_debtor_pay_hdr_id = " . sqlInt($_REQUEST["hdr_id"] ?? null) . " {$con};
                 COMMIT;";
 
             $para = $db->QueryParam($sql, array());
@@ -61,12 +62,12 @@ switch ($mode) {
 
                 if ($row["dtl_id"] > 0) { // EDIT
                     foreach ($data as $fld => $value) {
-                        $addField .= ($value != "") ? ", {$fld} = '{$value}'" : ", {$fld} = NULL";
+                        $addField .= ($value != "") ? ", {$fld} = '" . sqlStr($value) . "'" : ", {$fld} = NULL";
                     }
 
                     $sql = "
                         BEGIN TRANSACTION;
-                        UPDATE imp_debtor_pay_dtl SET " . substr($addField, 1) . " WHERE imp_debtor_pay_dtl_id = {$row["dtl_id"]};
+                        UPDATE imp_debtor_pay_dtl SET " . substr($addField, 1) . " WHERE imp_debtor_pay_dtl_id = " . sqlInt($row["dtl_id"]) . ";
                         COMMIT;";
 
                     $para = $db->QueryParam($sql, array());
@@ -99,7 +100,7 @@ switch ($mode) {
 
                     foreach ($data as $fld => $value) {
                         $addField .= ", {$fld}";
-                        $addValue .= ($value != "") ? ", '{$value}'" : ", NULL";
+                        $addValue .= ($value != "") ? ", '" . sqlStr($value) . "'" : ", NULL";
                     }
 
                     $sql = "
@@ -189,7 +190,7 @@ switch ($mode) {
                     UPDATE imp_debtor_pay_hdr SET " . substr($addField, 1) . " WHERE imp_debtor_pay_hdr_id = ?;
                     COMMIT;";
                 $para        = $db->QueryParam($sql, $arrValue);
-                $id            = $_REQUEST["id"];
+                $id            = sqlIdSafe($_REQUEST["id"]);
 
                 // ============== //
                 $addField    = null;

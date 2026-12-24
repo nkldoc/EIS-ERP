@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -656,46 +657,46 @@ switch ($mode) {
       unset($arrValue);
         // ตัวรอง        
         $data["sp_tor_contract_id"]             =              $_REQUEST['sp_tor_contract_pro_id'];
-        $sp_tor_pro_id                          =              $_REQUEST['sp_tor_pro_id'];
+        $sp_tor_pro_id                          =              sqlIdSafe($_REQUEST['sp_tor_pro_id']);
         $i_yyyy_overlap                         =              $_REQUEST['i_yyyy_overlap']; // ปีที่ใช้งบประมาณ
-        $i_yyyy                                 =              $_REQUEST['i_yyyy']; // ปีที่ใช้งบประมาณ
-        $po_expense_id                          =              $_REQUEST['po_expense_id'];
-        $dc_expense_budget_type_id              =              $_REQUEST['dc_expense_budget_type_id'];
+        $i_yyyy                                 =              sqlIdSafe($_REQUEST['i_yyyy']); // ปีที่ใช้งบประมาณ
+        $po_expense_id                          =              sqlIdSafe($_REQUEST['po_expense_id']);
+        $dc_expense_budget_type_id              =              sqlIdSafe($_REQUEST['dc_expense_budget_type_id']);
         $d_doc_date                             =              !empty($_REQUEST['d_doc_date']) ? $date->bc_to_ad($_REQUEST['d_doc_date']) : null; 
         $d_due_date                             =              !empty($_REQUEST['d_due_date']) ? $date->bc_to_ad($_REQUEST['d_due_date']) : null; 
         $f_total_amt                            =              str_replace(",", "", $_REQUEST["f_total_amt"]);
         $i_pr_type1                             =              $_REQUEST['i_pr_type1'];
         $i_booking_bg                           =              $_REQUEST['i_booking_bg'];  
-        $po_expense_id                          =              $_REQUEST['po_expense_id'];
+        $po_expense_id                          =              sqlIdSafe($_REQUEST['po_expense_id']);
         $d_update = date("Y-m-d H:i:s");
         $dc_user_update_id                      =              $_SESSION['user_id'];
         $dc_user_update_cost_id                 =              $_SESSION['dc_cost_id'];
 //   ตัวหลัก
-          $sp_tor_id                              =              $_REQUEST['sp_tor_id'];
+          $sp_tor_id                              =              sqlIdSafe($_REQUEST['sp_tor_id']);
   
         $sql = " SET NOCOUNT ON  
                 update sp_tor 
                   set     
-                          i_yyyy =  {$i_yyyy} 
-                          ,po_expense_id = {$po_expense_id}
-                          ,dc_expense_budget_type_id = {$dc_expense_budget_type_id}
-                          , f_total_amt  = '{$f_total_amt}'
-                          , i_pr_type1 = {$i_pr_type1}
-                          , d_update =  '{$d_update}' 
+                          i_yyyy =  " . sqlInt($i_yyyy) . " 
+                          ,po_expense_id = " . sqlInt($po_expense_id) . "
+                          ,dc_expense_budget_type_id = " . sqlInt($dc_expense_budget_type_id) . "
+                          , f_total_amt  = '" . sqlStr($f_total_amt) . "'
+                          , i_pr_type1 = " . sqlInt($i_pr_type1) . "
+                          , d_update =  '" . sqlStr($d_update) . "' 
                           , dc_user_update_id = {$dc_user_update_id}
                           , dc_user_update_cost_id = {$dc_user_update_cost_id}
-                          where tor_id  =   {$sp_tor_pro_id}  ;
+                          where tor_id  =   " . sqlInt($sp_tor_pro_id) . "  ;
                   SET NOCOUNT ON 
                   update sp_tor_contract 
                   set     
-                          i_yyyy_overlap =   {$i_yyyy_overlap}   
-                          , i_booking_bg = {$i_booking_bg}
-                          , dc_expense_budget_type_id = {$dc_expense_budget_type_id}
-                          , d_doc_date =  '{$d_doc_date}'
-                          , d_due_date =  '{$d_due_date}'
-                          , f_total_amt  = '{$f_total_amt}'
-                          , i_pr_type1 = {$i_pr_type1}
-                          , d_update =  '{$d_update}'
+                          i_yyyy_overlap =   " . sqlInt($i_yyyy_overlap) . "   
+                          , i_booking_bg = " . sqlInt($i_booking_bg) . "
+                          , dc_expense_budget_type_id = " . sqlInt($dc_expense_budget_type_id) . "
+                          , d_doc_date =  '" . sqlStr($d_doc_date) . "'
+                          , d_due_date =  '" . sqlStr($d_due_date) . "'
+                          , f_total_amt  = '" . sqlStr($f_total_amt) . "'
+                          , i_pr_type1 = " . sqlInt($i_pr_type1) . "
+                          , d_update =  '" . sqlStr($d_update) . "'
                           , dc_user_update_id = {$dc_user_update_id}
                           , dc_user_update_cost_id = {$dc_user_update_cost_id}
                           where sp_tor_contract_id = ? ;  
@@ -826,7 +827,7 @@ switch ($mode) {
    ,  i_none_fix
 
   ) SELECT tor_type_id
-          ,c_code+'/{$data['c_yyyy']}' as c_code
+          ,c_code+'/" . sqlStr($data['c_yyyy'] ?? null) . "' as c_code
           ,c_name
           ,bg_budget_dtl_project_id
           ,c_budget_dtl_project
@@ -1032,19 +1033,19 @@ switch ($mode) {
                                   SELECT sp_tor_contract_id as parent_id
           ,{$ret_id} as sp_tor_id
           ,dc_creditor_id
-          ,c_code+'/{$data['c_yyyy']}' as c_code
+          ,c_code+'/" . sqlStr($data['c_yyyy'] ?? null) . "' as c_code
           ,c_name
           ,c_doc_ref
           ,c_po_no
-          ,CONVERT(VARCHAR, '{$data['d_doc_date']}', 120) AS d_doc_date
+          ,CONVERT(VARCHAR, '" . sqlStr($data['d_doc_date'] ?? null) . "', 120) AS d_doc_date
           ,d_po_date
-          ,CONVERT(VARCHAR, '{$data['d_due_date']}', 120) AS d_due_date
+          ,CONVERT(VARCHAR, '" . sqlStr($data['d_due_date'] ?? null) . "', 120) AS d_due_date
           ,i_notor
           ,i_notification
-          ,{$data['f_total_amt']} as f_total_amt
+          ," . sqlNum($data['f_total_amt'] ?? null) . " as f_total_amt
           ,i_is_complete
           ,i_status
-          ,'{$data['c_discription']}' as c_discription
+          ,'" . sqlStr($data['c_discription'] ?? null) . "' as c_discription
           ,i_contract_status
           ,i_parent
           ,i_is_monthly

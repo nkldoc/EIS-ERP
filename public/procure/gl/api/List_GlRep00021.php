@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -82,9 +83,9 @@ function List_QueryParam() {
 	{
 		case "10" :
 		case "11" :
-		case "12" :		$c_yyyymm_begin 		= $year_begin."".$_REQUEST["month"];
+		case "12" :		$c_yyyymm_begin 		= $year_begin."" . sqlInt($_REQUEST["month"] ?? null);
  				break;
-		default   :		$c_yyyymm_begin 		= $year_end."".$_REQUEST["month"];
+		default   :		$c_yyyymm_begin 		= $year_end."" . sqlInt($_REQUEST["month"] ?? null);
  				break; 
 	}
 	
@@ -92,9 +93,9 @@ function List_QueryParam() {
 	{
 		case "10" :
 		case "11" :
-		case "12" :		$c_yyyymm_end 		= $year_begin."".$_REQUEST["month2"];
+		case "12" :		$c_yyyymm_end 		= $year_begin."" . sqlInt($_REQUEST["month2"] ?? null);
  				break;
-		default   :		$c_yyyymm_end 		= $year_end."".$_REQUEST["month2"];
+		default   :		$c_yyyymm_end 		= $year_end."" . sqlInt($_REQUEST["month2"] ?? null);
  				break; 
 	}
 

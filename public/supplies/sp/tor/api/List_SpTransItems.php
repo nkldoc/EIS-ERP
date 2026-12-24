@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -20,7 +21,7 @@ $arrCountParam = array();
 $wh = null; 
 $type = $_REQUEST["type"] ?? null; 
 $i = 0; 
-$sp_tranf_hdr_id = $_REQUEST['sp_tranf_hdr_id'] ?? null;
+$sp_tranf_hdr_id = sqlIdSafe($_REQUEST['sp_tranf_hdr_id'] ?? null);
 
 if ($type == "List_SpTransItems") {
 

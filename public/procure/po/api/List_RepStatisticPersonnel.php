@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/configPo.php");
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
@@ -21,12 +22,12 @@ function List_QueryParam()
 	$con2 = "";
 
 	if ($_REQUEST["dc_user_id"] > 0) {
-		$con1 .= " AND c.dc_user_create_id = " . $_REQUEST["dc_user_id"];
-		$con2 .= " AND d.dc_user_update_id_cheque = " . $_REQUEST["dc_user_id"];
+		$con1 .= " AND c.dc_user_create_id = " . sqlInt($_REQUEST["dc_user_id"] ?? null);
+		$con2 .= " AND d.dc_user_update_id_cheque = " . sqlInt($_REQUEST["dc_user_id"] ?? null);
 	}
 
 	if ($_REQUEST["i_status"] > 0) {
-		$con1 .= " AND c.i_status = " . $_REQUEST["i_status"];
+		$con1 .= " AND c.i_status = " . sqlInt($_REQUEST["i_status"] ?? null);
 		if ($_REQUEST["i_status"] != 12) {
 			$con2 .= " AND 1 = 0";
 		}
@@ -37,8 +38,8 @@ function List_QueryParam()
 			WHEN c.i_status = 4 THEN
 				CASE WHEN parent1.po_working_hdr_id > 0 THEN CONVERT(VARCHAR, parent2.d_inv_date, 120)
 				ELSE CONVERT(VARCHAR, b.d_inv_date, 120)
-			END ELSE d.d_doc_date END BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'";
-	$con2 .= " AND c.d_doc_date BETWEEN '{$_REQUEST["d_date_start"]}' AND '{$_REQUEST["d_date_end"]}'";
+			END ELSE d.d_doc_date END BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'";
+	$con2 .= " AND c.d_doc_date BETWEEN '" . sqlStr($_REQUEST["d_date_start"] ?? null) . "' AND '" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'";
 
 	$sqlMain = "
 		SET NOCOUNT ON

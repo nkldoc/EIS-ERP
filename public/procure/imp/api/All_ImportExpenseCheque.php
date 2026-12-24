@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -18,7 +19,7 @@ if ($_REQUEST["type"] == "dc_cheque") {
 		FROM dbo.dc_cheque a
 			INNER JOIN dc_bank_acc_company b ON a.dc_bank_acc_company_id = b.dc_bank_acc_company_id
 			INNER JOIN dc_bank_deposit_type c ON b.dc_bank_deposit_type_id = c.dc_bank_deposit_type_id
-		WHERE a.dc_bank_acc_company_id = {$_REQUEST["dc_bank_acc_company_id_source"]}
+		WHERE a.dc_bank_acc_company_id = " . sqlInt($_REQUEST["dc_bank_acc_company_id_source"] ?? null) . "
 			AND a.i_enable = ? AND a.i_delete = ?
 			AND a.d_update BETWEEN DATEADD(MM,-10,GETDATE()) AND GETDATE() /* เช็คย้อนหลัง 10 เดือน */
 		ORDER BY a.c_cheque";

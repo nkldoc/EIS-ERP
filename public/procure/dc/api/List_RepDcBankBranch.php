@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php"); 
 include("../../lib/date/i_date.class.php");
@@ -16,8 +17,8 @@ function List_QueryParam() {
  
 	$totalCount		= 0;
 	
-	if($_REQUEST["i_enable"] > 0) { $con .= " AND b.i_enable = ".$_REQUEST["i_enable"]; }
-	if($_REQUEST["dc_bank_id"] > 0) { $con .= " AND b.dc_bank_id = ".$_REQUEST["dc_bank_id"]; }
+	if($_REQUEST["i_enable"] > 0) { $con .= " AND b.i_enable = " . sqlInt($_REQUEST["i_enable"] ?? null); }
+	if($_REQUEST["dc_bank_id"] > 0) { $con .= " AND b.dc_bank_id = " . sqlInt($_REQUEST["dc_bank_id"] ?? null); }
 	
 	$sqlMain = "SELECT
 					a.dc_bank_id,

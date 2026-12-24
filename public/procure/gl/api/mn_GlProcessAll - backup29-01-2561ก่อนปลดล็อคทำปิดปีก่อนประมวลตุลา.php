@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -17,7 +18,7 @@ $addField	= null;
 $addValue	= null;
 $arrValue	= array();
   
-$step				= $_REQUEST["step"];	// เริมต้น = 0
+$step				= sqlIdSafe($_REQUEST["step"]);	// เริมต้น = 0
 $stepAll			= 4;					// step Processed ทั้งหมด
 $month				= $_REQUEST["month"];
 $year				= $_REQUEST["year"];
@@ -180,7 +181,7 @@ switch ($mode) {
 						{
 							$db->BeginTran();
 								
-							$iInsPeriod = $db->Query("EXEC {$SP_NAME_STEP1} '{$prev_month}','{$prev_year}','{$cur_month}','{$year}',{$i_post};");
+							$iInsPeriod = $db->Query("EXEC {$SP_NAME_STEP1} '{$prev_month}','{$prev_year}','{$cur_month}','" . sqlStr($year) . "',{$i_post};");
 								
 							if ($iInsPeriod)
 							{
@@ -210,7 +211,7 @@ switch ($mode) {
 						$db->BeginTran();
 						$SP_NAME_STEP2 	= "SP_GL_BALANCE_COST_LOG";
 						$i_ok			= STATUS_ENABLE;
-						$iProcessOk 	= $db->Query("EXEC {$SP_NAME_STEP2} '{$cur_month}','{$year}',{$i_post},{$i_close_year_log},{$i_ok},$data[dc_user_update_id],$data[dc_user_update_cost_id];");
+						$iProcessOk 	= $db->Query("EXEC {$SP_NAME_STEP2} '{$cur_month}','" . sqlStr($year) . "',{$i_post},{$i_close_year_log},{$i_ok},$data[dc_user_update_id],$data[dc_user_update_cost_id];");
 		 
 						if ($iProcessOk)
 						{  

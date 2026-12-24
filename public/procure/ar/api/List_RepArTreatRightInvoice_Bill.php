@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -17,11 +18,11 @@ function List_QueryParam()
 	$totalCount = 0;
 
 	if ($_REQUEST["d_date_start"] != "" && $_REQUEST["d_date_end"] != "") {
-		$con .= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date_end"]}'+' 23:59:59',102)";
+		$con .= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'+' 23:59:59',102)";
 	}
 
 	if ($_REQUEST["i_status"] != 99) {
-		$con .= " AND b.i_status = " . $_REQUEST["i_status"];
+		$con .= " AND b.i_status = " . sqlInt($_REQUEST["i_status"] ?? null);
 	}
 
 	// $i_year = $_REQUEST["i_year"];
@@ -97,7 +98,7 @@ function List_QueryParam()
 		
 			LEFT JOIN dbo.ar_cost a1 ON b.ar_cost_id = a1.ar_cost_id
 		WHERE a.i_enable = 1
-			AND c.ar_treat_right_id = {$_REQUEST["ar_treat_right_id"]}
+			AND c.ar_treat_right_id = " . sqlInt($_REQUEST["ar_treat_right_id"] ?? null) . "
 			{$con}
 		ORDER BY a.d_doc_date, d.c_name, c.c_name, a.c_code_bill, a1.c_name, b.d_service_date, b.d_encash_date;";
 

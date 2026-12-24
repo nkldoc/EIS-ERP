@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -380,7 +381,7 @@ if($type == "HDR") {
 	echo json_encode(array("debug"=>true, "totalCount"=>$count, $root=>${$root}));
 	exit;
 }else if ($type == "GETHEAD"){
-	$hdr_id = $_REQUEST["am_tran_rg_hdr_id"];
+	$hdr_id = sqlIdSafe($_REQUEST["am_tran_rg_hdr_id"]);
 	
 	$sql = "select a.c_code
 				, a.c_name 

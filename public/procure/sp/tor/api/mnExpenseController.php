@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
 //-- mnContractCode
 include("../../../conf/config.php");
@@ -23,7 +24,7 @@ $stmt2 = true;
 $stmt3 = true;
 $stmt4 = true;
 $db->BeginTran();
-$ret_id = $_REQUEST["id"] ?? null;
+$ret_id = sqlIdSafe($_REQUEST["id"] ?? null);
 
 $arrParam[] = $data['dc_acc_id'];
 $arrParam[] = $data['dc_acc_inv_id'];

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -15,8 +16,8 @@ function List_QueryParam() {
 	$totalCount = 0;
 	$con_date = $con_tb_report = "";
 	if ($_REQUEST ["d_date_start"] != "" && $_REQUEST ["d_date_end"] != "") {
-		$con_date = " AND b.d_pay BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date_end"]}'+' 23:59:59',102)";
-		$con_date_vsn = " AND b.d_cheque BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_date_start"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_date_end"]}'+' 23:59:59',102)";
+		$con_date = " AND b.d_pay BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'+' 23:59:59',102)";
+		$con_date_vsn = " AND b.d_cheque BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_start"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_date_end"] ?? null) . "'+' 23:59:59',102)";
 	}
 	
 	$for_id = explode ( ";", $_REQUEST ["dc_expense_budget_type_id"] );
@@ -66,8 +67,8 @@ function List_QueryParam() {
 	}
 	
 	if($_REQUEST["i_type_year"] > 0) {
-		$con .= " AND b.i_type_year = ".$_REQUEST["i_type_year"];
-		$con .= " AND b.c_budget_year = ".$_REQUEST["c_budget_year"];
+		$con .= " AND b.i_type_year = " . sqlInt($_REQUEST["i_type_year"] ?? null);
+		$con .= " AND b.c_budget_year = " . sqlInt($_REQUEST["c_budget_year"] ?? null);
 	}
 	/*
 	เริ่มต้นระบบ-6/6/61 ปกติใช้ 	dc_acc_id 

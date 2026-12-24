@@ -1,9 +1,10 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 // ================= PHP PRELUDE =================
 include("../../conf/config.php");
 
 $relPath = $_GET['path'] ?? '';
-$audit_id = $_GET['audit_id'] ?? 0;
+$audit_id = sqlIdSafe($_GET['audit_id'] ?? 0);
 $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "https") . "://" . $_SERVER['HTTP_HOST'];
 $filePath = $relPath;
 

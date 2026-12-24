@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -76,7 +77,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE {$DATABASE_NAME} am_asset_group_hdr SET " . substr($addField, 1) . " WHERE am_asset_group_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -138,7 +139,7 @@ switch ($mode) {
 			$arrValue[] = $_REQUEST["id"];
 			$sql		= "UPDATE {$DATABASE_NAME} am_asset_group_dtl SET " . substr($addField, 1) . " WHERE am_asset_group_hdr_id = ?";
 			$para		= $db->QueryParam($sql, $arrValue);
-			$id			= $_REQUEST["id"];
+			$id			= sqlIdSafe($_REQUEST["id"]);
 		}
 
 		// ============== //
@@ -268,7 +269,7 @@ switch ($mode) {
 		$sql = "DELETE am_asset_hdr WHERE  am_asset_hdr_id = ?";
 		$arrValue[] = $_REQUEST["id"];
 		$para		= $db->QueryParam($sql, $arrValue);
-		$id			= $_REQUEST["id"];
+		$id			= sqlIdSafe($_REQUEST["id"]);
 		$re	= array("success" => true);
 		break;
 		// case "DELETE_GROUP":

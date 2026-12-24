@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/date/i_date.class.php");
@@ -45,7 +46,7 @@ function List_QueryParam()
 			LEFT JOIN dbo.ar_debtor_type a1 ON c.ar_debtor_type_id = a1.ar_debtor_type_id AND a1.i_enable = 1
 			LEFT JOIN dbo.ar_treat_right a2 ON c.ar_treat_right_id = a2.ar_treat_right_id AND a2.i_enable = 1
 			LEFT JOIN dbo.ar_cost a3 ON c.ar_cost_id = a3.ar_cost_id AND a3.i_enable = 1
-		WHERE b.ar_bill_invoice_dtl_id = {$_REQUEST["ar_bill_invoice_dtl_id"]}
+		WHERE b.ar_bill_invoice_dtl_id = " . sqlInt($_REQUEST["ar_bill_invoice_dtl_id"] ?? null) . "
 		ORDER BY c.i_numrow_last DESC;";
 
 	$stmt = $db->QueryParam($sqlMain, array());

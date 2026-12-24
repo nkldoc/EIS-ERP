@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
@@ -45,25 +46,25 @@ if ($_REQUEST["type"] == "gl_tran_hdr") {
 
 	if (@$_REQUEST["mode"] == "SEARCH") {
 		if ($_REQUEST["i_enable"] > 0) {
-			$con .= " AND a.i_enable = " . $_REQUEST["i_enable"];
+			$con .= " AND a.i_enable = " . sqlInt($_REQUEST["i_enable"] ?? null);
 		}
 		if ($_REQUEST["value"] != "") {
-			$con .= " AND a." . $_REQUEST["filter"] . " LIKE '%" . $_REQUEST["value"] . "%' ";
+			$con .= " AND a." . sqlIdent($_REQUEST["filter"] ?? null) . " LIKE '%" . sqlStr($_REQUEST["value"] ?? null) . "%' ";
 		}
 		if ($_REQUEST["d_save_date1"] != "" && $_REQUEST["d_save_date2"] != "") {
-			$con	.= " AND a.d_save_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_save_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_save_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_save_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_save_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_save_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
 		if ($_REQUEST["d_doc_date1"] != "" && $_REQUEST["d_doc_date2"] != "") {
-			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'{$_REQUEST["d_doc_date1"]}',102) AND CONVERT(DATETIME,'{$_REQUEST["d_doc_date2"]}'+' 23:59:59',102)";
+			$con	.= " AND a.d_doc_date BETWEEN CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date1"] ?? null) . "',102) AND CONVERT(DATETIME,'" . sqlStr($_REQUEST["d_doc_date2"] ?? null) . "'+' 23:59:59',102)";
 		}
 		if ($_REQUEST["i_is_post"] > 0) {
-			$con .= " AND a.i_is_post = " . $_REQUEST["i_is_post"];
+			$con .= " AND a.i_is_post = " . sqlInt($_REQUEST["i_is_post"] ?? null);
 		}
 		if ($_REQUEST["dc_user_create_id"] > 0) {
-			$con .= " AND a.dc_user_create_id = " . $_REQUEST["dc_user_create_id"];
+			$con .= " AND a.dc_user_create_id = " . sqlInt($_REQUEST["dc_user_create_id"] ?? null);
 		}
 		if ($_REQUEST["dc_user_update_id"] > 0) {
-			$con .= " AND a.dc_user_update_id = " . $_REQUEST["dc_user_update_id"];
+			$con .= " AND a.dc_user_update_id = " . sqlInt($_REQUEST["dc_user_update_id"] ?? null);
 		}
 	}
 
@@ -175,7 +176,7 @@ if ($_REQUEST["type"] == "gl_tran_hdr") {
 						,a.gl_tran_dtl_id
 					INTO #TemData
 					FROM dbo.gl_tran_dtl a
-					WHERE a.gl_tran_hdr_id = {$_REQUEST["id"]};
+					WHERE a.gl_tran_hdr_id = " . sqlInt($_REQUEST["id"] ?? null) . ";
 						
 					SELECT
 						z.numrow

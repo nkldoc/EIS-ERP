@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -72,7 +73,7 @@ if ($type == "medsup_period_bill") {
     $wh = " and s.i_enabled = 1 and s.c_contract_code is not null";
     $wh .= medsupOwnFilter("s"); // user ใครuser มัน (admin เห็นทั้งหมด)
     if ($act == "SEARCH") {
-        $wh .= (!empty($_REQUEST['c_contract_code'])) ? " and s.c_contract_code like '%" . $_REQUEST['c_contract_code'] . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_contract_code'])) ? " and s.c_contract_code like '%" . sqlStr($_REQUEST['c_contract_code'] ?? null) . "%'" : "";
     }
 
     $sqlTempTable = "select s.sp_tor_period_bill_hdr_id
@@ -222,7 +223,7 @@ if ($type == "medsup_period_bill") {
     $wh = " and s.i_enabled = 1 and s.c_contract_code is not null";
     $wh .= medsupOwnFilter("s"); // user ใครuser มัน (admin เห็นทั้งหมด)
     if ($act == "SEARCH") {
-        $wh .= (!empty($_REQUEST['c_contract_code'])) ? " and s.c_contract_code like '%" . $_REQUEST['c_contract_code'] . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_contract_code'])) ? " and s.c_contract_code like '%" . sqlStr($_REQUEST['c_contract_code'] ?? null) . "%'" : "";
     }
 
     $sqlTempTable = "select s.sp_tor_period_bill_id
@@ -889,7 +890,7 @@ if ($type == "medsup_period_bill") {
     $wh = " and s.i_enabled = 1 and s.c_contract_code is null";
     $wh .= medsupOwnFilter("s"); // user ใครuser มัน (admin เห็นทั้งหมด)
     if ($act == "SEARCH") {
-        $wh .= (!empty($_REQUEST['c_project_name'])) ? " and s.c_project_name like '%" . $_REQUEST['c_project_name'] . "%'" : "";
+        $wh .= (!empty($_REQUEST['c_project_name'])) ? " and s.c_project_name like '%" . sqlStr($_REQUEST['c_project_name'] ?? null) . "%'" : "";
     }
     $arrParam[] = $start;
     $arrParam[] = $limit;

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include ("../../conf/config.php");
 include ("../../lib/database/DatabaseServer.php");
 include ("../../lib/date/i_date.class.php");
@@ -20,7 +21,7 @@ function List_QueryParam() {
 
 	if($_REQUEST["i_show_acc"] == 1) { // บัญชีคุม Lv4
 		
-		$ss_id	= explode(";", $_REQUEST["dc_acc_id_parent"]);
+		$ss_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent"]));
 		if( !in_array("0", $ss_id ) ) {
 			$in	= "";
 			foreach( $ss_id as $val ) { $in	.= ( $in == "" )? $val : ", ".$val; }
@@ -29,7 +30,7 @@ function List_QueryParam() {
 	
 	} else if($_REQUEST["i_show_acc"] == 3) { // บัญชีคุม Lv5
 	
-		$ss_id	= explode(";", $_REQUEST["dc_acc_id_parent_lv5"]);
+		$ss_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id_parent_lv5"]));
 		if( !in_array("0", $ss_id ) ) {
 			$in	= "";
 			foreach( $ss_id as $val ) { $in	.= ( $in == "" )? $val : ", ".$val; }
@@ -38,7 +39,7 @@ function List_QueryParam() {
 	
 	} else if($_REQUEST["i_show_acc"] == 2) { // บัญชีย่อย
 	
-		$ss_id	= explode(";", $_REQUEST["dc_acc_id"]);
+		$ss_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_acc_id"]));
 		if( !in_array("0", $ss_id ) ) {
 			$in	= "";
 			foreach( $ss_id as $val ) { $in	.= ( $in == "" )? $val : ", ".$val; }
@@ -47,7 +48,7 @@ function List_QueryParam() {
 	}
 	$cu1 = null;
 	$cu2 = null;
-	$uu_id	= explode(";", $_REQUEST["dc_user_id"]);
+	$uu_id	= array_map('sqlIdSafe', explode(";", $_REQUEST["dc_user_id"]));
 	if( !in_array("0", $uu_id ) ) {
 		$in	= "";
 		foreach( $uu_id as $val ) { $in	.= ( $in == "" )? $val : ", ".$val; }

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 3) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 include("../conf/config.php");
 
 function createFileJson($post) {
@@ -40,12 +41,12 @@ function lineNotif($msg = null) {
     }
     curl_close($chOne);
 }
- $user_id = $_REQUEST["user_id"]??null;
- $user_sent_id = $_REQUEST["user_sent_id"]??null;
+ $user_id = sqlIdSafe($_REQUEST["user_id"]??null);
+ $user_sent_id = sqlIdSafe($_REQUEST["user_sent_id"]??null);
  $c_menu = $_REQUEST["c_menu"]??null;
  $i_staus = $_REQUEST["i_status"]??null;
- $dc_department_id = $_REQUEST["dc_department_id"]??null;
- $dc_cost_id = $_REQUEST["dc_cost_id"]??null;
+ $dc_department_id = sqlIdSafe($_REQUEST["dc_department_id"]??null);
+ $dc_cost_id = sqlIdSafe($_REQUEST["dc_cost_id"]??null);
  $mode = $_REQUEST["mode"]??null;
  
 if (isset($_REQUEST["user_id"]) && $_REQUEST["user_id"]!=0) {
@@ -110,7 +111,7 @@ if (isset($_REQUEST["user_id"]) && $_REQUEST["user_id"]!=0) {
   
         $sql = "INSERT INTO "
                 . "`lognotif` (`id`, `i_type`,`c_name`, `user_id`, `user_sent_id`, `user_sent_name`, `client_datetime`, `c_menu`, `i_status`,`dc_cost_id`,`dc_department_id`) "
-                . " VALUES (NULL, '{$i_type}', '{$c_name}', {$user_id},{$user_sent_id}, '{$user_sent_name}','{$client_datetime}', '{$c_menu}', '{$i_status}', '{$dc_cost_id}', '{$dc_department_id}');";
+                . " VALUES (NULL, '{$i_type}', '{$c_name}', {$user_id},{$user_sent_id}, '{$user_sent_name}','{$client_datetime}', '" . sqlStr($c_menu) . "', '{$i_status}', '" . sqlStr($dc_cost_id) . "', '" . sqlStr($dc_department_id) . "');";
 
         if (mysqli_query($con, $sql)) { 
             echo "บันทึก Logger";
