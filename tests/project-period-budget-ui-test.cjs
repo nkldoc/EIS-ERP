@@ -13,3 +13,11 @@ id=36;mode='save';amount='632100.00';assert.equal(Ext.projectPeriodBudgetMessage
 amount='632100.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
 amount='-1';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
 console.log('PASS: period typing validation, exact remainder, edit and copy totals');
+if(process.argv[2]==='procure'){
+  const getCmp=Ext.getCmp;let advance=true;
+  Ext.getCmp=key=>key==='i_project_advance_payID'?{getValue:()=>advance}:getCmp(key);
+  amount='9999999.00';assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
+  amount='-1';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+  amount='9999999.00';advance=false;assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+  console.log('PASS: advance bypass and normal/invalid amount validation');
+}

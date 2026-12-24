@@ -3491,6 +3491,8 @@ switch ($mode) {
         exit();
         break;
     case "LISTPROHDRPERIOD":
+        $projectAdvanceColumn = intval($db->GetDataBySQL("SELECT COL_LENGTH('dbo.sp_tor_hdr_period','i_project_advance_pay')", array())) > 0;
+        $projectAdvanceSelect = $projectAdvanceColumn ? 'ISNULL(a.i_project_advance_pay,0)' : 'CAST(0 AS bit)';
         ###########################################
         $root = "data";
         $data = array();
@@ -3499,7 +3501,7 @@ switch ($mode) {
             $con = " and sp_po_id = {$_REQUEST['sp_po_id']}";
         }
 
-        $sqlMain = "SELECT a.sp_tor_hdr_period_id
+        $sqlMain = "SELECT {$projectAdvanceSelect} AS i_project_advance_pay, a.sp_tor_hdr_period_id
                         , a.sp_tor_contract_id
                         , b.c_code  AS c_doc_ref_contract
                         , b.dc_creditor_id
@@ -3555,7 +3557,8 @@ switch ($mode) {
                 "dc_expense_budget_type_id" => $row["dc_expense_budget_type_id"],
                 "bg_reserve_money_id" => $row["bg_reserve_money_id"],
                 "c_discription" => $row["c_discription"],
-                "dtl_period_count" => $row["dtl_period_count"]
+                "dtl_period_count" => $row["dtl_period_count"],
+                "i_project_advance_pay" => (bool)$row['i_project_advance_pay']
             );
             ${$root}[] = $temp;
         }
@@ -6109,6 +6112,13 @@ switch ($mode) {
             exit;
         }
     case "UP_SP_TOR_HDR_PERIOD_PRO":
+        $projectAdvanceColumn = intval($db->GetDataBySQL("SELECT COL_LENGTH('dbo.sp_tor_hdr_period','i_project_advance_pay')", array())) > 0;
+        $projectAdvancePay = (string)($_REQUEST['i_project_advance_pay'] ?? '0') === '1';
+        if ($projectAdvancePay && !$projectAdvanceColumn) {
+            $db->RollBackTran();
+            echo json_encode(array('success'=>false,'msg'=>'ยังไม่ติดตั้งฟิลด์เงินทดรองจ่าย กรุณาให้ผู้ดูแลติดตั้ง migration 20261224_project_period_advance_pay.sql'), JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         require_once __DIR__ . '/projectPeriodBudget.php';
         $periodBudgetError = projectPeriodBudgetError($db, $_REQUEST);
         if ($periodBudgetError !== null) {
@@ -6128,6 +6138,7 @@ switch ($mode) {
         $db->GetDataBySQL('update dbo.sp_tor_hdr_period set i_is_last = null where sp_tor_contract_id = ?', array($_REQUEST['sp_tor_contract_id']));
         $d_update = date("Y-m-d H:i:s");
         $data["sp_tor_contract_id"] = $_REQUEST['sp_tor_contract_id'];
+        if ($projectAdvanceColumn) $data['i_project_advance_pay'] = $projectAdvancePay ? '1' : '0';
         $data["dc_expense_budget_type_id"] = $_REQUEST['dc_expense_budget_type_id'] ?? null;
         $data["i_period"] = $_REQUEST['i_period'];
         $data["i_pr_type1"] = $_REQUEST['i_pr_type1'] ?? null;

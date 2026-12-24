@@ -2510,6 +2510,10 @@ Ext.projectPeriodBudgetMessage = function (contract) {
       " = แก้ไขได้สูงสุด " + money(limit-used) + " บาท" : "บันทึกได้สูงสุด " + money(limit-used) + " บาท");
   }
   if (!isFinite(amount) || !isFinite(limit) || !isFinite(used)) return "กรุณาระบุวงเงินในงวดให้ถูกต้อง";
+  if (Ext.getCmp("i_project_advance_payID") && Ext.getCmp("i_project_advance_payID").getValue()) {
+    if (balance) balance.setValue("ใช้เงินทดรองจ่าย: ไม่ตรวจวงเงินคงเหลือของสัญญาย่อย");
+    return true;
+  }
   return used + amount <= limit ? true : "วงเงินงวดรวมเกินวงเงินสีเขียว บันทึกได้อีกไม่เกิน " + Ext.util.Format.number(Math.max(0,limit-used)/100,"0,000.00") + " บาท";
 };
 function win_hdr_period(rec, event) {
@@ -2803,6 +2807,15 @@ function win_hdr_period(rec, event) {
                 },
               },
               {xtype: "displayfield", id: "project_period_availableID", fieldLabel: "วงเงินที่ใช้ได้", value: ""},
+              {
+                xtype: "checkbox", id: "i_project_advance_payID", name: "i_project_advance_pay",
+                fieldLabel: "เงินทดรองจ่าย", boxLabel: "ใช้เงินทดรองจ่าย (ไม่ตรวจวงเงินคงเหลือ)",
+                inputValue: 1, checked: false,
+                listeners: {check: function () {
+                  Ext.projectPeriodBudgetMessage(rec);
+                  if (Ext.getCmp("f_total_amtID")) Ext.getCmp("f_total_amtID").validate();
+                }}
+              },
               {
                 xtype: "buttongroup",
                 fieldLabel: "ของที่ได้มาในงวดสุดท้าย",
@@ -3179,7 +3192,7 @@ function win_hdr_period(rec, event) {
             renderer: function (value, metaData, record, row, col, store, gridView) {
               if (record.get("no") > 9996) return "";
               else if (Ext.I_IS_PO == 1) return "สัญญา " + record.get("c_contract_code");
-              else return "งวด " + value;
+              else return "งวด " + value + (record.get("i_project_advance_pay") ? " (เงินทดรองจ่าย)" : "");
             },
           },
           {
@@ -5836,6 +5849,7 @@ Ext.AppUx = function (app, menu) {
         { name: "i_day" },
         { name: "i_alert" },
         { name: "dtl_period_count" },
+        { name: "i_project_advance_pay", type: "boolean" },
         { name: "i_is_last" },
         { name: "i_pr_type1" },
         { name: "dc_expense_budget_type_id" },

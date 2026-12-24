@@ -35,3 +35,14 @@ periodCheck(strpos($db->calls[0][0], 'CONVERT(varchar(40),CAST(f_total_amt AS de
 $sumQueries=array_filter($db->calls,function($call){return strpos($call[0],' AS used FROM')!==false;});
 foreach($sumQueries as $call) periodCheck(strpos($call[0],'SUM(CAST(f_total_amt AS decimal(28,2)))')!==false);
 echo "PASS: exact limit, excess cent, edit exclusion, copy counted, invalid scope/amount and transaction locks\n";
+if ($workspace==='procure') {
+    $request['f_total_amt']='9999999.00';$request['i_project_advance_pay']='1';
+    periodCheck(projectPeriodBudgetError($db,$request)===null);
+    $request['f_total_amt']='-1';periodCheck(projectPeriodBudgetError($db,$request)!==null);
+    $request['f_total_amt']='9999999.00';$db->exists=false;
+    periodCheck(projectPeriodBudgetError($db,$request)!==null);
+    $db->exists=true;$request['i_project_advance_pay']='0';
+    periodCheck(projectPeriodBudgetError($db,$request)!==null);
+    $request['i_project_advance_pay']='yes';periodCheck(projectPeriodBudgetError($db,$request)!==null);
+    echo "PASS: explicit advance bypass, invalid amounts/periods rejected, normal budget enforced\n";
+}

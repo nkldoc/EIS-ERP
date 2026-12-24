@@ -17,6 +17,8 @@ function projectPeriodBudgetError($db, $request) {
             WHERE sp_tor_hdr_period_id=? AND sp_tor_contract_id=? AND i_enabled=1', array($periodId,$contractId));
         if (!$stmt || !$db->Fetch($stmt)) return 'ไม่พบงวดที่แก้ไขในสัญญานี้';
     }
+    // Advance-funded periods still require a valid amount and an existing contract/period.
+    if ((string)($request['i_project_advance_pay'] ?? '0') === '1') return null;
     // Normalize each saved monetary amount before summing: FLOAT sums can carry
     // fractional-cent artifacts or be returned in scientific notation by sqlsrv.
     $stmt = $db->QueryParam('SELECT CONVERT(varchar(40),CAST(ISNULL(SUM(CAST(f_total_amt AS decimal(28,2))),0) AS decimal(28,2))) AS used FROM dbo.sp_tor_hdr_period WITH (UPDLOCK,HOLDLOCK)
