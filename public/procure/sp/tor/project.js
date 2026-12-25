@@ -2529,6 +2529,9 @@ Ext.projectPeriodBudgetMessage = function (contract) {
   return used + Math.max(0,amount-heldPaid) <= limit ? true : "วงเงินงวดรวมเกินยอดใบกันหรือยอดจองเงิน บันทึกได้อีกไม่เกิน " + Ext.util.Format.number(maximum/100,"0,000.00") + " บาท";
 };
 function win_hdr_period(rec, event) {
+  var contenterCenter = Ext.getCmp("contenterCenter");
+  var existingPeriodTab = Ext.getCmp("win-frm-dtlID");
+  if (existingPeriodTab) contenterCenter.remove(existingPeriodTab, true);
   var tabs = new Ext.FormPanel({
     labelWidth: 175,
     bodyStyle: "padding:1px",
@@ -3130,7 +3133,7 @@ function win_hdr_period(rec, event) {
             iconCls: "icon-back",
             text: "ย้อนกลับไปสัญญาย่อย",
             handler: function () {
-              Ext.getCmp("win-frm-dtlID").destroy();
+              contenterCenter.remove(Ext.getCmp("win-frm-dtlID"), true);
               if (Ext.storeProject) Ext.storeProject.reload();
             },
           },
@@ -3300,16 +3303,12 @@ function win_hdr_period(rec, event) {
   Ext.storeUnitType.load({
     callback: function (recordx, operation, success) {
       if (success) {
-        var win = new Ext.Window({
+        var periodTab = new Ext.Panel({
           id: "win-frm-dtlID",
-          collapsible: true,
-          maximizable: true,
-          title: "รายละเอียดของงวด PO ย่อย",
-          width: Ext.getCmp("contenterCenter").getWidth() - 5,
-          height: Ext.getCmp("contenterCenter").getHeight() - 5,
+          title: "รายละเอียดงวด PO ย่อย " + rec.get("c_code"),
+          closable: true,
           layout: "fit",
-          modal: true,
-          plain: true,
+          border: false,
           items: tabs,
           listeners: {
             afterrender: function () {
@@ -3321,7 +3320,8 @@ function win_hdr_period(rec, event) {
         if (Ext.selectRow_PeridHdr != null) {
           Ext.getCmp("win-frm-dtlID").items.items[0].getForm().loadRecord(rec);
         }
-        win.show();
+        contenterCenter.add(periodTab);
+        contenterCenter.setActiveTab(periodTab);
       }
     },
   });
