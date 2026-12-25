@@ -3,7 +3,10 @@ Ext.onReady(function () {
     Ext.QuickTips.init();
     Ext.idRep = "frm-RepProtest";
     //Spring Boot cross context
-    Ext.urlReport = true ? "https://eis.nmu.ac.th:8443/reports/RepProtest" : "https://eis.nmu.ac.th:8443/reports/printr.php?get=true"; //DEBUG
+    // รายงานเป็น HTML/Excel ในระบบ (reports/RepProtestHtml.php) แทน Jasper บนพอร์ต 8443
+    // ขอบเขตข้อมูล (ทั้งฝ่าย / ทั้งสายงาน / ของตนเอง) กำหนดจาก session ฝั่ง server
+    Ext.urlReport = "reports/RepProtestHtml.php";
+    // Ext.urlReport = "https://eis.nmu.ac.th:8443/reports/RepProtest"; // Jasper เดิม
     // Ext.urlReport = false ? "https://eis.nmu.ac.th:8443/reports/RepProtest" : "https://eis.nmu.ac.th:8443/reports/printr.php?get=true"; //DEBUG
     // Spring Boot 
     Ext.titleReport = "รายงานรายการทักท้วง";
