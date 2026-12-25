@@ -4243,9 +4243,11 @@ formAdd = function (event, record) {
 //             console.log(Ext.getCmp('po_expense_hdr_idID').getValue());
          }
      }
-} , new Ext.form.ComboBox({
-            fieldLabel: "ค่าใช้จ่าย/ชื่อโครงการ (ใช้ชื่อเดิมได้แล้ว)",
-            anchor: "95%",
+} , {
+    xtype: "buttongroup",
+    fieldLabel: "ค่าใช้จ่าย/ชื่อโครงการ (ใช้ชื่อเดิมได้แล้ว)",
+    items: [
+        new Ext.form.ComboBox({
             mode: "local",
             store: new Ext.data.JsonStore({root: 'data', idProperty: 'id', fields: ['id', 'c_code', 'c_name']}),
             valueField: "id",
@@ -4257,6 +4259,7 @@ formAdd = function (event, record) {
             hiddenName: "po_expense_id",
             triggerAction: "all",
             forceSelection: true,
+            width: 750,
             emptyText: "กรุณาเลือกใช้จ่าย...",
 
                     selectOnFocus: true,
@@ -4314,10 +4317,7 @@ formAdd = function (event, record) {
 //                }
 //
 //            }
-        }), {
-    xtype: "buttongroup",
-            fieldLabel: "",
-    items: [
+        }),
         { xtype: "tbspacer", width: 10 },
         {
             xtype: "button",
@@ -7080,7 +7080,7 @@ Ext.AppUx = function (app, menu) {
                           readOnly: true,
                           fieldLabel: "รายจ่าย",
                           name: "c_expense_name",
-                          width: 300,
+                          anchor: "95%",
                         },
                         {
                           xtype: "textarea",
