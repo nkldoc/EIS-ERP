@@ -2061,59 +2061,34 @@ Ext.onReady(function () {
                                                             return;
                                                         }
 
-                                                        // ถ้า pass ถูกมาร์ค (เช่น "****") ให้ถามผู้ใช้กรอกรหัสจริงก่อนส่ง
-                                                        var askAndProceed = function (passValue) {
-                                                            if (!passValue) {
-                                                                Ext.Msg.alert('Error', 'กรุณากรอกรหัสผ่านเพื่อยืนยัน');
-                                                                return;
-                                                            }
-
-                                                            // ถ้าต้องการส่งรหัสผ่านเป็น MD5 ให้ uncomment ส่วน loadSparkMd5 และใช้ hashedPass แทน passValue
-                                                            var sendLogin = function (finalPass) {
-                                                                Ext.Ajax.request({
-                                                                    url: './access/login_3.php', // เปลี่ยนเป็น endpoint จริงของคุณ
-                                                                    method: 'POST',
-                                                                    params: {
-                                                                        username: user,
-                                                                        password: finalPass
-                                                                    },
-                                                                    success: function (response) {
-                                                                        var text = response.responseText;
-                                                                        // สมมติว่า server ส่ง JSON { success: true, msg: "..." }
-                                                                        try {
-                                                                            var o = Ext.decode(text);
-                                                                            if (o.success) {
-                                                                                Ext.Msg.alert('สำเร็จ' + Ext.session.adminMunu, o.msg || 'ล็อกอินสำเร็จ', function () {
-                                                                                    // reload หน้าเว็บเพื่อให้สิทธิ์ใหม่มีผล
-                                                                                    window.location.reload();
-                                                                                });
-                                                                            } else {
-                                                                                Ext.Msg.alert('ล้มเหลว', o.msg || 'ล็อกอินไม่สำเร็จ');
-                                                                            }
-                                                                        } catch (e) {
-                                                                            // ถ้าไม่ใช่ JSON ให้แสดง raw response
-                                                                            Ext.Msg.alert('Response', text);
-                                                                        }
-                                                                    },
-                                                                    failure: function (resp) {
-                                                                        Ext.Msg.alert('Error', 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้');
-                                                                    }
-                                                                });
-                                                            };
-                                                            // ======= ถ้าไม่ต้องการ MD5 ให้ส่ง plaintext =======
-                                                            sendLogin(passValue);
-                                                        };
-                                                        if (!pass || pass.indexOf('*') === 0) {
-                                                            // ถ้า pass เป็น '****' ให้ prompt รับรหัสจริงจากผู้ใช้
-                                                            Ext.Msg.prompt('ยืนยันรหัสผ่าน', 'กรุณากรอกรหัสผ่านของผู้ใช้เพื่อยืนยันการเปลี่ยนสิทธิ์:', function (btn, text) {
-                                                                if (btn === 'ok') {
-                                                                    askAndProceed(text);
-                                                                }
-                                                            });
-                                                        } else {
-                                                            // pass มีค่า (อาจเป็นรหัสจริง) -> ส่งเลย
-                                                            askAndProceed(pass);
+                                                        // เปลี่ยนสิทธิ์โดยไม่ใช้รหัสผ่าน: server ตรวจว่าเป็นผู้ดูแลจริง แล้วสวมบัญชีที่เลือก (access/login_3.php switch_user_id)
+                                                        // (เดิมส่งรหัสผ่าน hash ที่ได้จาก All_empUserRight.php ซึ่งเลิกส่งแล้วเพื่อความปลอดภัย -> ขึ้น Login False)
+                                                        var switchUserId = Ext.rightSwitchUserId || Ext.getCmp("cbRightUserID") && Ext.getCmp("cbRightUserID").getValue();
+                                                        if (!switchUserId) {
+                                                            Ext.Msg.alert("Error", "กรุณาเลือกชื่อพนักงานก่อน");
+                                                            return;
                                                         }
+                                                        Ext.Ajax.request({
+                                                            url: "./access/login_3.php",
+                                                            method: "POST",
+                                                            params: {switch_user_id: switchUserId},
+                                                            success: function (response) {
+                                                                var o = null;
+                                                                try { o = Ext.decode(response.responseText); } catch (e) { o = null; }
+                                                                if (o && (o.success === true || o.success === "Success")) {
+                                                                    Ext.Msg.alert("สำเร็จ", "เปลี่ยนสิทธิ์เป็น " + user + " แล้ว", function () {
+                                                                        window.location.reload();
+                                                                    });
+                                                                } else {
+                                                                    Ext.Msg.alert("ล้มเหลว", (o && o.msg) || "เปลี่ยนสิทธิ์ไม่สำเร็จ");
+                                                                }
+                                                            },
+                                                            failure: function (response) {
+                                                                var o = null;
+                                                                try { o = Ext.decode(response.responseText); } catch (e) { o = null; }
+                                                                Ext.Msg.alert("ล้มเหลว", (o && o.msg) || "ไม่สามารถติดต่อเซิร์ฟเวอร์ได้");
+                                                            }
+                                                        });
                                                     }
                                                 }
                                             ],
@@ -2156,7 +2131,8 @@ Ext.onReady(function () {
 //                                                            record.set("userGrand","dc_user_id");
 //                                                            record.set("passGrand",11111);
                                                             Ext.getCmp("userGrandId").setValue(record.get("c_user_name") || record.get("c_user_name"));
-                                                            Ext.getCmp("passGrandId").setValue(record.get("c_password") || "****");
+                                                            Ext.rightSwitchUserId = record.get("dc_user_id") || record.get("id");
+                                                            Ext.getCmp("passGrandId").setValue("ไม่ต้องใช้รหัสผ่าน (ตรวจสิทธิ์ผู้ดูแลที่ server)");
                                                         }
                                                     }
                                                 }), {

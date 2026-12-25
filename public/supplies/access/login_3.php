@@ -4,7 +4,46 @@ require_once __DIR__ . '/../conf/presence/SuppliesLogin.php';
 require_once("../conf/config.php");
 require_once("../lib/database/DatabaseServer.php");
 
-if (isset($_POST["username"]) && isset($_POST["password"])) {
+/*
+ * เปลี่ยนสิทธิ์ (หน้าต่าง "เปลี่ยนสิทธิ์ Administrator" ใน js/show_nat.js): ผู้ดูแลสวมบัญชีผู้ใช้ supplies โดยไม่ต้องใช้รหัสผ่าน
+ * - ตั้งแต่ All_empUserRight.php เลิกส่งรหัสผ่าน (hash) มาที่หน้าเว็บ (19 ธ.ค. 2569) วิธีเดิมที่ส่ง hash มา login จึงใช้ไม่ได้ -> Login False
+ * - ตรวจสิทธิ์ฝั่ง server: ต้องเป็นผู้ดูแล (NMU_DATACENTER dc_user.i_type_user = 2) ที่ login อยู่จริง
+ *   หรือผู้ดูแลที่กำลังสวมบัญชีอยู่ (session มี impersonation_admin_center_id) จึงสลับต่อไปบัญชีอื่นได้
+ * - ใช้กลไกเดียวกับ access/impersonate.php (impersonation_admin_center_id): ไม่นับเป็นการ login ของผู้ใช้คนนั้นเอง
+ */
+if (isset($_POST["switch_user_id"])) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $deny = function ($msg, $code = 403) {
+        http_response_code($code);
+        echo json_encode(array("reval" => 1, "success" => false, "msg" => $msg), JSON_UNESCAPED_UNICODE);
+        exit;
+    };
+    if (empty($_SESSION['user_id']) || !empty($_SESSION['login_replaced']) || !SuppliesLogin::validate()) {
+        $deny('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 401);
+    }
+    $db = new DatabaseServer();
+    $adminCenterId = (int) ($_SESSION['impersonation_admin_center_id'] ?? 0);
+    if ($adminCenterId <= 0) {
+        $adminCenterId = (int) ($_SESSION['dc_center_user'] ?? 0);
+        if ($adminCenterId <= 0) {
+            $adminCenterId = (int) $db->GetDataBySQL("SELECT TOP 1 c.dc_user_id FROM dbo.dc_user u INNER JOIN " . DB_CENTER . "dc_user c ON c.c_user_name = u.c_user_name WHERE u.dc_user_id = ?", array((int) $_SESSION['user_id']));
+        }
+    }
+    $isAdmin = $adminCenterId > 0 && (int) $db->GetDataBySQL("SELECT COUNT(*) FROM " . DB_CENTER . "dc_user WHERE dc_user_id = ? AND i_type_user = 2 AND i_enable = 1 AND i_delete = 2", array($adminCenterId)) > 0;
+    if (!$isAdmin) {
+        $deny('เฉพาะผู้ดูแลระบบเท่านั้นที่เปลี่ยนสิทธิ์ได้');
+    }
+    // บัญชีปลายทาง: รหัสผู้ใช้ของ NMU_DATACENTER จากรายชื่อในหน้าต่าง -> บัญชี supplies ที่ชื่อผู้ใช้ตรงกัน
+    $targetName = (string) $db->GetDataBySQL("SELECT TOP 1 c_user_name FROM " . DB_CENTER . "dc_user WHERE dc_user_id = ? AND i_enable = 1 AND i_delete = 2", array((int) $_POST["switch_user_id"]));
+    if ($targetName === '') {
+        $deny('ไม่พบผู้ใช้ที่เลือก หรือผู้ใช้ถูกปิดการใช้งาน', 404);
+    }
+    $_POST["username"] = $targetName;
+    $switchExtra = array('menu' => 'bi/dashBard.php', 'impersonation_admin_center_id' => $adminCenterId);
+}
+
+if (isset($_POST["username"]) && (isset($_POST["password"]) || isset($switchExtra))) {
 
 
     $db = new DatabaseServer();
@@ -38,14 +77,17 @@ if (isset($_POST["username"]) && isset($_POST["password"])) {
                 left join dbo.sp_emp c on c.dc_emp_id = b.dc_emp_id
                 left join dbo.sp_department d on d.dc_department_id = c.dc_department_id
                 left join dbo.sp_department_type e on e.dc_department_type_id = d.dc_department_type_id
-            where a.i_enable = ? and a.i_delete = ? and a.c_user_name = ? and a.c_password = ?
+            where a.i_enable = ? and a.i_delete = ? and a.c_user_name = ? " . (isset($switchExtra) ? "" : "and a.c_password = ?") . "
             order by a.d_update desc, a.dc_user_id desc";
-    $stmt = $db->QueryParam($sql, array(STATUS_ENABLE, DELETE_FALSE, $_POST["username"], $_POST["password"]));
+    $loginParams = array(STATUS_ENABLE, DELETE_FALSE, $_POST["username"]);
+    if (!isset($switchExtra)) $loginParams[] = $_POST["password"];
+    $stmt = $db->QueryParam($sql, $loginParams);
 
     $re = array("reval" => 1, "success" => "Error", "msg" => "Login False");
     while ($data = $db->Fetch($stmt)) {
-        $instance = SuppliesLogin::begin($data, ['menu'=>'bi/dashBard.php']);
-        SuppliesLogin::activate($data, $instance, ['menu'=>'bi/dashBard.php']);
+        $loginExtra = isset($switchExtra) ? $switchExtra : ['menu'=>'bi/dashBard.php'];
+        $instance = SuppliesLogin::begin($data, $loginExtra);
+        SuppliesLogin::activate($data, $instance, $loginExtra);
         $_SESSION["created"] = time();
         $_SESSION["last_activity"] = time();
         //Java Session
@@ -76,6 +118,9 @@ if (isset($_POST["username"]) && isset($_POST["password"])) {
 //        $session->put("last_login", $_SESSION["last_login"]);
 
         $re = array("reval" => 0, "success" => "Success", "msg" => "Login Success");
+    }
+    if (isset($switchExtra) && (int) $re["reval"] !== 0) {
+        $re = array("reval" => 1, "success" => false, "msg" => "ไม่พบบัญชี supplies ที่เปิดใช้งานของผู้ใช้นี้ (" . $_POST["username"] . ")");
     }
 }
 
