@@ -3985,6 +3985,9 @@ formAdd = function (args) {
                       }
                     },
                     listeners: {
+                      select: function (combo) {
+                        combo.validate();
+                      },
                       afterrender: function () {
                         this.fn = function () {
                           if (this.getValue() == 1) {
@@ -3995,7 +3998,7 @@ formAdd = function (args) {
                           }
                         };
                       },
-                      Change: function () {
+                      change: function () {
                         this.fn();
                       },
                       beforequery: function (q) {
