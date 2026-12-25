@@ -1,6 +1,7 @@
 <?php
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
+require_once dirname(__DIR__, 2) . '/sp/api/SpEmpList.php';
 
 $db		= new DatabaseServer();
 $util	= new apiUtil();
@@ -32,27 +33,13 @@ if ($_REQUEST["type"] == "sp_user") {
 		}
 	}
 
-} else  if ($_REQUEST["type"] == "sp_emp") {
-
-	$sqlMain	= "select * from sp_emp a inner join dc_user b on b.dc_emp_id = a.dc_emp_id   where a.dc_emp_id>1  " ;
-	$arrParam	= array(STATUS_ENABLE);
-	$stmt = $db->QueryParam($sqlMain, $arrParam);
-	if ($stmt) {
-
-		if (@$_REQUEST["all"] == "all") {
-			${$root}[] = array(
-				"id"		=> "0",
-				"c_name"	=> "- เลือกทั้งหมด -"
-			);
-		}
-
-		while ($row = $db->Fetch($stmt)) {
-			$temp = array(
-				"id"		=> "{$row["sp_emp_id"]}",
-				"c_name"	=> "{$row["c_name"]}"
-			);
-			${$root}[] = $temp;
-		}
+} else if ($_REQUEST["type"] == "sp_emp") {
+	// ทุกคน (ขอบเขตเดิมของ bi/api)
+	if (@$_REQUEST["all"] == "all") {
+		${$root}[] = array("id" => "0", "c_name" => "- เลือกทั้งหมด -");
+	}
+	foreach (spEmpListRows($db, "", array(), false) as $temp) {
+		${$root}[] = $temp;
 	}
 
 }
