@@ -19,6 +19,9 @@ if (!$ss_user_id) {
     echo "<script>window.location.href ='./access/logout.php'</script>";
     exit;
 }
+// รหัส CSRF ของ session ให้หน้าเว็บส่งไปกับคำขอที่ต้องตรวจ (เช่น เปลี่ยนสิทธิ์ access/login_3.php) เหมือน access/changeViewCost.php
+require_once dirname(__DIR__, 2) . '/app/WorkspaceSecurity.php';
+$workspaceCsrf = WorkspaceSecurity::csrfToken();
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -66,6 +69,7 @@ echo htmlspecialchars(
             });
         </script>
         <script type="text/javascript" src="./js/Function.js?_dc=<?php echo rand(0, 100000); ?>"></script>
+        <script type="text/javascript">window.procureCsrf = <?= json_encode($workspaceCsrf) ?>;</script>
         <script type="text/javascript" src="./js/show_nat.js?_dc=<?php echo rand(0, 100000); ?>"></script>
         <style type="text/css">
             @font-face {

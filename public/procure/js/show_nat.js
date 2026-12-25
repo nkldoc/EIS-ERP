@@ -1879,7 +1879,8 @@ Ext.onReady(function () {
                                                         Ext.Ajax.request({
                                                             url: './access/login_3.php',
                                                             method: 'POST',
-                                                            params: {ss_user_id: userId},
+                                                            // login_3.php ตรวจ CSRF (ตั้งแต่ 19 ธ.ค. 2569) -> ส่งรหัสจาก index.php (window.procureCsrf)
+                                                            params: {ss_user_id: userId, csrf_token: window.procureCsrf || ''},
                                                             success: function (response) {
                                                                 try {
                                                                     var result = Ext.decode(response.responseText);
@@ -1895,8 +1896,15 @@ Ext.onReady(function () {
                                                                     Ext.Msg.alert('Error', 'Invalid server response');
                                                                 }
                                                             },
-                                                            failure: function () {
-                                                                Ext.Msg.alert('Error', 'Administrator permission required');
+                                                            failure: function (response) {
+                                                                // แสดงเหตุผลจริงจาก server (เช่น Invalid CSRF token / Administrator required)
+                                                                var msg = 'Administrator permission required';
+                                                                try {
+                                                                    var r = Ext.decode(response.responseText);
+                                                                    if (r && (r.msg || r.message)) msg = r.msg || r.message;
+                                                                    if (msg === 'Invalid CSRF token') msg = 'เซสชันหมดอายุหรือหน้าเว็บเก่า กรุณากด F5 แล้วลองใหม่';
+                                                                } catch (e) {}
+                                                                Ext.Msg.alert('Error', msg);
                                                             }
                                                         });
                                                     }
