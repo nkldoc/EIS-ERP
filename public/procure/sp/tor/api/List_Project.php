@@ -56,7 +56,7 @@ $i = 0;
                 , convert(varchar, b.d_due_date, 120) as d_due_date
                 , convert(varchar, b.d_doc_date, 120) as d_doc_date
                 , (select top 1 inv_name FROM NMU.dbo.dc_creditor where dc_creditor_id=a.dc_creditor_id)  as dc_creditor_idTxt
-                , (select top 1 c_name from ".DB_CENTER."dc_cost where dc_cost_id=b.dc_cost_id)  as dc_cost_idTxt 
+                , (select top 1 c_code + ' : ' + c_name from ".DB_CENTER."dc_cost where dc_cost_id=c.dc_cost_id)  as dc_cost_idTxt
                 , (select top 1 c_name FROM ".DB_NMU_EIS."bg_expense where bg_expense_id = c.po_expense_id) as c_expense_name
                 , (select top 1 c_name from ".DB_CENTER."dc_expense_budget_type where dc_expense_budget_type_id=b.dc_expense_budget_type_id) as c_expense_budget_type_name
                 , (select top 1 c_full_name from dc_user where dc_user_id=c.dc_user_create_id) as c_create_name
@@ -102,7 +102,7 @@ $i = 0;
                 , c.dc_cost2_id
                 , c.i_working_type
                 , c.sp_emp_id
-                ,(select top 1 c_name from dc_cost where dc_cost_id=c.dc_cost2_id)  as dc_cost2_idTxt
+                ,(select top 1 c_code + ' : ' + c_name from ".DB_CENTER."dc_cost where dc_cost_id=c.dc_cost2_id)  as dc_cost2_idTxt
                 from dbo.sp_tor_contract a
                 inner join dbo.sp_tor_contract b on b.parent_id = a.sp_tor_contract_id
                 inner join dbo.sp_tor c on c.tor_id = b.sp_tor_id

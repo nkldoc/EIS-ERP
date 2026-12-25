@@ -4012,6 +4012,7 @@ Ext.loadProjectOverlap = function (code, childId) {
   Ext.updateProjectOverlap();
 };
 formAdd = function (event, record) {
+  var departmentRecord = record && typeof record.get === "function" ? record : Ext.selectRow;
   formAdd.superclass.constructor.call(this, {
     listeners: {
       afterrender: function (obj, eOpts) {
@@ -4474,8 +4475,8 @@ formAdd = function (event, record) {
         }),
         anchor: "70%",
         // readOnly: true,
-        value: Ext.selectRow.data.dc_cost2_id,
-        fieldLabel: "หน่วยงานที่รับผิดชอบ",
+        value: departmentRecord.get("dc_cost2_id"),
+        fieldLabel: "หน่วยงานเจ้าของเรื่อง",
         valueField: "id",
         displayField: "c_name",
         hiddenName: "dc_cost2_id",
@@ -4497,10 +4498,19 @@ formAdd = function (event, record) {
           afterrender: function () {
             this.fn = function () {};
             var combo = this;
+            var restoreDepartment = function () {
+              if (combo.isDestroyed) return;
+              var store = combo.getStore(), value = combo.getValue();
+              var savedId = departmentRecord.get("dc_cost2_id");
+              var savedName = departmentRecord.get("dc_cost2_idTxt");
+              if (String(value) === String(savedId) && savedName && store.findExact("id", String(value)) < 0) {
+                store.add(new store.recordType({id: String(value), c_name: savedName}));
+              }
+              combo.setValue(value);
+            };
+            restoreDepartment();
             combo.getStore().load({
-              callback: function () {
-                if (!combo.isDestroyed) combo.setValue(combo.getValue());
-              },
+              callback: restoreDepartment,
             });
           },
           Change: function () {
@@ -4518,6 +4528,13 @@ formAdd = function (event, record) {
           },
         },
       }),
+      {
+        xtype: "displayfield",
+        fieldLabel: "หน่วยงานที่รับผิดชอบ",
+        name: "dc_cost_idTxt",
+        value: departmentRecord.get("dc_cost_idTxt"),
+        anchor: "70%",
+      },
       {
         xtype: "radiogroup",
         columns: [98, 98],
@@ -4773,7 +4790,7 @@ Ext.initProjectExpense = function (rec) {
   Ext.loadProjectExpenseYear(id, true);
 };
 function win_project(rec, event) {
-  var frm = new formAdd(event);
+  var frm = new formAdd(event, rec);
   new Ext.Window({
     collapsible: true,
     maximizable: true,
