@@ -12,6 +12,13 @@ mode='copy_period';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true
 id=36;mode='save';amount='632100.00';assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
 amount='632100.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
 amount='-1';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+const fundingSummary=rows.find(row=>row.no===9998);
+fundingSummary.period_limit='1009100.00';
+id=0;amount='100.00';assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
+amount='100.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+fundingSummary.period_limit='0.00';
+amount='0.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+fundingSummary.period_limit='1208400.00';
 console.log('PASS: period typing validation, exact remainder, edit and copy totals');
 if(process.argv[2]==='procure'){
   const getCmp=Ext.getCmp;let advance=true;

@@ -1,0 +1,35 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const saved = new Map();
+for (const workspace of ['procure', 'supplies']) {
+  const source = fs.readFileSync(`public/${workspace}/sp/tor/project.js`, 'utf8');
+  const Ext = {session: {user_id: 7}};
+  const localStorage = {getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value)};
+  vm.runInNewContext(source.slice(source.indexOf('Ext.projectSearchHistory ='), source.indexOf('Ext.AppUx =')), {Ext, localStorage});
+  const history = Ext.projectSearchHistory;
+  assert.equal(history('c_code').length, 0, 'Workspaces must not share history');
+  history('c_code', '  35/2567  ');
+  history('c_code', '36/2567');
+  assert.equal(history('c_code', '35/2567')[0][0], '35/2567');
+  assert.equal(history('c_code').length, 2, 'Deduplicate and promote recent searches');
+  history('c_code', '');
+  assert.equal(history('c_code').length, 2);
+  assert.equal(history('c_name').length, 0);
+  Ext.session.user_id = 8;
+  assert.equal(history('c_code').length, 0, 'Accounts must not share history');
+  Ext.session.user_id = 7;
+  for (let i = 0; i < 30; i++) history('c_code', String(i));
+  assert.equal(history('c_code').length, 20);
+  assert.equal(history('c_code')[0][0], '29');
+  const key = `eis:project-search:${workspace}:7:c_code`;
+  saved.set(key, '{broken json');
+  assert.equal(history('c_code').length, 0);
+  saved.set(key, '{}');
+  assert.equal(history('c_code').length, 0);
+  localStorage.setItem = () => {throw new Error('Storage blocked');};
+  assert.equal(history('c_code', 'still searchable').length, 0);
+  assert(source.includes('{value:htmlEncode}'), 'Escape user-entered suggestions');
+  assert(source.includes('Ext.rememberProjectSearch("c_code", "sc_codeID")'));
+}
+console.log('PASS: recent search history, deduplication, limit, account/workspace isolation and unavailable storage');

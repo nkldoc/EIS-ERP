@@ -1,11 +1,14 @@
 <?php
 // Offline; no database connection.
+define('DB_NMU_EIS','NMU_EIS..');
 $workspace=($argv[1] ?? '')==='procure'?'procure':'supplies';
 require __DIR__.'/../public/'.$workspace.'/sp/tor/api/projectPeriodBudget.php';
 class PeriodBudgetDb {
-    public $calls=array(); public $used='1009000.00'; public $exists=true;
+    public $calls=array(); public $used='1009000.00'; public $exists=true; public $funding='1208400.00';
     function QueryParam($sql,$params) {$this->calls[]=array($sql,$params);return $sql;}
+    function FreeSTMT($stmt) {}
     function Fetch($sql) {
+        if (strpos($sql,'AS funding_amt')!==false) return array('contract_amt'=>'1208400.00','funding_amt'=>$this->funding);
         if (strpos($sql,'AS f_total_amt FROM dbo.sp_tor_contract')!==false) return array('f_total_amt'=>'1208400.00');
         if (strpos($sql,'SELECT sp_tor_hdr_period_id')===0) return $this->exists?array('sp_tor_hdr_period_id'=>34):false;
         return array('used'=>$this->used);
@@ -35,6 +38,19 @@ periodCheck(strpos($db->calls[0][0], 'CONVERT(varchar(40),CAST(f_total_amt AS de
 $sumQueries=array_filter($db->calls,function($call){return strpos($call[0],' AS used FROM')!==false;});
 foreach($sumQueries as $call) periodCheck(strpos($call[0],'SUM(CAST(f_total_amt AS decimal(28,2)))')!==false);
 echo "PASS: exact limit, excess cent, edit exclusion, copy counted, invalid scope/amount and transaction locks\n";
+$request=array('sp_tor_contract_id'=>44,'f_total_amt'=>'100.00');
+$db->used='100.00';$db->funding='200.00';
+periodCheck(projectPeriodBudgetError($db,$request)===null);
+$request['f_total_amt']='100.01';
+periodCheck(projectPeriodBudgetError($db,$request)!==null);
+$db->funding='0.00';$request['f_total_amt']='0.01';
+periodCheck(projectPeriodBudgetError($db,$request)!==null);
+$db->funding='9999999.00';$db->used='1208400.00';
+periodCheck(projectPeriodBudgetError($db,$request)!==null); // Contract ceiling remains in force.
+$request=array('sp_tor_contract_id'=>44,'sp_tor_hdr_period_id'=>34,'copy_contract_dtl'=>'save','f_total_amt'=>'100.00');
+$db->funding='200.00';$db->used='100.00';
+periodCheck(projectPeriodBudgetError($db,$request)===null);
+echo "PASS: actual funding ceiling, zero funding, contract cap and edit exclusion\n";
 if ($workspace==='procure') {
     $request['f_total_amt']='9999999.00';$request['i_project_advance_pay']='1';
     periodCheck(projectPeriodBudgetError($db,$request)===null);

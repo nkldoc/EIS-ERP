@@ -12,7 +12,7 @@ function projectOverlapRows($db, $contractId, $childId = 0) {
         INNER JOIN dbo.sp_tor_contract c ON (c.dc_cost_id=o.dc_cost_id OR EXISTS (
             SELECT 1 FROM dbo.sp_tor_contract child
             WHERE child.parent_id=c.sp_tor_contract_id AND child.i_enabled=1
-              AND child.c_overlap=o.c_code_ref))
+              AND (child.c_overlap=o.c_code_ref OR child.c_overlap2=o.c_code_ref)))
         OUTER APPLY (SELECT SUM(ISNULL(r.f_amt,0)) AS reserved
             FROM " . DB_NMU_EIS . "vw_bg_reserve_overlap r
             WHERE r.c_code_overlap=o.c_code_ref AND
@@ -32,6 +32,25 @@ function projectOverlapRows($db, $contractId, $childId = 0) {
             WHERE h.i_enable=1 AND d.c_booking=o.c_code_ref) w
         WHERE c.sp_tor_contract_id=? AND c.i_enabled=1 AND (?=1 OR c.dc_cost_id=?)
         ORDER BY o.i_year DESC,o.c_code_ref", array((int)$childId, $contractId, $admin ? 1 : 0, (int)($_SESSION['dc_cost_id'] ?? 0)));
+}
+
+// Keep saved references usable even when their budget ledger row is unavailable.
+// New choices still have to belong to the scoped selector; never validate balances here.
+function projectOverlapSelection($db, $rows, $parentId, $childId, $code) {
+    if ($code === '') return null;
+    foreach ($rows as $row) if ((string)$row['c_code_ref'] === $code) return $row;
+    if (!$childId || empty($_SESSION['user_id'])) return null;
+    $stmt = $db->QueryParam("SELECT CASE WHEN child.c_overlap=? THEN child.bg_budget_dtl_overlap_id ELSE NULL END AS id,
+        CASE WHEN child.c_overlap=? THEN child.i_yyyy_overlap ELSE child.i_yyyy_overlap2 END AS i_year
+        FROM dbo.sp_tor_contract child
+        INNER JOIN dbo.sp_tor_contract parent ON parent.sp_tor_contract_id=child.parent_id
+        WHERE child.sp_tor_contract_id=? AND parent.sp_tor_contract_id=?
+        AND child.i_enabled=1 AND parent.i_enabled=1
+        AND (?=1 OR parent.dc_cost_id=?) AND (child.c_overlap=? OR child.c_overlap2=?)",
+        array($code, $code, (int)$childId, (int)$parentId, (int)($_SESSION['dc_center_user'] ?? 0) === 1 ? 1 : 0,
+            (int)($_SESSION['dc_cost_id'] ?? 0), $code, $code));
+    $saved = $stmt ? $db->Fetch($stmt) : null;
+    return $saved ? array('id'=>$saved['id'], 'c_code_ref'=>$code, 'i_year'=>$saved['i_year']) : null;
 }
 
 function projectOverlapCents($value) {

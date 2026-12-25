@@ -3623,7 +3623,9 @@ switch ($mode) {
         // echo $sqlMain .'/*'; echo $_REQUEST['sp_tor_contract_id']; echo '*/'; exit; dtl_period_count i_hire_type
 
         $stmt = $db->QueryParam($sqlMain, array($_REQUEST['sp_tor_contract_id']));
-        $check = $db->GetDataBySQL("select  f_total_amt as f_total_con from sp_tor_contract  a  where  a.sp_tor_contract_id =  " . sqlInt($_REQUEST['sp_tor_contract_id']) . "", array($_REQUEST["sp_tor_contract_id"]));
+        require_once __DIR__ . '/projectPeriodBudget.php';
+        $fundingLimit = projectPeriodFundingLimit($db,(int)$_REQUEST['sp_tor_contract_id'],3);
+        $check = $fundingLimit === null ? 0 : $fundingLimit / 100;
 
         $i = @$start + 1;
         while ($row = $db->Fetch($stmt)) {
@@ -3674,6 +3676,7 @@ switch ($mode) {
         );
         ${$root}[] = array(
             "no" => 9998,
+            "period_limit" => number_format($check,2,".",""),
             "f_total_amt" => "<span style='font-weight:bold;color:green;'>" . number_format($check, 2) . "</span>"
         );
         ${$root}[] = array(

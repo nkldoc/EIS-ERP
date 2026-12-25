@@ -2492,12 +2492,16 @@ Ext.projectPeriodBudgetMessage = function (contract) {
     return /^\d+(\.\d{1,2})?$/.test(text) ? Math.round(Number(text) * 100) : NaN;
   };
   var amount = cents(Ext.getCmp("f_total_amtID").getValue());
-  var limit = cents(contract.get("f_total_amt"));
+  var limit = NaN;
   var periodId = Number(Ext.getCmp("hdr_periodID").getValue());
   var copy = Ext.getCmp("copy_contract_dtl_id").getValue();
   var editing = periodId > 0 && copy && copy.inputValue === "save";
   var used = 0, held = 0;
   Ext.getCmp("grid-periodID").getStore().each(function (row) {
+    if (Number(row.get("no")) === 9998) {
+      var funding = row.get("period_limit");
+      limit = cents(funding == null || funding === "" ? String(row.get("f_total_amt") || "").replace(/<[^>]*>/g, "") : funding);
+    }
     if (editing && Number(row.get("id")) === periodId) held = cents(row.get("f_total_amt"));
     if (Number(row.get("id")) > 0 && Number(row.get("no")) < 9997 && !(editing && Number(row.get("id")) === periodId)) {
       used += cents(row.get("f_total_amt"));
@@ -2507,14 +2511,15 @@ Ext.projectPeriodBudgetMessage = function (contract) {
   if (balance && isFinite(limit) && isFinite(used) && isFinite(held)) {
     var money = function (value) { return Ext.util.Format.number(value/100,"0,000.00"); };
     balance.setValue(editing ? "คงเหลือ " + money(limit-used-held) + " + ยอดเดิมงวดนี้ " + money(held) +
-      " = แก้ไขได้สูงสุด " + money(limit-used) + " บาท" : "บันทึกได้สูงสุด " + money(limit-used) + " บาท");
+      " = แก้ไขได้สูงสุด " + money(Math.max(0,limit-used)) + " บาท" : "บันทึกได้สูงสุด " + money(Math.max(0,limit-used)) + " บาท (ไม่เกินยอดใบกันหรือยอดจองเงิน)");
   }
-  if (!isFinite(amount) || !isFinite(limit) || !isFinite(used)) return "กรุณาระบุวงเงินในงวดให้ถูกต้อง";
+  if (!isFinite(amount)) return "กรุณาระบุวงเงินในงวดให้ถูกต้อง";
   if (Ext.getCmp("i_project_advance_payID") && Ext.getCmp("i_project_advance_payID").getValue()) {
     if (balance) balance.setValue("ใช้เงินทดรองจ่าย: ไม่ต้องจองเงิน สามารถผ่านรายการได้");
     return true;
   }
-  return used + amount <= limit ? true : "วงเงินงวดรวมเกินวงเงินสีเขียว บันทึกได้อีกไม่เกิน " + Ext.util.Format.number(Math.max(0,limit-used)/100,"0,000.00") + " บาท";
+  if (!isFinite(limit) || !isFinite(used)) return "กรุณาระบุวงเงินในงวดให้ถูกต้อง";
+  return used + amount <= limit ? true : "วงเงินงวดรวมเกินยอดใบกันหรือยอดจองเงิน บันทึกได้อีกไม่เกิน " + Ext.util.Format.number(Math.max(0,limit-used)/100,"0,000.00") + " บาท";
 };
 function win_hdr_period(rec, event) {
   var tabs = new Ext.FormPanel({
@@ -3945,6 +3950,53 @@ Ext.showProjectRemain = function () {
 };
 // หน้าต่าง "จองเงิน" ของ PO ย่อย: แสดงแหล่งเงินที่จะใช้จองจริง (ของ PO ย่อย ไม่ใช่ของโครงการหลัก)
 // แล้วเปลี่ยนตามแผนงบประมาณของรหัสงบประมาณ + ปีงบของ PO ย่อย ถ้าแผนมีแหล่งเงินเดียว
+Ext.reserveProjectOverlap = function (slot, button) {
+  var form = Ext.getCmp("frm-contract-project").getForm();
+  var id = Number(form.findField("sp_tor_contract_pro_id").getValue());
+  var combo = Ext.getCmp(slot === 1 ? "project_overlap_codeID" : "project_overlap_code2ID");
+  var code = combo.getValue();
+  if (!id || !code) { Ext.Msg.alert("Warning", "กรุณาบันทึกสัญญาย่อยและเลือกใบกันก่อนจองเงิน"); return; }
+  button.disable();
+  var unlock = function () { if (!button.isDestroyed) button.enable(); };
+  var failure = function () { unlock(); Ext.Msg.alert("Warning", "บันทึกจองใบกันไม่สำเร็จ กรุณาลองใหม่"); };
+  Ext.Ajax.request({
+    url: "tor/api/projectOverlapReservation.php", method: "GET", params: {mode: "LIST", id: id},
+    success: function (response) {
+      var data;
+      try { data = Ext.decode(response.responseText); } catch (error) { failure(); return; }
+      if (!data.success) { unlock(); Ext.Msg.alert("Warning", data.msg); return; }
+      var existing = null, used = 0;
+      Ext.each(data.rows || [], function (row) {
+        if (row.c_code_overlap === code) existing = row;
+        else used += Number(row.f_amt) || 0;
+      });
+      var amount = existing ? existing.f_amt : Math.max(0, Number(data.f_total_amt) - used).toFixed(2);
+      Ext.Msg.prompt("บันทึกจองใบกันใบที่ " + slot, "ระบุยอดจองของใบกันนี้ (บาท)", function (answer, value) {
+        if (answer !== "ok") { unlock(); return; }
+        var save = function (confirmed) {
+          Ext.Ajax.request({
+            url: "tor/api/projectOverlapReservation.php", method: "POST",
+            params: {mode: "RESERVE", id: id, slot: slot, code: code, amount: value, csrf_token: data.csrf_token, confirmed: confirmed ? 1 : 0},
+            success: function (result) {
+              var json;
+              try { json = Ext.decode(result.responseText); } catch (error) { failure(); return; }
+              if (json.needs_confirmation) {
+                Ext.Msg.confirm("Warning", json.msg, function (answer) { if (answer === "yes") save(true); else unlock(); });
+                return;
+              }
+              unlock();
+              Ext.Msg.alert(json.success ? "Success" : "Warning", json.msg);
+              if (json.success && Ext.storeProject) Ext.storeProject.reload();
+            },
+            failure: failure
+          });
+        };
+        save(false);
+      }, null, false, amount);
+    },
+    failure: failure
+  });
+};
 Ext.updateProjectOverlap = function () {
   var combo = Ext.getCmp("project_overlap_codeID"), amount = Ext.getCmp("project_overlap_amountID");
   if (!combo || !amount) return;
@@ -3959,6 +4011,15 @@ Ext.updateProjectOverlap = function () {
     second.setVisible(active);
     second.setDisabled(!active);
   }
+  [1,2].forEach(function (slot) {
+    var group = Ext.getCmp("project_overlap_group" + slot + "ID");
+    var button = Ext.getCmp("project_overlap_reserve" + slot + "ID");
+    if (group) group.setVisible(active);
+    if (button) {
+      var mode = Ext.getCmp("mode-projectID");
+      button.setDisabled(!active || (mode && ["SHOW", "DETAIL", "DEL"].indexOf(mode.getValue()) >= 0));
+    }
+  });
   var annualRemain = Ext.getCmp("txt_project_remainID");
   if (annualRemain) annualRemain.setVisible(!active);
   if (combo.ownerCt) combo.ownerCt.doLayout();
@@ -4566,49 +4627,65 @@ formAdd = function (event, record) {
         },
       },
       {
-        xtype: "combo",
-        id: "project_overlap_codeID",
-        hiddenName: "project_overlap_code",
-        fieldLabel: "เลขที่ใบกันเหลื่อม",
-        width: 430,
-        mode: "local",
-        triggerAction: "all",
-        editable: false,
-        forceSelection: true,
-        hidden: true,
-        disabled: true,
-        valueField: "c_code_ref",
-        displayField: "display_text",
-        store: new Ext.data.JsonStore({
-          url: "tor/api/mnContractProject.php",
-          root: "data",
-          baseParams: {mode: "PROJECT_OVERLAP", sp_tor_contract_id: Ext.selectRow.get("sp_tor_contract_id")},
-          fields: ["id", "c_code_ref", "i_year", "amount", "remaining", "own_reserved", "available",
-            {name: "display_text", convert: function (value, row) {
-              return row.c_code_ref + " (" + (row.available == null ? "ไม่พบยอดเงิน" : Ext.util.Format.number(Number(row.available), "0,000.00") + " บาท") + ")";
-            }}]
-        }),
-        listeners: {select: function (combo, row) { Ext.showProjectOverlapAmount(row); }}
+        xtype: "buttongroup", id: "project_overlap_group1ID",
+        columns: 2,
+        fieldLabel: "เลขที่ใบกันเหลื่อม", hidden: true, frame: false, border: false,
+        items: [
+          {
+            xtype: "combo",
+            id: "project_overlap_codeID",
+            hiddenName: "project_overlap_code",
+            width: 430,
+            mode: "local",
+            triggerAction: "all",
+            editable: false,
+            forceSelection: true,
+            hidden: true,
+            disabled: true,
+            valueField: "c_code_ref",
+            displayField: "display_text",
+            store: new Ext.data.JsonStore({
+              url: "tor/api/mnContractProject.php",
+              root: "data",
+              baseParams: {mode: "PROJECT_OVERLAP", sp_tor_contract_id: Ext.selectRow.get("sp_tor_contract_id")},
+              fields: ["id", "c_code_ref", "i_year", "amount", "remaining", "own_reserved", "available",
+                {name: "display_text", convert: function (value, row) {
+                  return row.c_code_ref + " (" + (row.available == null ? "ไม่พบยอดเงิน" : Ext.util.Format.number(Number(row.available), "0,000.00") + " บาท") + ")";
+                }}]
+            }),
+            listeners: {select: function (combo, row) { Ext.showProjectOverlapAmount(row); }}
+          },
+          {xtype: "button", id: "project_overlap_reserve1ID", text: "บันทึกจองใบกัน 1",
+            handler: function (button) { Ext.reserveProjectOverlap(1, button); }}
+        ]
       },
       {
-        xtype: "combo",
-        id: "project_overlap_code2ID",
-        hiddenName: "c_ovlap2",
-        fieldLabel: "เลขที่ใบกันเหลื่อมใบที่ 2",
-        width: 430,
-        mode: "local",
-        triggerAction: "all",
-        editable: true,
-        forceSelection: true,
-        allowBlank: true,
-        hidden: true,
-        disabled: true,
-        valueField: "c_code_ref",
-        displayField: "display_text",
-        store: [],
-        listeners: {
-          afterrender: function () { this.bindStore(Ext.getCmp("project_overlap_codeID").getStore()); },
-        },
+        xtype: "buttongroup", id: "project_overlap_group2ID",
+        columns: 2,
+        fieldLabel: "เลขที่ใบกันเหลื่อมใบที่ 2", hidden: true, frame: false, border: false,
+        items: [
+          {
+            xtype: "combo",
+            id: "project_overlap_code2ID",
+            hiddenName: "c_ovlap2",
+            width: 430,
+            mode: "local",
+            triggerAction: "all",
+            editable: true,
+            forceSelection: true,
+            allowBlank: true,
+            hidden: true,
+            disabled: true,
+            valueField: "c_code_ref",
+            displayField: "display_text",
+            store: [],
+            listeners: {
+              afterrender: function () { this.bindStore(Ext.getCmp("project_overlap_codeID").getStore()); },
+            },
+          },
+          {xtype: "button", id: "project_overlap_reserve2ID", text: "บันทึกจองใบกัน 2",
+            handler: function (button) { Ext.reserveProjectOverlap(2, button); }}
+        ]
       },
       {
         xtype: "displayfield",
@@ -4990,6 +5067,41 @@ function d_doc_dateID_Change() {
 }
 /******/
 
+// Search history is isolated by workspace and signed-in account in this browser.
+Ext.projectSearchHistory = function (field, value) {
+  var userId = Ext.session && Ext.session.user_id;
+  if (!userId) return [];
+  var key = "eis:project-search:procure:" + userId + ":" + field;
+  try {
+    var rows = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(rows)) rows = [];
+    rows = rows.filter(function (item) { return typeof item === "string" && item.length > 0 && item.length <= 200; }).slice(0, 20);
+    if (value !== undefined) {
+      value = String(value || "").replace(/^\s+|\s+$/g, "").slice(0, 200);
+      if (value) {
+        rows = [value].concat(rows.filter(function (item) { return item !== value; })).slice(0, 20);
+        localStorage.setItem(key, JSON.stringify(rows));
+      }
+    }
+    return rows.map(function (item) { return [item]; });
+  } catch (error) { return []; }
+};
+Ext.projectSearchCombo = function (field, id, label) {
+  return {
+    xtype: "combo", fieldLabel: label, id: id, name: field,
+    mode: "local", triggerAction: "all", minChars: 0, queryDelay: 100,
+    forceSelection: false, editable: true, typeAhead: false,
+    valueField: "value", displayField: "value",
+    tpl: '<tpl for="."><div class="x-combo-list-item">{value:htmlEncode}</div></tpl>',
+    store: new Ext.data.SimpleStore({fields: ["value"], data: Ext.projectSearchHistory(field)})
+  };
+};
+Ext.rememberProjectSearch = function (field, id) {
+  var combo = Ext.getCmp(id);
+  var value = combo.getValue();
+  combo.getStore().loadData(Ext.projectSearchHistory(field, value));
+  combo.setValue(value);
+};
 Ext.AppUx = function (app, menu) {
   //...
   Ext.status = Ext.apply({
@@ -5880,7 +5992,9 @@ Ext.AppUx = function (app, menu) {
       }, //Permission i_read
       idProperty: "id",
       totalProperty: "totalCount",
+      listeners: {load: function () { Ext.projectPeriodBudgetMessage(); }},
       fields: [
+        { name: "period_limit" },
         { name: "no" },
         { name: "id" },
         { name: "dc_creditor_id" },
@@ -8185,14 +8299,7 @@ Ext.AppUx = function (app, menu) {
               layout: "form",
               border: false,
               items: [
-                {
-                  xtype: "textfield",
-                  //       height: 18,
-                  fieldLabel: "เลขที่สัญญา",
-                  id: "sc_codeID", // sd_tor_dateID sc_codeID sc_nameID searchEnabledID
-                  name: "c_code",
-                  value: "พวช.ซ.02005/2566",
-                },
+                Ext.projectSearchCombo("c_code", "sc_codeID", "เลขที่สัญญา"),
               ],
             },
             {
@@ -8200,12 +8307,7 @@ Ext.AppUx = function (app, menu) {
               layout: "form",
               border: false,
               items: [
-                {
-                  xtype: "textfield",
-                  fieldLabel: "ชื่อคู่สัญญา2",
-                  id: "sc_nameID",
-                  name: "c_name",
-                },
+                Ext.projectSearchCombo("c_name", "sc_nameID", "ชื่อคู่สัญญา2"),
               ],
             },
             {
@@ -8241,6 +8343,8 @@ Ext.AppUx = function (app, menu) {
             {
               text: "ค้นหา",
               handler: function () {
+                Ext.rememberProjectSearch("c_code", "sc_codeID");
+                Ext.rememberProjectSearch("c_name", "sc_nameID");
                 Ext.storeDtl.setBaseParam("mode", "LIST");
                 Ext.storeDtl.setBaseParam("act", "SEARCH");
                 // Ext.storeDtl.setBaseParam("d_tor_date", Ext.getCmp("sd_tor_dateID").getValue());

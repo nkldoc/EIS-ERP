@@ -1,7 +1,8 @@
 <?php
 // Isolated tests: no database connection or live writes.
 define('DB_NMU_EIS', 'NMU_EIS..');
-require __DIR__ . '/../public/procure/sp/tor/api/projectOverlap.php';
+$workspace = ($argv[1] ?? '') === 'supplies' ? 'supplies' : 'procure';
+require __DIR__ . '/../public/' . $workspace . '/sp/tor/api/projectOverlap.php';
 function expectSecondOverlap($value) { if (!$value) throw new Exception('Second overlap assertion failed'); }
 class SecondOverlapDb {
     public $rows = array();
@@ -13,11 +14,11 @@ class SecondOverlapDb {
 }
 $_SESSION = array('user_id'=>2, 'dc_cost_id'=>38);
 $db = new SecondOverlapDb();
-$source = file_get_contents(__DIR__ . '/../public/procure/sp/tor/api/mnContractProject.php');
+$source = file_get_contents(__DIR__ . '/../public/' . $workspace . '/sp/tor/api/mnContractProject.php');
 $start = strpos($source, '$projectOverlap = null;');
 $end = strpos($source, 'switch ($mode)', $start);
 $saveStart = strpos($source, 'if ($stmt && $stmt2 && $stmt3 && $projectOverlap)');
-$saveEnd = strpos($source, 'if ($stmt && $stmt2 && $stmt3) {', $saveStart);
+$saveEnd = strpos($source, $workspace === 'procure' ? 'if ($stmt && $stmt2 && $stmt3) {' : 'if ($stmt && $stmt2 && $stmt3 && in_array', $saveStart);
 foreach (array('ADD', 'EDIT') as $mode) {
     $_REQUEST = array('sp_tor_contract_id'=>77, 'sp_tor_contract_pro_id'=>88,
         'i_booking_bg'=>2, 'f_total_amt'=>'999999999.00', 'project_overlap_code'=>'FIRST', 'c_ovlap2'=>'SECOND');

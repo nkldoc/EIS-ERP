@@ -37,9 +37,8 @@ $end=strpos($source,'switch ($mode)', $start);
 $mode='EDIT';
 $_REQUEST=array('sp_tor_contract_pro_id'=>88,'i_booking_bg'=>2,'f_total_amt'=>'1,208,400.00','project_overlap_code'=>'69-102-03-1-1837');
 $db->rows=array(array('id'=>9,'c_code_ref'=>'69-102-03-1-1837','available'=>'1208400.0000'));
-if (($argv[1] ?? '') === 'invalid' || (($argv[1] ?? '') === 'insufficient' && $workspace !== 'procure')) {
-    if (($argv[1] ?? '') === 'invalid') $_REQUEST['project_overlap_code']='OTHER-DEPARTMENT';
-    else $_REQUEST['f_total_amt']='1,208,400.01';
+if (($argv[1] ?? '') === 'invalid') {
+    $_REQUEST['project_overlap_code']='OTHER-DEPARTMENT';
     ob_start();
     register_shutdown_function(function() use ($db) {
         $result=json_decode(ob_get_clean(),true);
@@ -48,7 +47,7 @@ if (($argv[1] ?? '') === 'invalid' || (($argv[1] ?? '') === 'insufficient' && $w
         echo "PASS: invalid selection rolls back before writes\n";
     });
 }
-if ($workspace === 'procure' && ($argv[1] ?? '') === 'insufficient') $_REQUEST['f_total_amt']='999999999.00';
+if (($argv[1] ?? '') === 'insufficient') $_REQUEST['f_total_amt']='999999999.00';
 eval(substr($source,$start,$end-$start));
 checkProjectOverlap($projectOverlap['id']===9);
 $start=strpos($source,'if ($stmt && $stmt2 && $stmt3 && $projectOverlap)');
@@ -56,9 +55,9 @@ $end=strpos($source,"if (\$stmt && \$stmt2 && \$stmt3".($workspace==='procure'?'
 $stmt=$stmt2=$stmt3=true;
 eval(substr($source,$start,$end-$start));
 $last=end($db->calls);
-checkProjectOverlap($last[1]===($workspace==='procure' ? array('69-102-03-1-1837',9,null,null,88) : array('69-102-03-1-1837',9,88)));
+checkProjectOverlap($last[1]===array('69-102-03-1-1837',9,null,null,88));
 $mode='ADD';$ret_id2=99;
 eval(substr($source,$start,$end-$start));
 $last=end($db->calls);
-checkProjectOverlap($last[1]===($workspace==='procure' ? array('69-102-03-1-1837',9,null,null,99) : array('69-102-03-1-1837',9,99)));
+checkProjectOverlap($last[1]===array('69-102-03-1-1837',9,null,null,99));
 echo "PASS: session/department scope, bound selection validation and ADD/EDIT persistence\n";

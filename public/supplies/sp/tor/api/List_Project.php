@@ -70,6 +70,7 @@ $i = 0;
                 , b.c_code as project_code
                 , b.sp_tor_contract_id 
                 , isnull(b.c_overlap,'') as c_overlap
+                , isnull(b.c_overlap2,'') as c_overlap2
                 -- A carryover selected during inspection belongs to that inspection, not the PO booking.
                 , isnull(STUFF((SELECT ', ' + used.c_overlap
                     FROM (SELECT DISTINCT LTRIM(RTRIM(ch.c_overlap)) AS c_overlap
@@ -128,6 +129,7 @@ $i = 0;
                 "dc_cost2_id" => intval(@$row["dc_cost2_id"]), 
                 "dc_cost2_idTxt" => $row["dc_cost2_idTxt"],
                 "c_overlap" => $row["c_overlap"], 
+                "c_overlap2" => $row["c_overlap2"],
                 "c_checking_overlap" => $row["c_checking_overlap"],
                 "project_code" => $row["project_code"],
                 "d_due_date" => $date->extDateBuddha($row["d_due_date"]),
