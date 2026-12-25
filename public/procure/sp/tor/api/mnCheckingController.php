@@ -33,6 +33,7 @@ $stmt = true;  // make sure defined for rollback check
 $stmt2 = true;
 $stmt3 = true;
 require_once __DIR__ . '/checkingLoanRepayment.php';
+require_once __DIR__ . '/checkingProjectAdvance.php';
 $BudgetYear = (date('m') > 9) ? date('Y') + 1 : date('Y');
 
 function upItemsStatus($data, $arr, $db) {
@@ -1926,7 +1927,9 @@ switch ($mode) {
         $disableAccountingJoin = $hasDisableAccounting
             ? " left join dbo.sp_check_period_disable_acc acc on c.sp_check_period_disable_acc_id = acc.sp_check_period_disable_acc_id and acc.i_enable = 1 "
             : " left join (SELECT CAST(NULL AS INT) AS i_status) acc ON 1 = 0 ";
+        $projectAdvanceSelect = checkingProjectAdvanceSelect($db,'d');
         $sqlMain = "select a.*
+        , {$projectAdvanceSelect} AS i_project_advance_pay
         , case when  bb.i_type_bg = 1 and isnull(b.i_overlap,0) =  0  then  1
             when  isnull(b.i_overlap,0) =  3  then 2
             when  isnull(b.i_overlap,0) =  2  then 3
@@ -2195,7 +2198,7 @@ switch ($mode) {
                     break;
                 // 3,4,5,6,99
             };
-            $i_chk_bgTxt = "<b style='color:#06e7fe'>" . $i_chk_bgTxt . "</b>";
+            $i_chk_bgTxt = "<b style='color:#c00;font-weight:bold'>" . (!empty($row['i_project_advance_pay']) ? 'ใช้เงินทดรองจ่าย (ไม่ต้องจองเงิน)' : $i_chk_bgTxt) . "</b>";
             // i_send_gl_dr
             // po_working_hdr_id_edit
             $subSql = "select top 1 "
@@ -2267,6 +2270,8 @@ switch ($mode) {
                 "no" => $i++,
                 "id" => intVal($row["sp_tor_hdr_period_id"]),
                 "i_chk_bg" => intval($row["i_chk_bg"]),
+                "i_project_advance_pay" => (bool)$row["i_project_advance_pay"],
+                "advance_issue_token" => checkingProjectAdvanceToken($_SESSION,$row["sp_check_period_hdr_id"]),
                 "i_register" => intval($row["i_register"]),
                 "onePeriodOneBgBudget" => $onePeriodOneBgBudget,
                 "c_egp_no" => $row["c_egp_no"],
@@ -2366,7 +2371,9 @@ switch ($mode) {
         $root = "data";
         $data = array();
         $con = '';
+        $projectAdvanceSelect = checkingProjectAdvanceSelect($db,'f');
         $sqlMain = "SELECT DISTINCT a.c_arrive_code,a.i_is_waiting,a.i_status_checking ,a.sp_check_period_hdr_id
+                        , {$projectAdvanceSelect} AS i_project_advance_pay
                         , b.sp_tor_hdr_period_id
                         , e.i_yyyy
                         , a.sp_tor_contract_id
@@ -2501,6 +2508,8 @@ switch ($mode) {
                 "no" => $i++,
                 "readOnly" => $readOnly,
                 "id" => intval($row["sp_check_period_hdr_id"]),
+                "i_project_advance_pay" => (bool)$row["i_project_advance_pay"],
+                "advance_issue_token" => checkingProjectAdvanceToken($_SESSION,$row["sp_check_period_hdr_id"]),
                 "sp_tor_id" => intval($row["sp_tor_id"]),
                 "i_product_type" => intval($row["i_product_type"]),
                 "sp_tor_contract_id" => intval($row["sp_tor_contract_id"]),
@@ -2522,7 +2531,7 @@ switch ($mode) {
                     ? max(intval($row['i_doc_duo']), intval($row['i_doc_duo_default']))
                     : intval($row['i_doc_duo']),
                 "i_transfer_of_rights" => intval($row["i_transfer_of_rights"]),
-                "i_reserve_pay" => intval($row["i_reserve_pay"]),
+                "i_reserve_pay" => !empty($row["i_project_advance_pay"]) ? 1 : intval($row["i_reserve_pay"]),
                 "i_loan_repayment" => intval($row["i_loan_repayment"] ?? 0),
                 "dc_creditor_transfer_id" => intval($row["dc_creditor_transfer_id"]),
                 "dc_bank_acc_creditor_id" => intval($row["dc_bank_acc_creditor_id"]),
@@ -3359,6 +3368,7 @@ switch ($mode) {
         }
 
         $ret_id = $data["id"];
+        if (checkingProjectAdvanceForCheck($db,$ret_id)) $data["i_reserve_pay"] = 1;
         $data["dc_user_update_id"] = $_SESSION["user_id"] ?? 0;
         $data["dc_user_update_cost_id"] = $_SESSION["dc_cost_id"] ?? 0;
         $data["d_update"] = date("Y-m-d H:i:s");

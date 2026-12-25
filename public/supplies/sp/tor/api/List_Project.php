@@ -69,12 +69,6 @@ $i = 0;
                 , a.c_code
                 , b.c_code as project_code
                 , b.sp_tor_contract_id 
-                , ISNULL(STUFF((SELECT ', ' + CONVERT(varchar(20),periodList.i_period)
-                    FROM (SELECT DISTINCT p.i_period FROM dbo.sp_tor_hdr_period p
-                          WHERE p.sp_tor_contract_id=b.sp_tor_contract_id
-                            AND p.i_enabled=1 AND p.i_period IS NOT NULL) periodList
-                    ORDER BY periodList.i_period
-                    FOR XML PATH(''),TYPE).value('.','nvarchar(max)'),1,2,''),'') AS period_numbers
                 , isnull(b.c_overlap,'') as c_overlap
                 , isnull(b.c_overlap2,'') as c_overlap2
                 -- A carryover selected during inspection belongs to that inspection, not the PO booking.
@@ -138,7 +132,6 @@ $i = 0;
                 "c_overlap2" => $row["c_overlap2"],
                 "c_checking_overlap" => $row["c_checking_overlap"],
                 "project_code" => $row["project_code"],
-                "period_numbers" => $row["period_numbers"],
                 "d_due_date" => $date->extDateBuddha($row["d_due_date"]),
                 "d_doc_date" => $date->extDateBuddha($row["d_doc_date"]),
                 "i_yyyy" => intval($row["i_yyyy"]), // i_yyyy dc_expense_budget_type_id po_expense_id

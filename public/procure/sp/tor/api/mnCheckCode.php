@@ -25,6 +25,31 @@ $stmt4 = true;
 $db->BeginTran();
 
 $id = sqlIdSafe($_REQUEST["sp_check_period_hdr_id"] ?? null);
+if ($mode === 'ISSUE_PROJECT_ADVANCE') {
+    require_once __DIR__.'/checkingProjectAdvance.php';
+    try {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new DomainException('กรุณาใช้คำสั่ง POST');
+        $advanceContext = checkingProjectAdvanceIssueContext($db,$_SESSION,$id,$_REQUEST['advance_issue_token'] ?? null);
+        if (!empty($advanceContext['c_code']) || !empty($advanceContext['ap_code']) || !empty($advanceContext['c_checking_code'])) {
+            if (!$db->CommitTran()) throw new RuntimeException('Cannot confirm existing AP');
+            echo json_encode(array('success'=>true,'msg'=>'รายการนี้ออกเลข AP แล้ว','id'=>$id),JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        foreach (array('sp_tor_contract_id','dc_cost_id','dc_cost_origin_id','d_checking_date','i_product_type','i_is_warranty') as $field) {
+            $_REQUEST[$field] = $advanceContext[$field];
+            $data[$field] = $advanceContext[$field];
+        }
+        $advanceFlagSaved = $db->QueryParam("UPDATE dbo.sp_check_period_hdr SET i_reserve_pay=1,
+            dc_user_update_id=?,dc_user_update_cost_id=?,d_update=GETDATE() WHERE sp_check_period_hdr_id=?",
+            array($_SESSION['user_id'],$_SESSION['dc_cost_id'],$id));
+        if (!$advanceFlagSaved) throw new RuntimeException('Cannot save advance payment status');
+        $mode = 'GENCODECHECKING';
+    } catch (Throwable $error) {
+        $db->RollBackTran();
+        echo json_encode(array('success'=>false,'msg'=>$error instanceof DomainException ? $error->getMessage() : 'ตรวจสอบเงินทดรองจ่ายไม่สำเร็จ'),JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
 function RunStatusPeriod($period_status = null,$period_id=null) {
     global $db; 
     

@@ -50,7 +50,7 @@ $fields = array(
         'i_type_transfer' => array('รูปแบบการจ่าย', 'choice', 'ข้อมูลตรวจรับ', array(1 => 'โอนจ่าย', 2 => 'เช็คจ่าย')),
         'i_doc_duo' => array('ใบเบิกแบบคู่', 'choice', 'ข้อมูลตรวจรับ', array(0 => 'ไม่ใช่', 1 => 'ใช่')),
         'i_transfer_of_rights' => array('โอนสิทธิ์', 'choice', 'ข้อมูลตรวจรับ', array(0 => 'ไม่ใช่', 1 => 'ใช่')),
-        'i_reserve_pay' => array('ผู้ทดรองจ่าย', 'choice', 'ข้อมูลตรวจรับ', array(0 => 'ไม่ใช่', 1 => 'ใช่')),
+        'i_reserve_pay' => array('เงินทดรองจ่าย', 'choice', 'ข้อมูลตรวจรับ', array(0 => 'ไม่ใช่', 1 => 'ใช่')),
         'c_reason' => array('หมายเหตุการตรวจรับ', 'text', 'ข้อมูลตรวจรับ'),
         'f_total' => array('จำนวนเงินรวม VAT', 'money', 'เงิน / ภาษี'),
         'f_total_add_vat_amt' => array('จำนวนเงินก่อน VAT', 'money', 'เงิน / ภาษี'),

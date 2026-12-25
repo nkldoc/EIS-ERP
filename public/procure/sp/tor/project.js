@@ -3231,7 +3231,9 @@ function win_hdr_period(rec, event) {
             id: "i_peridDetail",
             renderer: function (value, metaData, record, row, col, store, gridView) {
               if (record.get("no") > 9996) return "";
-              else return "<button style='font-size:10px;'>รายละเอียดของในงวด </button>";
+              var period = record.get("i_period");
+              var periodLabel = period == null || period === "" ? "" : " งวดที่ " + Ext.util.Format.htmlEncode(String(period));
+              return "<button style='font-size:10px;'>รายละเอียด" + periodLabel + "</button>";
             },
           },
           {
@@ -6127,7 +6129,6 @@ Ext.AppUx = function (app, menu) {
       idProperty: "id",
       totalProperty: "totalCount",
       fields: [
-        { name: "period_numbers" },
         { name: "no" },
         { name: "id" },
         { name: "sp_tor_pro_id" },
@@ -7819,36 +7820,31 @@ Ext.AppUx = function (app, menu) {
                       },
                     },
                     {
-                      header: "งวด/งบประมาณ/ใบกันเหลื่อม",
+                      header: "งบประมาณ/ใบกันเหลื่อม",
                       align: "left",
                       dataIndex: "id",
-                      width: 230,
+                      width: 150,
                       id: "hdrProjectBooking",
                       renderer: function (value, metaData, record, row, col, store, gridView) {
-                        var periodNumbers = String(record.get("period_numbers") || "");
-                        var bookingText = function (status) {
-                          if (!periodNumbers) return status;
-                          return '<div style="white-space:normal;">งวด ' + Ext.util.Format.htmlEncode(periodNumbers) + '<br>' + status + '</div>';
-                        };
                         if (record.get("no") === 9999) {
                           return "";
                         } else if (record.get("i_project_advance_pay")) {
-                          return bookingText("เงินทดรองจ่าย (ไม่ต้องจองเงิน)");
+                          return "เงินทดรองจ่าย (ไม่ต้องจองเงิน)";
                         } else if (Number(record.get("i_booking_bg")) === 3) {
-                          return bookingText(record.get("bg_reserve_money1_id") > 0 ? "จองเงินประจำปีแล้ว / ใช้กันเหลื่อมร่วม" : "<button style='font-size:10px;'>จองเงินประจำปี (ใช้ร่วมกับกันเหลื่อม)</button>");
+                          return record.get("bg_reserve_money1_id") > 0 ? "จองเงินประจำปีแล้ว / ใช้กันเหลื่อมร่วม" : "<button style='font-size:10px;'>จองเงินประจำปี (ใช้ร่วมกับกันเหลื่อม)</button>";
                         } else if (record.get("i_booking_bg") === 1) {
                           if (record.get("bg_reserve_money1_id") > 0) {
-                            return bookingText("จองแล้ว");
+                            return "จองแล้ว";
                           } else {
-                            return bookingText("<button style='font-size:10px;'>จองเงิน</button>");
+                            return "<button style='font-size:10px;'>จองเงิน</button>";
                           }
                         } else {
                           if (record.get("i_overlap") === 1) {
-                            return bookingText("<button style='font-size:10px;'>" + record.get("c_overlap") + "</button>");
+                            return "<button style='font-size:10px;'>" + record.get("c_overlap") + "</button>";
                           } else if (record.get("i_overlap") === 2) {
-                            return bookingText(record.get("c_overlap") + " จองแล้ว");
+                            return record.get("c_overlap") + " จองแล้ว";
                           } else {
-                            return bookingText("<button style='font-size:10px;'>เลขใบกันเหลื่อม </button>");
+                            return "<button style='font-size:10px;'>เลขใบกันเหลื่อม </button>";
                           }
                         }
                       },

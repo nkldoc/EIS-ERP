@@ -340,7 +340,7 @@
             ['เลขที่ใบกันเงินเหลื่อมปี', check.resolved_overlap_code || check.c_overlap || 'ไม่ระบุ'],
             ['ใบเบิกแบบคู่', check.i_doc_duo, 'yesno'],
             ['โอนสิทธิ์', check.i_transfer_of_rights, 'yesno'],
-            ['ผู้ทดรองจ่าย', check.i_reserve_pay, 'yesno'],
+            ['เงินทดรองจ่าย', check.i_reserve_pay, 'yesno'],
             ['จ่ายให้', check.payee_name],
             ['รูปแบบการจ่าย', Number(check.i_type_transfer) === 1 ? 'โอนจ่าย' : (Number(check.i_type_transfer) === 2 ? 'เช็คจ่าย' : null)],
             ['โดยมอบให้', check.transfer_name],

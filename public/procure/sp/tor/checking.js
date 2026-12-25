@@ -1,3 +1,32 @@
+Ext.checkingUsesProjectAdvance = function (record) {
+    var data = record && record.data ? record.data : record;
+    return !!data && (data.i_project_advance_pay === true || Number(data.i_project_advance_pay) === 1);
+};
+Ext.issueProjectAdvance = function (record) {
+    if (!Ext.checkingUsesProjectAdvance(record)) return false;
+    var data = record.data || record;
+    Ext.Ajax.request({
+        url: "tor/api/mnCheckCode.php", method: "POST",
+        params: {mode: "ISSUE_PROJECT_ADVANCE", sp_check_period_hdr_id: data.sp_check_period_hdr_id || data.id, advance_issue_token: data.advance_issue_token},
+        success: function (response) {
+            var result;
+            try { result = Ext.decode(response.responseText); } catch (error) { result = {success:false,msg:"อ่านผลการออกเลข AP ไม่สำเร็จ"}; }
+            var win = Ext.getCmp("winPeriodHdrID");
+            if (win && win.getEl()) win.getEl().unmask();
+            if (result.success === true || result.success === "Success") {
+                if (Ext.storeDtl) Ext.storeDtl.reload();
+                Ext.Msg.alert("สำเร็จ", "ใช้เงินทดรองจ่าย: ออกเลข AP แล้วโดยไม่จองเงิน");
+                if (win) win.destroy();
+            } else Ext.Msg.alert("แจ้งเตือน", result.msg || "ออกเลข AP ไม่สำเร็จ");
+        },
+        failure: function () {
+            var win = Ext.getCmp("winPeriodHdrID");
+            if (win && win.getEl()) win.getEl().unmask();
+            Ext.Msg.alert("แจ้งเตือน", "ออกเลข AP ไม่สำเร็จ กรุณาลองใหม่");
+        }
+    });
+    return true;
+};
 Ext.checkingYearFromDate = function (value) {
     if (!(value instanceof Date) || isNaN(value.getTime())) return null;
     return value.getFullYear() + (value.getMonth() >= 9 ? 1 : 0);
@@ -2253,7 +2282,7 @@ Ext.uiConfirmVat = (rec) => {
                                                                 if (Ext.not_equal == 1) {
                                                                         //  msg += "<span style='white-space: nowrap;'>- กรุณาตั้งหนี้ค่าใช้ค่าให้กับพอดีวงเงิน</span><br>";
                                                                 }
-                                                                if (Ext.sum_minus == 1) {
+                                                                if (Ext.sum_minus == 1 && !Ext.checkingUsesProjectAdvance(Ext.selectRow)) {
                                                                         msg += "<span style='white-space: nowrap;'>- วงเงินแหล่งเงินไม่เพียงพอ</span><br>";
                                                                 }
                                                                 if (msg == "") {
@@ -6559,6 +6588,7 @@ Ext.c_overlap_close = function (rec, event, edit) {
         });
 };
 Ext.getMoney = function (rs) {
+        if (Ext.issueProjectAdvance(rs)) return;
         if (Ext.perioidHdr.data.i_type_bg == 8) {
                 if (Ext.perioidHdr.data.i_period == 1 || (Ext.perioidHdr.data.pr_bg_reserve_money1_id == 0 && Ext.perioidHdr.data.request_money_income != 2 && Ext.perioidHdr.data.bg_reserve_money_id == 0)) {
                         Ext.genLink_type_bg(rs, 1);
@@ -11607,6 +11637,8 @@ Ext.AppUx = function (app, menu) {
                         {
                                 name: "i_chk_bg",
                         },
+                {name: "i_project_advance_pay", type: "boolean"},
+                {name: "advance_issue_token"},
                         {
                                 name: "dc_cost_id2",
                         },
@@ -11818,6 +11850,8 @@ Ext.AppUx = function (app, menu) {
                 idProperty: "id",
                 totalProperty: "totalCount",
                 fields: [
+                        {name: "i_project_advance_pay", type: "boolean"},
+                        {name: "advance_issue_token"},
                         { name: "no" },
                         { name: "id" },
                         { name: "i_yyyy" },
@@ -15315,6 +15349,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                 fieldLabel: "การใช้เงิน",
                                                                                                 id: "i_chk_bgTxtID",
                                                                                                 name: "i_chk_bgTxt",
+                                                                                                style: "color:#c00;font-weight:bold;",
                                                                                                 // value: "ปี",
                                                                                         },
                                                                                         new Ext.form.ComboBox({
@@ -15803,7 +15838,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                 id: "i_reserve_pay",
                                                                                                                 width: 125,
                                                                                                                 margins: "0 8 0 0",
-                                                                                                                boxLabel: "<b style='color: purple ; font-size: 12px;'>ผู้ทดรองจ่าย</b>",
+                                                                                                                boxLabel: "<b style='color:#c00;font-weight:bold;font-size:12px;'>เงินทดรองจ่าย</b>",
                                                                                                                 inputValue: 1,
                                                                                                                 // disabled: Ext.selectRow.data.c_checking_code != null ? true : false,
                                                                                                                 checked: false,
@@ -17812,7 +17847,7 @@ Ext.AppUx = function (app, menu) {
                                                         } //End IF
 
                                                         console.log("Edit_bg", Ext.arrEdit);
-                                                        if (Ext.arrEdit.includes("Edit_bg")) {
+                                                        if (Ext.arrEdit.includes("Edit_bg") && !Ext.checkingUsesProjectAdvance(Ext.selectRow)) {
                                                                 Ext.getCmp("winPeriodHdrID").getEl().mask("Please wait...", "x-mask-loading");
                                                                 console.log("c_overlap_close 1");
                                                                 Ext.c_overlap_close(Ext.selectRow.data, "c_overlap_book", "edit_bg");
@@ -17912,7 +17947,7 @@ Ext.AppUx = function (app, menu) {
                                                                         }
                                                                         var yearField = Ext.getCmp("i_yyyy_overlapID");
                                                                         var bookingField = Ext.getCmp("c_bookingID");
-                                                                        if (Number(Ext.selectRow.data.i_chk_bg) === 1) {
+                                                                        if (Number(Ext.selectRow.data.i_chk_bg) === 1 && !Ext.checkingUsesProjectAdvance(Ext.selectRow)) {
                                                                                 msg += Ext.checkingBudgetYearError(yearField ? yearField.getValue() : null,
                                                                                     Ext.checkingYearFromDate(Ext.getCmp("d_checking_dateID").getValue()),
                                                                                     bookingField ? bookingField.getValue() : null);
@@ -17995,6 +18030,7 @@ Ext.AppUx = function (app, menu) {
                                                                                                                                                         // Ext.c_overlap_close(record, "c_overlap_close");
                                                                                                                                                         // return;
                                                                                                                                                         Ext.bookingOverall = function (record, txt, rs) {
+                                                                                                                                                                if (record && record[0] && Ext.issueProjectAdvance(record[0])) return true;
                                                                                                                                                                 Ext.selectRow.set("i_yyyy", parseInt(Ext.selectRow.get("i_yyyy")) - 1);
                                                                                                                                                                 rec = record[0].data;
                                                                                                                                                                 if ([1, 5, 6, 7].includes(rec.i_type_bg) && rec.i_overlap == 0) {
