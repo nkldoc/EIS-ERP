@@ -28,14 +28,26 @@ function projectReservationRows($db, $system, $id) {
     return $rows;
 }
 
-function projectReservationSave($db, $session, $system, $request) {
+function projectReservationSave($db, $session, $system, $request, $saveSelection = false) {
     $id = (int)($request['id'] ?? 0);
     $slot = (int)($request['slot'] ?? 0);
     if (!in_array($slot, array(1,2), true)) throw new DomainException('กรุณาระบุใบกันใบที่ 1 หรือ 2');
     $contract = projectReservationContract($db,$session,$id);
-    $code = trim((string)$contract[$slot === 1 ? 'c_overlap' : 'c_overlap2']);
-    if ($code === '' || $code !== trim((string)($request['code'] ?? ''))) throw new DomainException('กรุณาบันทึกเลขใบกันในสัญญาย่อยก่อนจองเงิน');
-    if ($contract['c_overlap'] === $contract['c_overlap2']) throw new DomainException('ใบกันใบที่ 1 และ 2 ต้องไม่ซ้ำกัน');
+    $savedCode = trim((string)$contract[$slot === 1 ? 'c_overlap' : 'c_overlap2']);
+    $code = trim((string)($request['code'] ?? ''));
+    $selectedDocument = null;
+    $scopedRows = null;
+    if ($saveSelection) {
+        $scopedRows = array();
+        $selectionStmt = projectOverlapRows($db,(int)$contract['parent_id'],$id);
+        while ($selectionStmt && $row = $db->Fetch($selectionStmt)) $scopedRows[] = $row;
+        if ($selectionStmt) $db->FreeSTMT($selectionStmt);
+        $selectedDocument = projectOverlapSelection($db,$scopedRows,(int)$contract['parent_id'],$id,$code);
+        if (!$selectedDocument) throw new DomainException('กรุณาเลือกใบกันที่อยู่ในขอบเขตหน่วยงานของสัญญา');
+    } elseif ($code === '' || $code !== $savedCode) {
+        throw new DomainException('กรุณาบันทึกเลขใบกันในสัญญาย่อยก่อนจองเงิน');
+    }
+    if ($code === trim((string)$contract[$slot === 1 ? 'c_overlap2' : 'c_overlap'])) throw new DomainException('ใบกันใบที่ 1 และ 2 ต้องไม่ซ้ำกัน');
     $amount = projectOverlapCents($request['amount'] ?? '');
     $limit = projectOverlapCents($contract['f_total_amt']);
     if ($amount === null || $amount <= 0 || $limit === null) throw new DomainException('กรุณาระบุยอดจองมากกว่า 0 ให้ถูกต้อง');
@@ -51,6 +63,9 @@ function projectReservationSave($db, $session, $system, $request) {
         $total += $annualCents;
     }
     foreach ($rows as $row) {
+        if ($saveSelection && $savedCode !== '' && $savedCode !== $code && $row['c_code_overlap'] === $savedCode) {
+            throw new DomainException('ใบกันเดิมมีรายการจองอยู่ กรุณายกเลิกรายการจองเดิมก่อนเปลี่ยนเลขใบกัน');
+        }
         if ($row['c_code_overlap'] === $code) {
             if ($existing || (int)$row['i_reserve'] !== 2 || (int)$row['chk_id'] > 0 || (int)$row['i_finish'] === 1) {
                 throw new DomainException('ใบกันนี้มีรายการซ้ำหรือถูกใช้ตรวจรับแล้ว กรุณาตรวจสอบรายการจองเดิม');
@@ -64,14 +79,18 @@ function projectReservationSave($db, $session, $system, $request) {
     }
     $warnings = array();
     if ($total > $limit) $warnings[] = 'ยอดจองใบกันรวมเกินวงเงินสัญญาย่อย';
-    $balanceStmt = projectOverlapRows($db,(int)$contract['parent_id'],$id);
-    while ($balanceStmt && $balance = $db->Fetch($balanceStmt)) {
+    if ($scopedRows === null) {
+        $scopedRows = array();
+        $balanceStmt = projectOverlapRows($db,(int)$contract['parent_id'],$id);
+        while ($balanceStmt && $balance = $db->Fetch($balanceStmt)) $scopedRows[] = $balance;
+        if ($balanceStmt) $db->FreeSTMT($balanceStmt);
+    }
+    foreach ($scopedRows as $balance) {
         if ((string)$balance['c_code_ref'] === $code) {
             $available = projectOverlapCents($balance['available'] ?? '');
             if ($available !== null && $amount > $available) $warnings[] = 'ยอดเงินคงเหลือในใบกันไม่เพียงพอ';
         }
     }
-    if ($balanceStmt) $db->FreeSTMT($balanceStmt);
     if ($warnings && (string)($request['confirmed'] ?? '') !== '1') {
         return array('success'=>false,'needs_confirmation'=>true,'msg'=>implode('<br>',$warnings).' ต้องการบันทึกต่อหรือไม่?');
     }
@@ -99,8 +118,14 @@ function projectReservationSave($db, $session, $system, $request) {
     $link = $slot === 1 ? ',bg_reserve_overlap_id=?' : '';
     $params = array($session['user_id'],$session['dc_cost_id']);
     if ($slot === 1) $params[] = $reserveId;
+    if ($saveSelection) {
+        $link .= $slot === 1 ? ',c_overlap=?,i_yyyy_overlap=?,bg_budget_dtl_overlap_id=?' : ',c_overlap2=?,i_yyyy_overlap2=?';
+        $params[] = $code;
+        $params[] = $year;
+        if ($slot === 1) $params[] = $selectedDocument['id'];
+    }
     $params[] = $id;
     $db->QueryParam("UPDATE dbo.sp_tor_contract SET i_overlap=2,dc_user_update_id=?,dc_user_update_cost_id=?,d_update=GETDATE(){$link}
         WHERE sp_tor_contract_id=?",$params);
-    return array('success'=>true,'msg'=>'บันทึกจองใบกันเรียบร้อยแล้ว','bg_reserve_overlap_id'=>(int)$reserveId);
+    return array('success'=>true,'msg'=>'บันทึกจองใบกันเรียบร้อยแล้ว','bg_reserve_overlap_id'=>(int)$reserveId,'slot'=>$slot,'code'=>$code,'amount'=>$decimal);
 }

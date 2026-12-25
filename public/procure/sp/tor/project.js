@@ -2485,6 +2485,23 @@ if (Ext.selectRow != null) {
   expense_expire = Ext.po_expense_expire;
 }
 /*functi*/
+Ext.restoreProjectPeriodDepartment = function (combo) {
+  if (!combo || combo.isDestroyed) return;
+  var store = combo.getStore(), value = combo.getValue(), saved = combo.projectPeriodDepartment;
+  if (saved && saved.name && String(value) === String(saved.id) && store.findExact("id", String(value)) < 0) {
+    store.add(new store.recordType({id: String(saved.id), c_name: saved.name}));
+  }
+  combo.setValue(value);
+};
+Ext.initProjectPeriodDepartment = function (record) {
+  var combo = Ext.getCmp("project_period_receiving_departmentID");
+  if (!combo || combo.getStore() !== Ext.dc_cost_receiving || !record || typeof record.get !== "function") return;
+  var id = record.get("dc_cost2_id");
+  var name = record.get("receiving_department_name") || record.get("dc_cost2_idTxt");
+  combo.projectPeriodDepartment = {id: id, name: name};
+  combo.setValue(id);
+  Ext.restoreProjectPeriodDepartment(combo);
+};
 Ext.projectPeriodBudgetMessage = function (contract) {
   if (!Ext.getCmp("f_total_amtID") || !Ext.getCmp("hdr_periodID") || !Ext.getCmp("copy_contract_dtl_id") || !Ext.getCmp("grid-periodID")) return true;
   var cents = function (value) {
@@ -2966,7 +2983,7 @@ function win_hdr_period(rec, event) {
                 valueField: "id",
                 displayField: "c_name",
                 hiddenName: "dc_cost2_id",
-                id: "dc_cost2_idID",
+                id: "project_period_receiving_departmentID",
                 name: "c_cost2_name",
                 triggerAction: "all",
                 forceSelection: true,
@@ -2983,6 +3000,7 @@ function win_hdr_period(rec, event) {
                 listeners: {
                   afterrender: function () {
                     this.fn = function () {};
+                    Ext.initProjectPeriodDepartment(rec);
                   },
                   Change: function () {
                     this.fn();
@@ -3129,7 +3147,7 @@ function win_hdr_period(rec, event) {
               Ext.getCmp("frm-periodID").show();
               Ext.getCmp("copy_periodID").show();
               console.log(Ext.selectRow);
-              Ext.getCmp("dc_cost2_idID").setValue(Ext.selectRow.get("dc_cost2_id"));
+              Ext.initProjectPeriodDepartment(rec);
             },
           },
           buMonthly(rec, event),
@@ -3160,6 +3178,7 @@ function win_hdr_period(rec, event) {
                 Ext.getCmp("copy_periodID").show();
                 record.set("sp_tor_hdr_period_id", record.get("id"));
                 Ext.getCmp("frm-panel-periodID").getForm().loadRecord(record);
+                Ext.initProjectPeriodDepartment(record);
                 Ext.projectPeriodBudgetMessage(rec);
                 scrollPeriodFormToTop();
               } else if (columnIndex === grid.getColumnModel().getIndexById("i_peridEdit")) {
@@ -3171,6 +3190,7 @@ function win_hdr_period(rec, event) {
                 Ext.getCmp("copy_periodID").show();
                 record.set("sp_tor_hdr_period_id", record.get("id"));
                 Ext.getCmp("frm-panel-periodID").getForm().loadRecord(record);
+                Ext.initProjectPeriodDepartment(record);
                 Ext.projectPeriodBudgetMessage(rec);
                 scrollPeriodFormToTop();
                 //                }
@@ -3340,6 +3360,7 @@ function win_hdr_period(rec, event) {
       }
       if (selectedPeriodRecord != null) {
         periodTab.items.items[0].getForm().loadRecord(selectedPeriodRecord);
+        Ext.initProjectPeriodDepartment(selectedPeriodRecord);
       }
     },
   });
@@ -5402,7 +5423,7 @@ Ext.AppUx = function (app, menu) {
   Ext.dc_cost_receiving = new Ext.data.JsonStore({
     autoDestroy: false,
     autoLoad: true,
-    url: "api/All_PoWorkingImpHdr.php",
+    url: "/procure/sp/api/All_PoWorkingImpHdr",
     baseParams: {
       type: "dc_cost",
       scope: "owner",
@@ -5410,6 +5431,12 @@ Ext.AppUx = function (app, menu) {
     root: "data",
     idProperty: "id",
     fields: ["id", "c_code", "c_name"],
+    listeners: {
+      load: function (store) {
+        var combo = Ext.getCmp("project_period_receiving_departmentID");
+        if (combo && combo.getStore() === store) Ext.restoreProjectPeriodDepartment(combo);
+      },
+    },
   });
 
   Ext.dc_expense_budget_type = new Ext.data.JsonStore({
@@ -6100,6 +6127,7 @@ Ext.AppUx = function (app, menu) {
       idProperty: "id",
       totalProperty: "totalCount",
       fields: [
+        { name: "period_numbers" },
         { name: "no" },
         { name: "id" },
         { name: "sp_tor_pro_id" },
@@ -7791,31 +7819,36 @@ Ext.AppUx = function (app, menu) {
                       },
                     },
                     {
-                      header: "งบประมาณ/ใบกันเหลื่อม",
+                      header: "งวด/งบประมาณ/ใบกันเหลื่อม",
                       align: "left",
                       dataIndex: "id",
-                      width: 150,
+                      width: 230,
                       id: "hdrProjectBooking",
                       renderer: function (value, metaData, record, row, col, store, gridView) {
+                        var periodNumbers = String(record.get("period_numbers") || "");
+                        var bookingText = function (status) {
+                          if (!periodNumbers) return status;
+                          return '<div style="white-space:normal;">งวด ' + Ext.util.Format.htmlEncode(periodNumbers) + '<br>' + status + '</div>';
+                        };
                         if (record.get("no") === 9999) {
                           return "";
                         } else if (record.get("i_project_advance_pay")) {
-                          return "เงินทดรองจ่าย (ไม่ต้องจองเงิน)";
+                          return bookingText("เงินทดรองจ่าย (ไม่ต้องจองเงิน)");
                         } else if (Number(record.get("i_booking_bg")) === 3) {
-                          return record.get("bg_reserve_money1_id") > 0 ? "จองเงินประจำปีแล้ว / ใช้กันเหลื่อมร่วม" : "<button style='font-size:10px;'>จองเงินประจำปี (ใช้ร่วมกับกันเหลื่อม)</button>";
+                          return bookingText(record.get("bg_reserve_money1_id") > 0 ? "จองเงินประจำปีแล้ว / ใช้กันเหลื่อมร่วม" : "<button style='font-size:10px;'>จองเงินประจำปี (ใช้ร่วมกับกันเหลื่อม)</button>");
                         } else if (record.get("i_booking_bg") === 1) {
                           if (record.get("bg_reserve_money1_id") > 0) {
-                            return "จองแล้ว";
+                            return bookingText("จองแล้ว");
                           } else {
-                            return "<button style='font-size:10px;'>จองเงิน</button>";
+                            return bookingText("<button style='font-size:10px;'>จองเงิน</button>");
                           }
                         } else {
                           if (record.get("i_overlap") === 1) {
-                            return "<button style='font-size:10px;'>" + record.get("c_overlap") + "</button>";
+                            return bookingText("<button style='font-size:10px;'>" + record.get("c_overlap") + "</button>");
                           } else if (record.get("i_overlap") === 2) {
-                            return record.get("c_overlap") + " จองแล้ว";
+                            return bookingText(record.get("c_overlap") + " จองแล้ว");
                           } else {
-                            return "<button style='font-size:10px;'>เลขใบกันเหลื่อม </button>";
+                            return bookingText("<button style='font-size:10px;'>เลขใบกันเหลื่อม </button>");
                           }
                         }
                       },

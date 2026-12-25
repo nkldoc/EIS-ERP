@@ -3402,13 +3402,17 @@ Ext.reserveProjectOverlap = function (slot, button) {
       var data;
       try { data = Ext.decode(response.responseText); } catch (error) { failure(); return; }
       if (!data.success) { unlock(); Ext.Msg.alert("Warning", data.msg); return; }
-      var existing = null, used = 0;
+      var existing = null, document = null;
       Ext.each(data.rows || [], function (row) {
         if (row.c_code_overlap === code) existing = row;
-        else used += Number(row.f_amt) || 0;
       });
-      var amount = existing ? existing.f_amt : Math.max(0, Number(data.f_total_amt) - used).toFixed(2);
-      Ext.Msg.prompt("บันทึกจองใบกันใบที่ " + slot, "ระบุยอดจองของใบกันนี้ (บาท)", function (answer, value) {
+      Ext.each(data.documents || [], function (row) { if (row.c_code_ref === code) document = row; });
+      var documentAmount = document && (document.available != null ? document.available : document.amount);
+      var amount = existing ? existing.f_amt : documentAmount != null && isFinite(Number(documentAmount)) ? Math.max(0,Number(documentAmount)).toFixed(2) : "";
+      var promptLabel = "เลขที่ " + Ext.util.Format.htmlEncode(String(code)) + " | ระบุยอดจองของใบกันนี้ (บาท)";
+      if (document && document.amount != null) promptLabel += "<br>วงเงินใบกัน " + Ext.util.Format.number(Number(document.amount),"0,000.00") + " บาท";
+      if (document && document.available != null) promptLabel += " | ยอดใช้ได้ " + Ext.util.Format.number(Number(document.available),"0,000.00") + " บาท";
+      Ext.Msg.prompt("บันทึกจองใบกันใบที่ " + slot, promptLabel, function (answer, value) {
         if (answer !== "ok") { unlock(); return; }
         var save = function (confirmed) {
           Ext.Ajax.request({
@@ -3423,7 +3427,11 @@ Ext.reserveProjectOverlap = function (slot, button) {
               }
               unlock();
               Ext.Msg.alert(json.success ? "Success" : "Warning", json.msg);
-              if (json.success && Ext.storeProject) Ext.storeProject.reload();
+              if (json.success) {
+                if (Ext.storeProject) Ext.storeProject.reload();
+                var first = Ext.getCmp("project_overlap_codeID"), second = Ext.getCmp("project_overlap_code2ID");
+                if (first && second) Ext.loadProjectOverlap(first.getValue(), id, second.getValue());
+              }
             },
             failure: failure
           });
@@ -5450,6 +5458,7 @@ Ext.AppUx = function (app, menu) {
       idProperty: "id",
       totalProperty: "totalCount",
       fields: [
+        { name: "period_numbers" },
         { name: "no" },
         { name: "id" },
         { name: "sp_tor_pro_id" },
@@ -7189,29 +7198,34 @@ Ext.AppUx = function (app, menu) {
                       },
                     },
                     {
-                      header: "งบประมาณ/ใบกันเหลื่อม",
+                      header: "งวด/งบประมาณ/ใบกันเหลื่อม",
                       align: "left",
                       dataIndex: "id",
-                      width: 150,
+                      width: 230,
                       id: "hdrProjectBooking",
                       renderer: function (value, metaData, record, row, col, store, gridView) {
+                        var periodNumbers = String(record.get("period_numbers") || "");
+                        var bookingText = function (status) {
+                          if (!periodNumbers) return status;
+                          return '<div style="white-space:normal;">งวด ' + Ext.util.Format.htmlEncode(periodNumbers) + '<br>' + status + '</div>';
+                        };
                         if (record.get("no") === 9999) {
                           return "";
                         } else if (Number(record.get("i_booking_bg")) === 3) {
-                          return record.get("bg_reserve_money1_id") > 0 ? "จองเงินประจำปีแล้ว / ใช้กันเหลื่อมร่วม" : "<button style='font-size:10px;'>จองเงินประจำปี (ใช้ร่วมกับกันเหลื่อม)</button>";
+                          return bookingText(record.get("bg_reserve_money1_id") > 0 ? "จองเงินประจำปีแล้ว / ใช้กันเหลื่อมร่วม" : "<button style='font-size:10px;'>จองเงินประจำปี (ใช้ร่วมกับกันเหลื่อม)</button>");
                         } else if (record.get("i_booking_bg") === 1) {
                           if (record.get("bg_reserve_money1_id") > 0) {
-                            return "จองแล้ว";
+                            return bookingText("จองแล้ว");
                           } else {
-                            return "<button style='font-size:10px;'>จองเงิน</button>";
+                            return bookingText("<button style='font-size:10px;'>จองเงิน</button>");
                           }
                         } else {
                           if (record.get("i_overlap") === 1) {
-                            return "<button style='font-size:10px;'>" + record.get("c_overlap") + "</button>";
+                            return bookingText("<button style='font-size:10px;'>" + record.get("c_overlap") + "</button>");
                           } else if (record.get("i_overlap") === 2) {
-                            return record.get("c_overlap") + " จองแล้ว";
+                            return bookingText(record.get("c_overlap") + " จองแล้ว");
                           } else {
-                            return "<button style='font-size:10px;'>เลขใบกันเหลื่อม </button>";
+                            return bookingText("<button style='font-size:10px;'>เลขใบกันเหลื่อม </button>");
                           }
                         }
                       },

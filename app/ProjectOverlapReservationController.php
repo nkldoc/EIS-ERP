@@ -26,8 +26,17 @@ try {
         $contract = projectReservationContract($db,$_SESSION,(int)($_REQUEST['id'] ?? 0));
         $rows = projectReservationRows($db,$projectReservationSystem,$contract['sp_tor_contract_id']);
         $result = array('success'=>true,'csrf_token'=>$token,'rows'=>$rows,'f_total_amt'=>$contract['f_total_amt']);
+        if (!empty($projectReservationSaveSelection)) {
+            $documents = array();
+            $documentStmt = projectOverlapRows($db,(int)$contract['parent_id'],(int)$contract['sp_tor_contract_id']);
+            while ($documentStmt && $document = $db->Fetch($documentStmt)) $documents[] = $document;
+            if ($documentStmt) $db->FreeSTMT($documentStmt);
+            $result['documents'] = $documents;
+            $result['pr_id'] = (int)$contract['sp_tor_id'];
+            $result['po_id'] = (int)$contract['sp_tor_contract_id'];
+        }
     } else {
-        $result = projectReservationSave($db,$_SESSION,$projectReservationSystem,$_POST);
+        $result = projectReservationSave($db,$_SESSION,$projectReservationSystem,$_POST,!empty($projectReservationSaveSelection));
     }
     if (!$db->CommitTran()) throw new RuntimeException('Reservation commit failed');
     $transaction = false;
