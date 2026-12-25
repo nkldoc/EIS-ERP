@@ -3316,9 +3316,9 @@ function win_hdr_period(rec, event) {
             },
           },
         });
-        var rec = Ext.selectRow_PeridHdr;
-        if (Ext.selectRow_PeridHdr != null) {
-          Ext.getCmp("win-frm-dtlID").items.items[0].getForm().loadRecord(rec);
+        var selectedPeriodRecord = Ext.selectRow_PeridHdr;
+        if (selectedPeriodRecord != null) {
+          Ext.getCmp("win-frm-dtlID").items.items[0].getForm().loadRecord(selectedPeriodRecord);
         }
         contenterCenter.add(periodTab);
         contenterCenter.setActiveTab(periodTab);

@@ -14,6 +14,8 @@ assert.match(periodTabSource, /new Ext\.Panel\(\{\s*id: "win-frm-dtlID",\s*title
 assert.ok(periodTabSource.includes('contenterCenter.add(periodTab)'));
 assert.ok(periodTabSource.includes('contenterCenter.setActiveTab(periodTab)'));
 assert.ok(periodTabSource.includes('win_dtl_period(record, "ADD"'));
+assert.ok(periodTabSource.includes('var selectedPeriodRecord = Ext.selectRow_PeridHdr;'));
+assert.ok(!periodTabSource.includes('var rec = Ext.selectRow_PeridHdr;'));
 const detailFormStart = source.indexOf('function win_dtl_period(');
 const detailWindowStart = source.indexOf('var win = new Ext.Window({', detailFormStart);
 const detailWindowId = source.indexOf('id: "win-frm-perid-bal-dtl2ID"', detailWindowStart);
