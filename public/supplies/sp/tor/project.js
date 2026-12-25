@@ -2520,13 +2520,13 @@ function win_hdr_period(rec, event) {
             },
           },
           {
-            header: "งวดที่/สัญญา",
-            align: "center",
-            dataIndex: "i_period",
-            renderer: function (value, metaData, record, row, col, store, gridView) {
+            header: "หน่วยงานที่รับของ",
+            align: "left",
+            dataIndex: "receiving_department_name",
+            width: 250,
+            renderer: function (value, metaData, record) {
               if (record.get("no") > 9996) return "";
-              if (Ext.I_IS_PO == 1) return "สัญญา " + record.get("c_contract_code");
-              else return "งวด " + value;
+              return Ext.util.Format.htmlEncode(value || "");
             },
           },
           {
@@ -2545,25 +2545,8 @@ function win_hdr_period(rec, event) {
           },
           { header: "จำนวนเงิน", dataIndex: "f_total_amt", align: "right" },
           {header: "แหล่งเงินของงวด", dataIndex: "period_funding_source", width: 310, renderer: Ext.util.Format.htmlEncode},
-          {header: "เบิกปีปัจจุบันแล้ว (ไม่นับใบกัน)", dataIndex: "period_annual_paid", align: "right", width: 170,
-            renderer: function (value, meta, row) { return Number(row.get("no")) < 9997 ? Ext.util.Format.number(Number(value || 0), "0,000.00") : ""; }},
           {header: "ยอดใช้วงเงินปัจจุบัน", dataIndex: "period_funding_used", align: "right", width: 130,
             renderer: function (value, meta, row) { return Number(row.get("no")) < 9997 ? Ext.util.Format.number(Number(value || 0), "0,000.00") : ""; }},
-          {
-            header: "สถานะ",
-            dataIndex: "id",
-            align: "center",
-            renderer: function (value, metaData, record, rowIndex, colIndex, store) {
-              if (record.get("no") > 9996) return "";
-              if (record.get("i_is_status") == 1) {
-                return '<img src="../images/icons/accept.png"); style="cursor:pointer"/>';
-              } else if (record.get("i_is_status") == 2) {
-                return '<img src="../images/icons/arrow_redo.png"); style="cursor:pointer"/>';
-              } else {
-                return '<img src="../images/icons/add.png"); style="cursor:pointer"/>';
-              }
-            },
-          },
           {
             header: "แสดงรายการ",
             align: "center",
@@ -5392,6 +5375,7 @@ Ext.AppUx = function (app, menu) {
         { name: "id" },
         { name: "dc_creditor_id" },
         { name: "dc_cost2_id" },
+        { name: "receiving_department_name" },
         { name: "i_yyyy" },
         { name: "dc_expense_id" },
         { name: "dc_creditor_name" },
