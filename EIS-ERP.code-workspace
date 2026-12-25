@@ -44,7 +44,8 @@
 				"server": "localhost",
 				"database": "NMU_ERP"
 			}
-		]
+		],
+		"github.copilot.chat.localIndex.enabled": true
 	},
 	"launch": {
 		"configurations": [

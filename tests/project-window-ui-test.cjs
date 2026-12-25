@@ -6,6 +6,30 @@ assert.match(source, /fieldLabel: "ค่าใช้จ่าย\/ชื่อ�
 assert.match(source, /fieldLabel: "รายจ่าย",\s*name: "c_expense_name",\s*anchor: "95%"/);
 assert.ok(source.includes('text: "ตรวจสอบเงินคงเหลือ"'));
 assert.ok(source.includes('id: "txt_project_remainID"'));
+const bookingHeader = source.indexOf('header: "งบประมาณ/ใบกันเหลื่อม"');
+const gridColumnsStart = source.lastIndexOf('columns: [', bookingHeader);
+const gridColumnsEnd = source.indexOf('viewConfig:', bookingHeader);
+assert.ok(bookingHeader > gridColumnsStart && gridColumnsEnd > bookingHeader);
+const projectColumns = source.slice(gridColumnsStart, gridColumnsEnd);
+for (const [label, width] of [
+  ["รายละเอียด", 120],
+  ["งบประมาณ/ใบกันเหลื่อม", 150],
+  ["ผ่านรายการ", 70],
+  ["PO ย่อย", 130],
+  ["เลขใบกันในสัญญา", 130],
+  ["เลขใบกันที่ใช้ตรวจรับ", 130],
+  ["วันที่ส่งมอบ", 85],
+  ["จำนวนเงิน", 90],
+  ["แสดงรายการ", 35],
+  ["แก้ไข", 35],
+  ["ลบ", 35]
+]) {
+  const headerIndex = projectColumns.lastIndexOf(`header: "${label}"`);
+  assert.ok(headerIndex >= 0, `missing project column: ${label}`);
+  const nextHeaderIndex = projectColumns.indexOf('header:', headerIndex + 1);
+  const column = projectColumns.slice(headerIndex, nextHeaderIndex < 0 ? undefined : nextHeaderIndex);
+  assert.match(column, new RegExp(`width:\\s*${width}\\b`), `unexpected width for project column: ${label}`);
+}
 const tooltipStart = source.indexOf('Ext.setProjectExpenseTitle = function');
 const tooltipEnd = source.indexOf('Ext.loadProjectExpenseYear = function', tooltipStart);
 assert.ok(tooltipStart >= 0 && tooltipEnd > tooltipStart);

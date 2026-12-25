@@ -7164,7 +7164,7 @@ Ext.AppUx = function (app, menu) {
                       header: "รายละเอียด",
                       align: "left",
                       dataIndex: "id",
-                      width: 90,
+                      width: 120,
                       id: "hdrProject",
                       renderer: function (value, metaData, record, row, col, store, gridView) {
                         if (record.get("no") === 9999) return "";
@@ -7175,7 +7175,7 @@ Ext.AppUx = function (app, menu) {
                       header: "งบประมาณ/ใบกันเหลื่อม",
                       align: "left",
                       dataIndex: "id",
-                      width: 60,
+                      width: 150,
                       id: "hdrProjectBooking",
                       renderer: function (value, metaData, record, row, col, store, gridView) {
                         if (record.get("no") === 9999) {
@@ -7202,7 +7202,7 @@ Ext.AppUx = function (app, menu) {
                     {
                       header: "ผ่านรายการ",
                       align: "center",
-                      width: 80,
+                      width: 70,
                       id: "processDueID",
                       dataIndex: "project_code",
                       renderer: function (value, metaData, record, row, col, store, gridView) {
@@ -7216,7 +7216,7 @@ Ext.AppUx = function (app, menu) {
                     {
                       header: "PO ย่อย",
                       align: "center",
-                      width: 80,
+                      width: 130,
                       dataIndex: "project_code",
                       renderer: function (value, metaData, record, row, col, store, gridView) {
                         return value;
@@ -7225,14 +7225,14 @@ Ext.AppUx = function (app, menu) {
                     {
                       header: "เลขใบกันในสัญญา",
                       align: "center",
-                      width: 150,
+                      width: 130,
                       dataIndex: "c_overlap",
                       renderer: Ext.util.Format.htmlEncode,
                     },
                     {
                       header: "เลขใบกันที่ใช้ตรวจรับ",
                       align: "center",
-                      width: 170,
+                      width: 130,
                       dataIndex: "c_checking_overlap",
                       renderer: function (value) {
                         return Ext.util.Format.htmlEncode(value || "");
@@ -7241,7 +7241,7 @@ Ext.AppUx = function (app, menu) {
                     //            {header: "วันที่ส่งมอบ", dataIndex: "d_doc_date", align: "center"},
                     {
                       header: "วันที่ส่งมอบ",
-                      width: 50,
+                      width: 85,
                       dataIndex: "d_due_date",
                       align: "center",
                     },
@@ -7249,11 +7249,12 @@ Ext.AppUx = function (app, menu) {
                       header: "จำนวนเงิน",
                       dataIndex: "f_total_amt",
                       align: "right",
+                      width: 90,
                     },
                     {
                       header: "แสดงรายการ",
                       align: "center",
-                      width: 30,
+                      width: 35,
                       // hidden: true,
                       dataIndex: "i_period",
                       id: "hdrProjectShow",
