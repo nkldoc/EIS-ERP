@@ -2532,12 +2532,17 @@ function win_hdr_period(rec, event) {
   var contractTabs = Ext.getCmp("winChequeID");
   var existingPeriodTab = Ext.getCmp("win-frm-dtlID");
   if (existingPeriodTab) contractTabs.remove(existingPeriodTab, true);
+  var scrollPeriodFormToTop = function () {
+    var periodForm = Ext.getCmp("frm-panel-periodID");
+    if (periodForm && periodForm.body) periodForm.body.dom.scrollTop = 0;
+  };
   var tabs = new Ext.FormPanel({
     labelWidth: 175,
     bodyStyle: "padding:1px",
     id: "frm-panel-periodID",
     url: "tor/api/mnTorController.php",
     border: false,
+    autoScroll: true,
     frame: true,
     items: [
       {
@@ -3130,7 +3135,7 @@ function win_hdr_period(rec, event) {
           buMonthly(rec, event),
           {
             xtype: "button",
-            iconCls: "icon-back",
+            iconCls: "icon-cancel",
             text: "ย้อนกลับไปสัญญาย่อย",
             handler: function () {
               contractTabs.remove(Ext.getCmp("win-frm-dtlID"), true);
@@ -3146,13 +3151,17 @@ function win_hdr_period(rec, event) {
               if (record.get("no") > 9996) return "";
               if (columnIndex === grid.getColumnModel().getIndexById("i_peridDetail")) {
                 win_dtl_period(record, "ADD", rec);
-              } else if (columnIndex === grid.getColumnModel().getIndexById("i_peridEditShow")) {
+              } else if (
+                columnIndex === grid.getColumnModel().getIndexById("i_peridEditShow") ||
+                columnIndex === grid.getColumnModel().getIndexById("i_peridReceivingDepartment")
+              ) {
                 Ext.getCmp("buSaveSub2ID").hide();
                 Ext.getCmp("frm-periodID").show();
                 Ext.getCmp("copy_periodID").show();
                 record.set("sp_tor_hdr_period_id", record.get("id"));
                 Ext.getCmp("frm-panel-periodID").getForm().loadRecord(record);
                 Ext.projectPeriodBudgetMessage(rec);
+                scrollPeriodFormToTop();
               } else if (columnIndex === grid.getColumnModel().getIndexById("i_peridEdit")) {
                 //ห้ามแก้ไข
                 //                if (record.json.i_contract_status > 1) {
@@ -3163,6 +3172,7 @@ function win_hdr_period(rec, event) {
                 record.set("sp_tor_hdr_period_id", record.get("id"));
                 Ext.getCmp("frm-panel-periodID").getForm().loadRecord(record);
                 Ext.projectPeriodBudgetMessage(rec);
+                scrollPeriodFormToTop();
                 //                }
               } else if (columnIndex === grid.getColumnModel().getIndexById("i_peridDel")) {
                 console.log(record.json.i_contract_status);
@@ -3209,8 +3219,10 @@ function win_hdr_period(rec, event) {
             align: "left",
             dataIndex: "receiving_department_name",
             width: 250,
+            id: "i_peridReceivingDepartment",
             renderer: function (value, metaData, record) {
               if (record.get("no") > 9996) return "";
+              metaData.attr = "style='cursor:pointer;' title='แสดงรายละเอียดงวดงาน'";
               return Ext.util.Format.htmlEncode(value || "");
             },
           },
@@ -8652,7 +8664,7 @@ Ext.AppUx = function (app, menu) {
         listeners: {
           dblclick: function (dataview, index, item, e) {
             Ext.buAct = "update";
-            Ext.loadStore("edit", true); // app,data.load
+            Ext.loadStore("edit", true, true); // app,data.load
           },
           viewready: function (g) {
             //
@@ -8766,7 +8778,7 @@ Ext.AppUx = function (app, menu) {
     }
   };
 
-  Ext.loadStore = function (status, show) {
+  Ext.loadStore = function (status, show, fullScreen) {
     var statusx = status;
     console.log(statusx);
     var winx = show;
@@ -8822,7 +8834,9 @@ Ext.AppUx = function (app, menu) {
         },
       });
     } else {
-      AppPoStore(statusx).show();
+      var contractWindow = AppPoStore(statusx);
+      contractWindow.show();
+      if (fullScreen) contractWindow.maximize();
     }
 
     if (statusx === "add") {
