@@ -3597,6 +3597,7 @@ switch ($mode) {
                         , b.i_contract_status
                         , b.dc_creditor_id
                         , (SELECT c_name FROM NMU.dbo.dc_creditor WHERE dc_creditor_id = b.dc_creditor_id ) AS dc_creditor_name
+                        , receivingDepartment.c_name AS receiving_department_name
                         , (select top 1 i_yyyy from dbo.sp_tor where tor_id = b.sp_tor_id)  as i_yyyy
                         , (select top 1 po_expense_id from dbo.sp_tor where tor_id = b.sp_tor_id)  as po_expense_id
                         , a.sp_po_id
@@ -3612,7 +3613,7 @@ switch ($mode) {
                         , a.i_is_last
                         , a.dc_cost_id
                         , a.i_pr_type1
-                        , (select top 1 dc_cost2_id from sp_tor where tor_id = b.sp_tor_id ) as dc_cost2_id
+                        , pr.dc_cost2_id
                         , a.c_discription
                         , a.c_discription
                         , a.i_is_product_last
@@ -3629,6 +3630,8 @@ switch ($mode) {
                         , CONVERT(VARCHAR, a.d_period_date, 120) AS d_period_date
                     FROM dbo.sp_tor_hdr_period a
                     INNER JOIN sp_tor_contract b ON b.sp_tor_contract_id = a.sp_tor_contract_id
+                    LEFT JOIN dbo.sp_tor pr ON pr.tor_id = b.sp_tor_id
+                    LEFT JOIN " . DB_CENTER . "dc_cost receivingDepartment ON receivingDepartment.dc_cost_id = pr.dc_cost2_id
                     LEFT JOIN sp_tor_dtl_period c ON a.sp_tor_hdr_period_id = c.sp_tor_hdr_period_id and c.i_enabled = 1
                     {$paidApply}
                     {$overlapApply}
@@ -3671,6 +3674,7 @@ switch ($mode) {
                 "sp_po_id" => intval($row["sp_po_id"]),
                 "i_period" => intval($row["i_period"]),
                 "dc_cost2_id" => $row["dc_cost2_id"],
+                "receiving_department_name" => $row["receiving_department_name"],
                 "dc_cost_id" => intval($row["dc_cost_id"]),
                 "bg_reserve_money_id" => intval($row["bg_reserve_money_id"]),
                 "f_total_amt" => number_format($row["f_total_amt"], 2),

@@ -3520,6 +3520,7 @@ switch ($mode) {
                         , b.i_contract_status
                         , b.dc_creditor_id
                         , (SELECT c_name FROM NMU.dbo.dc_creditor WHERE dc_creditor_id = b.dc_creditor_id ) AS dc_creditor_name
+                        , receivingDepartment.c_name AS receiving_department_name
                         , (select top 1 i_yyyy from dbo.sp_tor where tor_id = b.sp_tor_id)  as i_yyyy
                         , (select top 1 po_expense_id from dbo.sp_tor where tor_id = b.sp_tor_id)  as po_expense_id
                         , a.sp_po_id

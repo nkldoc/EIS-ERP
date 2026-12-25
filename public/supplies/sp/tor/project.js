@@ -3854,7 +3854,6 @@ formAdd = function (event, record) {
             triggerAction: "all",
             forceSelection: true,
             selectOnFocus: true,
-            value: Ext.selectRow.get("dc_expense_budget_type_id"),
             typeAhead: false,
             emptyText: "กรุณาเลือกแหล่งเงิน...",
             listeners: {
@@ -4301,8 +4300,12 @@ function win_project(rec, event) {
     listeners: {
       afterrender: function () {
         var hasRecord = rec && typeof rec.get === "function";
+        var budgetType = Ext.getCmp("dc_expense_budget_type_id1TxtID");
         if (hasRecord) {
           Ext.getCmp("frm-contract-project").getForm().loadRecord(rec);
+          if (budgetType) budgetType.setValue(rec.get("dc_expense_budget_type_id"));
+        } else if (event === "ADD" && budgetType) {
+          budgetType.setValue(49);
         }
         Ext.loadProjectOverlap(hasRecord ? rec.get("c_overlap") : "", hasRecord ? rec.get("sp_tor_contract_pro_id") : 0, hasRecord ? rec.get("c_overlap2") : "");
         Ext.initProjectExpense(hasRecord ? rec : null);
