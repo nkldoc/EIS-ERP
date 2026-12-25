@@ -3681,7 +3681,7 @@ switch ($mode) {
         );
         ${$root}[] = array(
             "no" => 9997,
-            "f_total_amt" => "<span style='font-weight:bold;color:red;'>" . number_format($check - $total, 2) . "</span>"
+            "f_total_amt" => "<span style='font-weight:bold;color:red;'>" . number_format(max(0,$check - $total), 2) . "</span>"
         );
         echo json_encode(array("debug" => true, "totalCount" => $i, $root => ${$root}));
         exit();

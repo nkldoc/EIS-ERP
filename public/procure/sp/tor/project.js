@@ -2510,8 +2510,9 @@ Ext.projectPeriodBudgetMessage = function (contract) {
   var balance = Ext.getCmp("project_period_availableID");
   if (balance && isFinite(limit) && isFinite(used) && isFinite(held)) {
     var money = function (value) { return Ext.util.Format.number(value/100,"0,000.00"); };
-    balance.setValue(editing ? "คงเหลือ " + money(limit-used-held) + " + ยอดเดิมงวดนี้ " + money(held) +
-      " = แก้ไขได้สูงสุด " + money(Math.max(0,limit-used)) + " บาท" : "บันทึกได้สูงสุด " + money(Math.max(0,limit-used)) + " บาท (ไม่เกินยอดใบกันหรือยอดจองเงิน)");
+    var overage = Math.max(0,used+held-limit);
+    balance.setValue((editing ? "แก้ไขได้สูงสุด " : "บันทึกได้สูงสุด ") + money(Math.max(0,limit-used)) +
+      " บาท (ไม่เกินยอดใบกันหรือยอดจองเงิน)" + (overage > 0 ? " | ยอดงวดเดิมเกินวงเงิน " + money(overage) + " บาท" : ""));
   }
   if (!isFinite(amount)) return "กรุณาระบุวงเงินในงวดให้ถูกต้อง";
   if (Ext.getCmp("i_project_advance_payID") && Ext.getCmp("i_project_advance_payID").getValue()) {
@@ -2790,6 +2791,8 @@ function win_hdr_period(rec, event) {
                 id: "f_total_amtID",
                 width: 150,
                 name: "f_total_amt",
+                maskRe: /[0-9,.]/,
+                allowBlank: false,
                 enableKeyEvents: true,
                 validator: function () { return Ext.projectPeriodBudgetMessage(rec); },
                 listeners: {
