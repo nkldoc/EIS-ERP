@@ -3485,6 +3485,25 @@ Ext.gridEditMoneyOverlapfn = (rec) => {
 
 // Class Extend
 formAdd = function (args) {
+  var updateMethodThresholdLabel = function () {
+    var methodField = Ext.getCmp("tor_type_idID");
+    var amountField = Ext.getCmp("f_total");
+    var thresholdLabel = Ext.getCmp("lableLessID");
+    if (!methodField || !amountField || !thresholdLabel) return;
+
+    if (methodField.getValue() != 1) {
+      thresholdLabel.hide();
+      return;
+    }
+
+    var amount = parseFloat(String(amountField.getValue() || "0").replace(/,/g, ""));
+    thresholdLabel.setValue(
+      amount > 500000
+        ? "แบบมีคณะกรรมการพิจารณาผล (เกิน 5 แสนบาท)"
+        : "แบบมี หัวงาน/ฝ่ายพิจารณาผล (ไม่เกิน 5 แสนบาท)"
+    );
+    thresholdLabel.show();
+  };
   formAdd.superclass.constructor.call(this, {
     region: "center",
     title: "ข้อมูล" + Ext.title_panel,
@@ -3987,16 +4006,13 @@ formAdd = function (args) {
                     listeners: {
                       select: function (combo) {
                         combo.validate();
+                        updateMethodThresholdLabel();
                       },
                       afterrender: function () {
                         this.fn = function () {
-                          if (this.getValue() == 1) {
-                            //tor_type_id === 1 (เจาะจง)
-                            Ext.getCmp("lableLessID").show();
-                          } else {
-                            Ext.getCmp("lableLessID").hide();
-                          }
+                          updateMethodThresholdLabel();
                         };
+                        this.fn();
                       },
                       change: function () {
                         this.fn();
@@ -4013,6 +4029,19 @@ formAdd = function (args) {
                       },
                     },
                   }),
+                  {
+                    xtype: "displayfield",
+                    fieldLabel: "แบบ",
+                    id: "lableLessID",
+                    value: "แบบมี หัวงาน/ฝ่ายพิจารณาผล (ไม่เกิน 5 แสนบาท)",
+                    hidden: true,
+                    submitValue: false,
+                    listeners: {
+                      afterrender: function () {
+                        updateMethodThresholdLabel();
+                      },
+                    },
+                  },
                   {
                     xtype: "radiogroup",
                     columns: [98, 98, 98],
@@ -4067,14 +4096,15 @@ formAdd = function (args) {
                     style: "text-align: right; bold;color: blue; font-weight: bold;",
                     width: 200,
                     listeners: {
+                      blur: function () {
+                        this.fn();
+                      },
                       afterrender: function () {
                         this.fn = function () {
                           let value = floatMinus(this.getValue().replace(/,/g, ""), 2);
                           this.setValue(floatRenderer(value));
+                          updateMethodThresholdLabel();
                         };
-                      },
-                      Change: function (value) {
-                        this.fn();
                       },
                     },
                   },
