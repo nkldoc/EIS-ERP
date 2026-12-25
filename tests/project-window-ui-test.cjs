@@ -2,11 +2,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(`public/${process.argv[2] === 'procure' ? 'procure' : 'supplies'}/sp/tor/project.js`, 'utf8');
+assert.match(source, /fieldLabel: "ค่าใช้จ่าย\/ชื่อโครงการ \(ใช้ชื่อเดิมได้แล้ว\)",\s*anchor: "95%"/);
+assert.ok(source.includes('text: "ตรวจสอบเงินคงเหลือ"'));
+assert.ok(source.includes('id: "txt_project_remainID"'));
 const start = source.indexOf('function win_project(');
 const end = source.indexOf('function i_alertID_Change()', start);
 const makeRecord = fundId => ({
-  get: key => ({c_overlap: '69-102-03-1-1837', dc_expense_budget_type_id: fundId}[key])
+  get: key => ({
+    c_overlap: '69-102-03-1-1837',
+    dc_expense_budget_type_id: fundId,
+    po_expense_id: 322,
+    c_expense_name: 'รหัสหลัก : โครงการหลัก'
+  }[key])
 });
+const parentRecord = makeRecord(49);
 for (const [mode, rec] of [
   ['ADD', {}], ['ADD', undefined], ['ADD', null],
   ['EDIT', makeRecord(61)],
@@ -20,10 +29,14 @@ for (const [mode, rec] of [
     Ext: {
       getCmp: id => id === 'frm-contract-project' ? {getForm: () => form} :
         id === 'dc_expense_budget_type_id1TxtID' ? budgetType : {getWidth: () => 1000, getHeight: () => 800},
+      selectRow: parentRecord,
       Window: function (config) {this.show = () => config.listeners.afterrender();},
       loadProjectOverlap(code) {assert.equal(code, mode === 'ADD' ? '' : rec.get('c_overlap')); calls.push('overlap');},
       loadProjectExpenseYear() {calls.push('year');},
-      initProjectExpense() {calls.push('year');},
+      initProjectExpense(expenseRecord) {
+        assert.equal(expenseRecord, mode === 'ADD' ? parentRecord : rec);
+        calls.push('year');
+      },
       loadProjectParentNoneFix() {calls.push('parent');},
       showProjectRemain() {calls.push('remain');},
       defer(callback) {callback();}
@@ -34,4 +47,4 @@ for (const [mode, rec] of [
   const expectedFund = mode === 'ADD' ? 'fund:49' : `fund:${rec.get('dc_expense_budget_type_id')}`;
   assert.deepEqual(calls, [...(mode === 'ADD' ? [] : ['record']), expectedFund, 'overlap', 'year', ...(process.argv[2] === 'procure' ? [] : ['parent'])]);
 }
-console.log('PASS: ADD defaults to department income while EDIT/SHOW restore the saved fund');
+console.log('PASS: project ADD inherits the main expense; EDIT/SHOW retain saved values and controls');

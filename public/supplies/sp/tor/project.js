@@ -3690,11 +3690,9 @@ formAdd = function (event, record) {
 //             console.log(Ext.getCmp('po_expense_hdr_idID').getValue()); 
          }
      }
-} , {
-    xtype: "buttongroup",
-    fieldLabel: "ค่าใช้จ่าย/ชื่อโครงการ (ใช้ชื่อเดิมได้แล้ว)",
-    items: [
-        new Ext.form.ComboBox({
+} , new Ext.form.ComboBox({
+            fieldLabel: "ค่าใช้จ่าย/ชื่อโครงการ (ใช้ชื่อเดิมได้แล้ว)",
+            anchor: "95%",
             mode: "local",
             store: new Ext.data.JsonStore({root: 'data', idProperty: 'id', fields: ['id', 'c_code', 'c_name']}),
             valueField: "id",
@@ -3706,7 +3704,6 @@ formAdd = function (event, record) {
             hiddenName: "po_expense_id",
             triggerAction: "all",
             forceSelection: true,
-            width: 750,
             emptyText: "กรุณาเลือกใช้จ่าย...",
  
                     selectOnFocus: true,
@@ -3764,7 +3761,10 @@ formAdd = function (event, record) {
 //                }
 //
 //            }
-        }),
+        }), {
+    xtype: "buttongroup",
+            fieldLabel: "",
+    items: [
         { xtype: "tbspacer", width: 10 },
         {
             xtype: "button",
@@ -4308,7 +4308,9 @@ function win_project(rec, event) {
           budgetType.setValue(49);
         }
         Ext.loadProjectOverlap(hasRecord ? rec.get("c_overlap") : "", hasRecord ? rec.get("sp_tor_contract_pro_id") : 0, hasRecord ? rec.get("c_overlap2") : "");
-        Ext.initProjectExpense(hasRecord ? rec : null);
+        var projectExpenseRecord = hasRecord ? rec :
+          event === "ADD" && Ext.selectRow && typeof Ext.selectRow.get === "function" ? Ext.selectRow : null;
+        Ext.initProjectExpense(projectExpenseRecord);
         Ext.loadProjectParentNoneFix();
       },
     },
