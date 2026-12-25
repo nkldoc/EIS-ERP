@@ -4465,11 +4465,17 @@ formAdd = function (event, record) {
       }),
       new Ext.form.ComboBox({
         mode: "local",
-        store: Ext.dc_cost,
-        anchor: "50%",
+        store: new Ext.data.JsonStore({
+          url: "/procure/sp/api/All_PoWorkingImpHdr",
+          baseParams: { type: "dc_cost", scope: "owner" },
+          root: "data",
+          idProperty: "id",
+          fields: ["id", "c_name"],
+        }),
+        anchor: "70%",
         // readOnly: true,
         value: Ext.selectRow.data.dc_cost2_id,
-        fieldLabel: "หน่วยงานเจ้าของเรื่อง",
+        fieldLabel: "หน่วยงานที่รับผิดชอบ",
         valueField: "id",
         displayField: "c_name",
         hiddenName: "dc_cost2_id",
@@ -4490,6 +4496,12 @@ formAdd = function (event, record) {
         listeners: {
           afterrender: function () {
             this.fn = function () {};
+            var combo = this;
+            combo.getStore().load({
+              callback: function () {
+                if (!combo.isDestroyed) combo.setValue(combo.getValue());
+              },
+            });
           },
           Change: function () {
             this.fn();
