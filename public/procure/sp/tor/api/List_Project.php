@@ -51,8 +51,15 @@ $con = null;
 $conDtl = null;
 $i = 0;
  if ($_REQUEST["mode"] == "LISTCONTRACTPROJECT") {
+    $advanceColumn = intval($db->GetDataBySQL("SELECT COL_LENGTH('dbo.sp_tor_hdr_period','i_project_advance_pay')", array())) > 0;
+    $advanceSelect = $advanceColumn ? "CASE WHEN EXISTS (
+        SELECT 1 FROM dbo.sp_tor_hdr_period p WHERE p.sp_tor_contract_id=b.sp_tor_contract_id AND p.i_enabled=1)
+        AND NOT EXISTS (SELECT 1 FROM dbo.sp_tor_hdr_period p
+            WHERE p.sp_tor_contract_id=b.sp_tor_contract_id AND p.i_enabled=1 AND ISNULL(p.i_project_advance_pay,0)<>1)
+        THEN 1 ELSE 0 END" : "0";
   
     $sqlMain = "select c.i_yyyy as i_year
+                , {$advanceSelect} AS i_project_advance_pay
                 , convert(varchar, b.d_due_date, 120) as d_due_date
                 , convert(varchar, b.d_doc_date, 120) as d_doc_date
                 , (select top 1 inv_name FROM NMU.dbo.dc_creditor where dc_creditor_id=a.dc_creditor_id)  as dc_creditor_idTxt
@@ -70,6 +77,7 @@ $i = 0;
                 , b.c_code as project_code
                 , b.sp_tor_contract_id 
                 , isnull(b.c_overlap,'') as c_overlap
+                , isnull(b.c_overlap2,'') as c_overlap2
                 -- A carryover selected during inspection belongs to that inspection, not the PO booking.
                 , isnull(STUFF((SELECT ', ' + used.c_overlap
                     FROM (SELECT DISTINCT LTRIM(RTRIM(ch.c_overlap)) AS c_overlap
@@ -120,6 +128,7 @@ $i = 0;
                 "dc_creditor_id" => intval($row["dc_creditor_id"]), 
                 "sp_tor_contract_pro_id" => intval($row["sp_tor_contract_id"]),
                 "i_contract_status" => intval($row["i_contract_status"]),
+                "i_project_advance_pay" => (bool)$row["i_project_advance_pay"],
                 "i_overlap" => intval($row["i_overlap"]),
                 "f_total_amt" => number_format($row["f_total_amt"], 2),
                 "c_discription" => $row["c_discription"],
@@ -129,6 +138,7 @@ $i = 0;
                 "dc_cost2_id" => intval(@$row["dc_cost2_id"]), 
                 "dc_cost2_idTxt" => $row["dc_cost2_idTxt"],
                 "c_overlap" => $row["c_overlap"], 
+                "c_overlap2" => $row["c_overlap2"],
                 "c_checking_overlap" => $row["c_checking_overlap"],
                 "project_code" => $row["project_code"],
                 "d_due_date" => $date->extDateBuddha($row["d_due_date"]),

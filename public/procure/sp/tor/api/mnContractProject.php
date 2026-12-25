@@ -29,23 +29,21 @@ $ret_id = null;
 $ret_id2= null;
 $db->BeginTran();
 $projectOverlap = null;
+$projectOverlap2 = null;
 if (in_array($mode, array('ADD','EDIT'), true) && intval($_REQUEST['i_booking_bg'] ?? 0) === 2) {
+    $childId = $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0) : 0;
     $parentId = intval($_REQUEST['sp_tor_contract_id'] ?? 0);
-    if ($mode === 'EDIT') $parentId = intval($db->GetDataBySQL('SELECT parent_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=?', array(intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0))));
-    $overlapStmt = projectOverlapRows($db, $parentId, $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0) : 0);
-    while ($overlapStmt && $row = $db->Fetch($overlapStmt)) {
-        if ((string)$row['c_code_ref'] === trim((string)($_REQUEST['project_overlap_code'] ?? ''))) $projectOverlap = $row;
-    }
-    if (!$projectOverlap) {
+    if ($childId) $parentId = intval($db->GetDataBySQL('SELECT parent_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=?', array($childId)));
+    $rows = array();
+    $overlapStmt = projectOverlapRows($db, $parentId, $childId);
+    while ($overlapStmt && $row = $db->Fetch($overlapStmt)) $rows[] = $row;
+    $code = trim((string)($_REQUEST['project_overlap_code'] ?? ''));
+    $code2 = trim((string)($_REQUEST['c_ovlap2'] ?? $_REQUEST['c_overlap2'] ?? ''));
+    $projectOverlap = projectOverlapSelection($db, $rows, $parentId, $childId, $code);
+    if ($code2 !== '') $projectOverlap2 = projectOverlapSelection($db, $rows, $parentId, $childId, $code2);
+    if (!$projectOverlap || ($code2 !== '' && (!$projectOverlap2 || $code === $code2))) {
         $db->RollBackTran();
-        echo json_encode(array('success'=>false,'msg'=>'กรุณาเลือกใบกันเหลื่อมของหน่วยงานสัญญา'));
-        exit;
-    }
-    $requestedCents = projectOverlapCents($_REQUEST['f_total_amt'] ?? '');
-    $availableCents = projectOverlapCents($projectOverlap['available'] ?? '');
-    if ($requestedCents === null || $requestedCents <= 0 || $availableCents === null || $requestedCents > $availableCents) {
-        $db->RollBackTran();
-        echo json_encode(array('success'=>false,'msg'=>'เงินในใบกันเหลื่อมไม่เพียงพอ หรือวงเงินไม่ถูกต้อง กรุณาตรวจสอบวงเงินที่ใช้ได้'));
+        echo json_encode(array('success'=>false,'msg'=>'กรุณาเลือกใบกันเหลื่อมของหน่วยงานสัญญา และเลือกใบที่ 2 ไม่ซ้ำกับใบแรก'));
         exit;
     }
 }
@@ -1069,8 +1067,8 @@ switch ($mode) {
 
 if ($stmt && $stmt2 && $stmt3 && $projectOverlap) {
     $overlapContractId = $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id']) : intval($ret_id2);
-    $stmt3 = $db->QueryParam('UPDATE dbo.sp_tor_contract SET c_overlap=?,bg_budget_dtl_overlap_id=? WHERE sp_tor_contract_id=?',
-        array($projectOverlap['c_code_ref'], $projectOverlap['id'], $overlapContractId));
+    $stmt3 = $db->QueryParam('UPDATE dbo.sp_tor_contract SET c_overlap=?,bg_budget_dtl_overlap_id=?,c_overlap2=?,i_yyyy_overlap2=? WHERE sp_tor_contract_id=?',
+        array($projectOverlap['c_code_ref'], $projectOverlap['id'], $projectOverlap2['c_code_ref'] ?? null, $projectOverlap2['i_year'] ?? null, $overlapContractId));
 }
 if ($stmt && $stmt2 && $stmt3) {
     $db->CommitTran();

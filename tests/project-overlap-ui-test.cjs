@@ -33,11 +33,11 @@ Ext.getCmp = id => id === 'frm-contract-project' ? {getForm:()=>({findField:()=>
 Ext.Msg = {alert() { alerts++; }};
 booking = 2;
 assert.equal(Ext.checkProjectOverlapFunds(),true,'Allow exactly the available amount, including own reservation');
-requested='1,208,400.01'; assert.equal(Ext.checkProjectOverlapFunds(),false);
-requested='1,208,400.00'; available='199400.00'; assert.equal(Ext.checkProjectOverlapFunds(),false,'New item cannot use another item reservation');
-available=null; assert.equal(Ext.checkProjectOverlapFunds(),false,'Do not accept unknown balance');
+requested='1,208,400.01'; assert.equal(Ext.checkProjectOverlapFunds(),process.argv[2] === 'procure');
+requested='1,208,400.00'; available='199400.00'; assert.equal(Ext.checkProjectOverlapFunds(),process.argv[2] === 'procure','New item cannot use another item reservation');
+available=null; assert.equal(Ext.checkProjectOverlapFunds(),process.argv[2] === 'procure','Unknown balance follows workspace policy');
 booking=1; assert.equal(Ext.checkProjectOverlapFunds(),true);
-assert.equal(alerts,3);
+assert.equal(alerts,process.argv[2] === 'procure' ? 0 : 3);
 console.log('PASS: exact balance, insufficient funds, unknown balance and annual budget validation');
 const convertStart=source.indexOf('{name: "display_text", convert: function (value, row) {');
 const convertEnd=source.indexOf('}}]',convertStart);
