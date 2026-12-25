@@ -191,9 +191,19 @@ ORDER BY b.sp_plan_budget_id";
 				preg_match_all('/PR\d{8,}/', (string) ($row["xl_pr_code"] ?? ""), $mmPr);
 				$prCodeOut = !empty($mmPr[0]) ? implode(", ", $mmPr[0]) : null;
 				// [ผู้ใช้สั่ง 2569-12-18] แผน 06 ไม่นำเข้า Excel แล้ว ข้อมูลจริงอยู่ในระบบ: ถ้าไม่มีเลข PR จาก Excel ให้ใช้ PR ที่ระบบผูกกับแผนนี้
-				if ($prCodeOut === null && strpos((string) $row["plan_code"], "06-") === 0 && $hasPr) {
+				// [ผู้ใช้สั่ง 2569-12-25] แผน 05 ใช้กติกาเดียวกัน (ข้อมูลนำเข้าเก่ากว่า PR ที่ออกภายหลัง)
+				$planCodeStr = (string) $row["plan_code"];
+				if ($prCodeOut === null && (strpos($planCodeStr, "06-") === 0 || strpos($planCodeStr, "05-") === 0) && $hasPr) {
 					$prCodeOut = $row["pr_code"];
 				}
+			}
+			// หมายเหตุจากชีต "ยังไม่มีเลข PR" ล้าสมัยเมื่อระบบพบ PR แล้ว: ตัดส่วนนั้นออก
+			$sheetRemark = $row["sheet_remark"];
+			if ($sheetRemark !== null && $sheetRemark !== "" && $prCodeOut !== null && $prCodeOut !== "") {
+				$parts = array_filter(array_map('trim', explode('|', (string) $sheetRemark)), function ($p) {
+					return $p !== "" && !preg_match('/^ยังไม่มีเลข\s*PR$/u', $p);
+				});
+				$sheetRemark = implode(' | ', $parts);
 			}
 			$rows[] = array(
 				"_xl"        => $excelCode > 0 ? 1 : 0,
@@ -211,7 +221,7 @@ ORDER BY b.sp_plan_budget_id";
 				"fund_id"    => $row["fund_id"] !== null ? intval($row["fund_id"]) : null,
 				"fund_name"  => $row["fund_name"],
 				"bg_expense" => $row["bg_expense"] ?: $row["c_expense_type"],
-				"sheet_remark" => $row["sheet_remark"] !== null && $row["sheet_remark"] !== "" ? $row["sheet_remark"] : null,
+				"sheet_remark" => $sheetRemark !== null && $sheetRemark !== "" ? $sheetRemark : null,
 				"category" => $row["sheet_category"] !== null && $row["sheet_category"] !== "" ? $row["sheet_category"] : null,
 				// วันที่จองเงิน: ใช้ตามการจองในระบบเท่านั้น (ไม่ดูวันที่ในชีต) ยังไม่จอง = null -> หน้าจอแสดง "-"
 				"sheet_reserve_date" => (function ($d) {
