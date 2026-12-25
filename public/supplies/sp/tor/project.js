@@ -3445,10 +3445,12 @@ Ext.updateProjectOverlap = function () {
   combo.setDisabled(!active);
   combo.allowBlank = !active;
   var second = Ext.getCmp("project_overlap_code2ID");
+  var secondAmount = Ext.getCmp("project_overlap_amount2ID");
   if (second) {
     second.setVisible(active);
     second.setDisabled(!active);
   }
+  if (secondAmount) secondAmount.setVisible(active);
   [1,2].forEach(function (slot) {
     var group = Ext.getCmp("project_overlap_group" + slot + "ID");
     var button = Ext.getCmp("project_overlap_reserve" + slot + "ID");
@@ -3467,17 +3469,30 @@ Ext.updateProjectOverlap = function () {
   if (form && form.doLayout) form.doLayout();
   if (combo.ownerCt && combo.ownerCt.doLayout) combo.ownerCt.doLayout();
 };
-Ext.showProjectOverlapAmount = function (row) {
-  var amount = Ext.getCmp("project_overlap_amountID");
-  if (!amount) return;
-  if (row && (row.get("amount") == null || row.get("remaining") == null)) {
-    amount.setValue("ไม่พบยอดเงินของใบกันเดิม กรุณาตรวจสอบข้อมูลใบกัน");
-    return;
-  }
-  amount.setValue(row ? "วงเงินใบกัน " + Ext.util.Format.number(Number(row.get("amount")), "0,000.00") +
-    " บาท | คงเหลือ " + Ext.util.Format.number(Number(row.get("remaining")), "0,000.00") + " บาท" +
-    (Number(row.get("own_reserved")) > 0 ? " | รวมเงินจองรายการนี้ " + Ext.util.Format.number(Number(row.get("own_reserved")), "0,000.00") +
-    " บาท เป็นวงเงินที่ใช้ได้ " + Ext.util.Format.number(Number(row.get("available")), "0,000.00") + " บาท" : "") : "กรุณาเลือกใบกันเหลื่อม");
+Ext.showProjectOverlapAmount = function () {
+  var store = Ext.getCmp("project_overlap_codeID").getStore();
+  var selections = [
+    {code: Ext.getCmp("project_overlap_codeID").getValue(), field: Ext.getCmp("project_overlap_amountID")},
+    {code: Ext.getCmp("project_overlap_code2ID").getValue(), field: Ext.getCmp("project_overlap_amount2ID")}
+  ];
+  selections.forEach(function (selection) {
+    if (!selection.field) return;
+    var code = String(selection.code || "");
+    var rowIndex = code ? store.findExact("c_code_ref", code) : -1;
+    var row = rowIndex >= 0 ? store.getAt(rowIndex) : null;
+    var value = "กรุณาเลือกใบกันเหลื่อม";
+    if (code && row && row.get("amount") != null && row.get("remaining") != null) {
+      value = "เลขที่ " + code + " | วงเงิน " + Ext.util.Format.number(Number(row.get("amount")), "0,000.00") +
+        " บาท | คงเหลือ " + Ext.util.Format.number(Number(row.get("remaining")), "0,000.00") + " บาท";
+      if (Number(row.get("own_reserved")) > 0) {
+        value += " | จองสัญญานี้ " + Ext.util.Format.number(Number(row.get("own_reserved")), "0,000.00") +
+          " บาท | ใช้ได้ " + Ext.util.Format.number(Number(row.get("available")), "0,000.00") + " บาท";
+      }
+    } else if (code) {
+      value = "เลขที่ " + code + " | ไม่พบยอดเงินของใบกันเดิม กรุณาตรวจสอบข้อมูลใบกัน";
+    }
+    selection.field.setValue(value);
+  });
 };
 Ext.checkProjectOverlapFunds = function () {
   return true;
@@ -3502,7 +3517,7 @@ Ext.loadProjectOverlap = function (code, childId, code2) {
       }
       second.setValue(savedSecond);
     }
-    Ext.showProjectOverlapAmount(index >= 0 ? store.getAt(index) : null);
+    Ext.showProjectOverlapAmount();
   };
   restoreSelection();
   combo.getStore().load({
@@ -4041,7 +4056,7 @@ formAdd = function (event, record) {
                   return row.c_code_ref + " (" + (row.available == null ? "ไม่พบยอดเงิน" : Ext.util.Format.number(Number(row.available), "0,000.00") + " บาท") + ")";
                 }}]
             }),
-            listeners: {select: function (combo, row) { Ext.showProjectOverlapAmount(row); }}
+            listeners: {select: function () { Ext.showProjectOverlapAmount(); }}
           },
           {xtype: "button", id: "project_overlap_reserve1ID", width: 160, text: "บันทึกจองใบกัน 1",
             handler: function (button) { Ext.reserveProjectOverlap(1, button); }}
@@ -4071,6 +4086,7 @@ formAdd = function (event, record) {
             store: [],
             listeners: {
               afterrender: function () { this.bindStore(Ext.getCmp("project_overlap_codeID").getStore()); },
+              select: function () { Ext.showProjectOverlapAmount(); }
             },
           },
           {xtype: "button", id: "project_overlap_reserve2ID", width: 160, text: "บันทึกจองใบกัน 2",
@@ -4080,7 +4096,14 @@ formAdd = function (event, record) {
       {
         xtype: "displayfield",
         id: "project_overlap_amountID",
-        fieldLabel: "เงินในใบกันเหลื่อม",
+        fieldLabel: "วงเงินใบกันเหลื่อมใบที่ 1",
+        hidden: true,
+        value: "กรุณาเลือกใบกันเหลื่อม"
+      },
+      {
+        xtype: "displayfield",
+        id: "project_overlap_amount2ID",
+        fieldLabel: "วงเงินใบกันเหลื่อมใบที่ 2",
         hidden: true,
         value: "กรุณาเลือกใบกันเหลื่อม"
       },
