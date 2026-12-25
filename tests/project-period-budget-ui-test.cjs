@@ -28,3 +28,32 @@ if(process.argv[2]==='procure'){
   amount='9999999.00';advance=false;assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
   console.log('PASS: advance bypass and normal/invalid amount validation');
 }
+// Existing over-allocation must show zero usable money, with the excess disclosed separately.
+const oldGetCmp=Ext.getCmp;
+let displayed='';
+Ext.getCmp=key=>key==='project_period_availableID'?{setValue:value=>{displayed=value;}}:
+  key==='i_project_advance_payID'?{getValue:()=>false}:oldGetCmp(key);
+rows.splice(0,rows.length,
+  {id:1,no:1,f_total_amt:'4719050.00'},
+  {id:2,no:2,f_total_amt:'5329900.00'},
+  {id:3,no:3,f_total_amt:'5329900.00'},
+  {id:4,no:4,f_total_amt:'2988150.00'},
+  {no:9998,period_limit:'14187950.00'});
+id=4;mode='save';amount='2988150.00';
+assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+assert(!displayed.includes('-'),'Never show a negative usable balance');
+assert(displayed.includes('4179050'),'Disclose the existing excess instead of hiding it');
+assert(displayed.includes('0'),'Edit limit is zero when other periods already exceed funding');
+amount='-1';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+console.log('PASS: existing over-allocation has zero usable balance and rejects negative/overfunded input');
+rows[0].period_annual_paid='4179050.00';
+rows[0].period_funding_used='540000.00';
+id=1;amount='4719050.00';
+assert.equal(Ext.projectPeriodBudgetMessage(contract),true,'Keep the paid part of an edited period out of overlap usage');
+amount='4719050.01';
+assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+id=0;amount='0.00';
+assert.equal(Ext.projectPeriodBudgetMessage(contract),true,'The screenshot balances after excluding completed annual payment');
+assert(!displayed.includes('4179050'),'Completed annual payment is not reported as an overrun');
+amount='0.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+console.log('PASS: partial annual disbursement is excluded, preserving unpaid portion and edit allowance');

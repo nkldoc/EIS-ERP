@@ -11,15 +11,18 @@ class ReservationTestDb {
     public $limit = '100.00';
     public $available = '20.00';
     public $failLink = false;
+    public $mode = 2;
+    public $annual = '0.00';
     function statement($rows) {return (object)array('rows'=>$rows);}
     function GetDataBySQL($sql,$params) {
         $this->calls[] = array($sql,$params);
         if (strpos($sql,'SELECT c.sp_tor_contract_id')===0) return array(
-            'sp_tor_contract_id'=>88,'sp_tor_id'=>22,'parent_id'=>77,'i_booking_bg'=>2,
+            'sp_tor_contract_id'=>88,'sp_tor_id'=>22,'parent_id'=>77,'i_booking_bg'=>$this->mode,
             'c_overlap'=>'ONE','c_overlap2'=>'TWO','i_yyyy_overlap'=>2026,'i_yyyy_overlap2'=>2026,
             'i_pr_type1'=>1,'f_total_amt'=>$this->limit,'dc_cost_id'=>38,'dc_cost2_id'=>94,
             'po_expense_id'=>133,'dc_expense_budget_type_id'=>2);
         if (strpos($sql,'SELECT TOP 1 i_year')===0) return array('i_year'=>2026,'dc_cost_id'=>94);
+        if (strpos($sql,'bg_reserve_money WITH')!==false) return $this->annual;
         if (strpos($sql,'INSERT INTO')!==false) {
             $id=count($this->ledger)+1;
             $this->ledger[]=array('bg_reserve_overlap_id'=>$id,'c_code_overlap'=>$params[0],
@@ -73,3 +76,10 @@ $db->ledger[1]['chk_id']=40;
 try {projectReservationSave($db,$_SESSION,$system,$request); throw new Exception('Should reject consumed reservation');}
 catch (DomainException $expected) {}
 echo "PASS: both slots, correct system/PR/PO, warnings before writes, confirmed overrun, idempotent update and scope/consumption guards\n";
+$db=new ReservationTestDb();$db->mode=3;$db->annual='95.00';$db->available='1000.00';
+$request=array('id'=>88,'slot'=>1,'code'=>'ONE','amount'=>'10.00');
+$result=projectReservationSave($db,$_SESSION,$system,$request);
+reserveExpect(!empty($result['needs_confirmation']) && count($db->ledger)===0);
+$request['confirmed']='1';
+reserveExpect(projectReservationSave($db,$_SESSION,$system,$request)['success']);
+echo "PASS: mixed mode includes annual bookings in the combined allocation warning\n";

@@ -19,9 +19,10 @@ $start = strpos($source, '$projectOverlap = null;');
 $end = strpos($source, 'switch ($mode)', $start);
 $saveStart = strpos($source, 'if ($stmt && $stmt2 && $stmt3 && $projectOverlap)');
 $saveEnd = strpos($source, $workspace === 'procure' ? 'if ($stmt && $stmt2 && $stmt3) {' : 'if ($stmt && $stmt2 && $stmt3 && in_array', $saveStart);
-foreach (array('ADD', 'EDIT') as $mode) {
+foreach (array(array('ADD',2),array('EDIT',2),array('ADD',3),array('EDIT',3)) as $scenario) {
+    list($mode,$bookingMode)=$scenario;
     $_REQUEST = array('sp_tor_contract_id'=>77, 'sp_tor_contract_pro_id'=>88,
-        'i_booking_bg'=>2, 'f_total_amt'=>'999999999.00', 'project_overlap_code'=>'FIRST', 'c_ovlap2'=>'SECOND');
+        'i_booking_bg'=>$bookingMode, 'f_total_amt'=>'999999999.00', 'project_overlap_code'=>'FIRST', 'c_ovlap2'=>'SECOND');
     $db->rows = array(
         array('id'=>9, 'c_code_ref'=>'FIRST', 'available'=>null),
         array('id'=>10, 'c_code_ref'=>'SECOND', 'available'=>-100, 'i_year'=>2026)

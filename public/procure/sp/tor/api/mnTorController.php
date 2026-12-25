@@ -3578,7 +3578,20 @@ switch ($mode) {
             $con = " and sp_po_id = " . sqlInt($_REQUEST['sp_po_id']) . "";
         }
 
+        require_once __DIR__ . '/projectPeriodBudget.php';
+        $advanceColumn = intval($db->GetDataBySQL("SELECT COL_LENGTH('dbo.sp_tor_hdr_period','i_project_advance_pay')",array())) > 0;
+        $advanceSelect = $advanceColumn ? 'ISNULL(a.i_project_advance_pay,0)' : '0';
+        $paidApply = projectPeriodAnnualPaidApply('a',3);
+        $overlapApply = projectPeriodOverlapApply('a',3);
+        $usedExpression = projectPeriodFundingUsedExpression('a');
         $sqlMain = "SELECT a.sp_tor_hdr_period_id
+                        , {$advanceSelect} AS i_project_advance_pay
+                        , CONVERT(varchar(40),annualPaid.amount) AS period_annual_paid
+                        , CONVERT(varchar(40),annualPaid.disbursed_amount) AS period_annual_disbursed
+                        , CONVERT(varchar(40),annualPaid.reserved_amount) AS period_annual_reserved
+                        , periodOverlap.codes AS period_overlap_codes
+                        , b.i_booking_bg AS contract_booking_bg
+                        , CONVERT(varchar(40),{$usedExpression}) AS period_funding_used
                         , a.sp_tor_contract_id
                         , b.c_code  AS c_doc_ref_contract
                         , b.i_contract_status
@@ -3617,6 +3630,8 @@ switch ($mode) {
                     FROM dbo.sp_tor_hdr_period a
                     INNER JOIN sp_tor_contract b ON b.sp_tor_contract_id = a.sp_tor_contract_id
                     LEFT JOIN sp_tor_dtl_period c ON a.sp_tor_hdr_period_id = c.sp_tor_hdr_period_id and c.i_enabled = 1
+                    {$paidApply}
+                    {$overlapApply}
                     WHERE  a.sp_tor_contract_id=? {$con} and a.i_enabled = 1
                     order by a.i_period
                     ";
@@ -3632,6 +3647,10 @@ switch ($mode) {
             $temp = array(
                 "no" => $i++,
                 "id" => intval($row["sp_tor_hdr_period_id"]),
+                "period_annual_paid" => $row["period_annual_paid"],
+                "period_funding_source" => projectPeriodFundingSource($row),
+                "i_project_advance_pay" => (bool)$row["i_project_advance_pay"],
+                "period_funding_used" => $row["period_funding_used"],
                 "sp_check_period" => $row["check_code"],
                 "dc_creditor_id" => $row["dc_creditor_id"],
                 "i_product_typehdr" => $row["i_product_typehdr"],
@@ -3668,7 +3687,7 @@ switch ($mode) {
                 "dtl_period_count" => $row["dtl_period_count"]
             );
             ${$root}[] = $temp;
-            $total += $row["f_total_amt"];
+            $total += $row["period_funding_used"];
         }
         ${$root}[] = array(
             "no" => 9999,

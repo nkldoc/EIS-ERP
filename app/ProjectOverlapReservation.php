@@ -13,7 +13,7 @@ function projectReservationContract($db, $session, $id) {
     if ((int)($session['dc_center_user'] ?? 0) !== 1 && (int)$row['dc_cost_id'] !== (int)($session['dc_cost_id'] ?? 0)) {
         throw new DomainException('ไม่มีสิทธิ์จองเงินของหน่วยงานนี้');
     }
-    if ((int)$row['i_booking_bg'] !== 2) throw new DomainException('สัญญานี้ไม่ได้ใช้เงินกันเหลื่อม');
+    if (!in_array((int)$row['i_booking_bg'],array(2,3),true)) throw new DomainException('สัญญานี้ไม่ได้ใช้เงินกันเหลื่อม');
     return $row;
 }
 
@@ -42,6 +42,14 @@ function projectReservationSave($db, $session, $system, $request) {
     $rows = projectReservationRows($db,$system,$id);
     $existing = null;
     $total = $amount;
+    if ((int)$contract['i_booking_bg'] === 3) {
+        $annual = $db->GetDataBySQL("SELECT CONVERT(varchar(40),CAST(ISNULL(SUM(CAST(f_amt AS decimal(28,2))),0) AS decimal(28,2)))
+            FROM ".DB_NMU_EIS."bg_reserve_money WITH (UPDLOCK,HOLDLOCK)
+            WHERE po_id=? AND pr_id=? AND i_sys=? AND i_enable=1 AND i_reserve=2",array($id,$contract['sp_tor_id'],$system));
+        $annualCents = projectOverlapCents($annual);
+        if ($annualCents === null) throw new DomainException('ตรวจสอบยอดจองเงินประจำปีไม่สำเร็จ');
+        $total += $annualCents;
+    }
     foreach ($rows as $row) {
         if ($row['c_code_overlap'] === $code) {
             if ($existing || (int)$row['i_reserve'] !== 2 || (int)$row['chk_id'] > 0 || (int)$row['i_finish'] === 1) {

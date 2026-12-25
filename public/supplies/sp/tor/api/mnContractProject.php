@@ -31,7 +31,7 @@ $ret_id2= null;
 $db->BeginTran();
 $projectOverlap = null;
 $projectOverlap2 = null;
-if (in_array($mode, array('ADD','EDIT'), true) && intval($_REQUEST['i_booking_bg'] ?? 0) === 2) {
+if (in_array($mode, array('ADD','EDIT'), true) && in_array(intval($_REQUEST['i_booking_bg'] ?? 0), array(2,3), true)) {
     $childId = $mode === 'EDIT' ? intval($_REQUEST['sp_tor_contract_pro_id'] ?? 0) : 0;
     $parentId = intval($_REQUEST['sp_tor_contract_id'] ?? 0);
     if ($childId) $parentId = intval($db->GetDataBySQL('SELECT parent_id FROM dbo.sp_tor_contract WHERE sp_tor_contract_id=?', array($childId)));
