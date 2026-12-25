@@ -1680,9 +1680,9 @@ Ext.projectPeriodBudgetMessage = function (contract) {
   return used + Math.max(0,amount-heldPaid) <= limit ? true : "วงเงินงวดรวมเกินยอดใบกันหรือยอดจองเงิน บันทึกได้อีกไม่เกิน " + Ext.util.Format.number(maximum/100,"0,000.00") + " บาท";
 };
 function win_hdr_period(rec, event) {
-  var contenterCenter = Ext.getCmp("contenterCenter");
+  var contractTabs = Ext.getCmp("winChequeID");
   var existingPeriodTab = Ext.getCmp("win-frm-dtlID");
-  if (existingPeriodTab) contenterCenter.remove(existingPeriodTab, true);
+  if (existingPeriodTab) contractTabs.remove(existingPeriodTab, true);
   var tabs = new Ext.FormPanel({
     labelWidth: 175,
     bodyStyle: "padding:1px",
@@ -2385,7 +2385,7 @@ function win_hdr_period(rec, event) {
             iconCls: "icon-back",
             text: "ย้อนกลับไปสัญญาย่อย",
             handler: function () {
-              contenterCenter.remove(Ext.getCmp("win-frm-dtlID"), true);
+              contractTabs.remove(Ext.getCmp("win-frm-dtlID"), true);
             },
           },
            // ✅ เพิ่มตรงนี้
@@ -2618,28 +2618,34 @@ function win_hdr_period(rec, event) {
       }),
     ],
   });
+  var selectedPeriodRecord = Ext.selectRow_PeridHdr;
+  var periodTab = new Ext.Panel({
+    id: "win-frm-dtlID",
+    title: "รายละเอียดงวด PO ย่อย " + rec.get("c_code"),
+    closable: true,
+    layout: "fit",
+    border: false,
+    items: tabs,
+    listeners: {
+      afterrender: function () {
+        Ext.getCmp("frm-periodID").hide();
+      },
+    },
+  });
+  contractTabs.add(periodTab);
+  periodTab.setTitle("รายละเอียดงวด PO ย่อย " + rec.get("c_code"));
+  contractTabs.setActiveTab(periodTab);
+  periodTab.doLayout();
+  contractTabs.doLayout();
   Ext.storeUnitType.load({
     callback: function (recordx, operation, success) {
-      if (success) {
-        var periodTab = new Ext.Panel({
-          id: "win-frm-dtlID",
-          title: "รายละเอียดงวด PO ย่อย " + rec.get("c_code"),
-          closable: true,
-          layout: "fit",
-          border: false,
-          items: tabs,
-          listeners: {
-            afterrender: function () {
-              Ext.getCmp("frm-periodID").hide();
-            },
-          },
-        });
-        var selectedPeriodRecord = Ext.selectRow_PeridHdr;
-        if (selectedPeriodRecord != null) {
-          Ext.getCmp("win-frm-dtlID").items.items[0].getForm().loadRecord(selectedPeriodRecord);
-        }
-        contenterCenter.add(periodTab);
-        contenterCenter.setActiveTab(periodTab);
+      if (Ext.getCmp("win-frm-dtlID") !== periodTab) return;
+      if (!success) {
+        Ext.Msg.alert("แจ้งเตือน", "โหลดหน่วยนับไม่สำเร็จ กรุณาลองเปิดรายละเอียดอีกครั้ง");
+        return;
+      }
+      if (selectedPeriodRecord != null) {
+        periodTab.items.items[0].getForm().loadRecord(selectedPeriodRecord);
       }
     },
   });
