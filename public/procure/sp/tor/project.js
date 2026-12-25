@@ -2960,7 +2960,7 @@ function win_hdr_period(rec, event) {
               new Ext.form.ComboBox({
                 mode: "local",
                 //                    readOnly: true,
-                store: Ext.dc_cost,
+                store: Ext.dc_cost_receiving,
                 anchor: "50%",
                 fieldLabel: "หน่วยงานที่รับของ",
                 valueField: "id",
@@ -5394,6 +5394,18 @@ Ext.AppUx = function (app, menu) {
     url: "api/All_PoWorkingImpHdr.php",
     baseParams: {
       type: "dc_cost",
+    },
+    root: "data",
+    idProperty: "id",
+    fields: ["id", "c_code", "c_name"],
+  });
+  Ext.dc_cost_receiving = new Ext.data.JsonStore({
+    autoDestroy: false,
+    autoLoad: true,
+    url: "api/All_PoWorkingImpHdr.php",
+    baseParams: {
+      type: "dc_cost",
+      scope: "owner",
     },
     root: "data",
     idProperty: "id",

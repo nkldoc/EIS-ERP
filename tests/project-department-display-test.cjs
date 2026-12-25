@@ -2,6 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('public/procure/sp/tor/project.js', 'utf8');
+const receivingField = source.slice(
+  source.lastIndexOf('new Ext.form.ComboBox({', source.indexOf('fieldLabel: "หน่วยงานที่รับของ"')),
+  source.indexOf('\n              }),', source.indexOf('fieldLabel: "หน่วยงานที่รับของ"'))
+);
+assert.ok(receivingField.includes('store: Ext.dc_cost_receiving'));
+assert.match(source, /Ext\.dc_cost_receiving = new Ext\.data\.JsonStore\(\{[\s\S]{0,250}?scope: "owner"/);
 const field = source.indexOf('value: departmentRecord.get("dc_cost2_id")');
 const start = source.lastIndexOf('new Ext.form.ComboBox({', field);
 const end = source.indexOf('\n      }),', field) + '\n      })'.length;
