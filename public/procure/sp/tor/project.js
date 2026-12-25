@@ -4267,8 +4267,10 @@ formAdd = function (event, record) {
                     listeners: {
                       afterrender: function () {
                         this.fn = function () {};
+                        Ext.setProjectExpenseTitle(this);
                       },
-                      select: function () {
+                      select: function (combo) {
+                        Ext.setProjectExpenseTitle(combo);
                         Ext.setBudgetTypeFromPlan(); // เลือกหมวดค่าใช้จ่าย -> แหล่งเงินตามแผน
                       },
                       beforequery: function (q) {
@@ -4818,6 +4820,12 @@ formAdd = function (event, record) {
 };
 Ext.extend(formAdd, Ext.FormPanel, {});
 /*Ext.extend(formAdd*/
+Ext.setProjectExpenseTitle = function (expense) {
+  if (!expense || !expense.el || !expense.el.dom) return;
+  var store = expense.getStore();
+  var record = store && store.getById(String(expense.getValue()));
+  expense.el.dom.title = record ? (record.get("c_name") || expense.getRawValue()) : expense.getRawValue();
+};
 Ext.loadProjectExpenseYear = function (selectedId, selectedOnly, openList) {
   Ext.resetProjectRemain();
   var yearField = Ext.getCmp('project_expense_yearID'),
@@ -4834,7 +4842,10 @@ Ext.loadProjectExpenseYear = function (selectedId, selectedOnly, openList) {
   var requestId = expense.projectExpenseRequest;
   if (expense.projectExpenseLoadedYear === year && (!expense.projectExpenseLoadedOnly || (selectedOnly && expense.projectExpenseLoadedId === selectedKey)) && (!selectedId || expense.getStore().findExact('id', String(selectedId)) >= 0)) {
     expense.projectExpensePendingYear = null;
-    if (selectedId) expense.setValue(selectedId);
+    if (selectedId) {
+      expense.setValue(selectedId);
+      Ext.setProjectExpenseTitle(expense);
+    }
     expense.enable();
     if (openList) Ext.form.ComboBox.prototype.onTriggerClick.call(expense);
     return;
@@ -4875,6 +4886,7 @@ Ext.loadProjectExpenseYear = function (selectedId, selectedOnly, openList) {
       expense.enable();
       if (value && expense.getStore().findExact('id', String(value)) >= 0) {
         expense.setValue(value);
+        Ext.setProjectExpenseTitle(expense);
         Ext.resetProjectRemain();
       }
       if (expense.projectExpenseOpenList) {
@@ -4891,6 +4903,7 @@ Ext.initProjectExpense = function (rec) {
   if (expense && year && id && name) {
     expense.getStore().loadData({data: [{id: String(id), c_name: name}]});
     expense.setValue(id);
+    Ext.setProjectExpenseTitle(expense);
     var value = Number(year.getValue());
     expense.projectExpenseLoadedYear = value >= 2400 ? value - 543 : value;
     expense.projectExpenseLoadedOnly = true;

@@ -6,6 +6,19 @@ assert.match(source, /fieldLabel: "ค่าใช้จ่าย\/ชื่อ�
 assert.match(source, /fieldLabel: "รายจ่าย",\s*name: "c_expense_name",\s*anchor: "95%"/);
 assert.ok(source.includes('text: "ตรวจสอบเงินคงเหลือ"'));
 assert.ok(source.includes('id: "txt_project_remainID"'));
+const tooltipStart = source.indexOf('Ext.setProjectExpenseTitle = function');
+const tooltipEnd = source.indexOf('Ext.loadProjectExpenseYear = function', tooltipStart);
+assert.ok(tooltipStart >= 0 && tooltipEnd > tooltipStart);
+const tooltipContext = {Ext: {}};
+vm.runInNewContext(source.slice(tooltipStart, tooltipEnd), tooltipContext);
+const tooltipInput = {dom: {}};
+tooltipContext.Ext.setProjectExpenseTitle({
+  el: {dom: tooltipInput},
+  getStore: () => ({getById: id => id === '322' ? {get: () => 'รหัสเต็ม : ชื่อโครงการฉบับเต็ม'} : null}),
+  getValue: () => 322,
+  getRawValue: () => 'ชื่อโครงการ…'
+});
+assert.equal(tooltipInput.title, 'รหัสเต็ม : ชื่อโครงการฉบับเต็ม');
 const start = source.indexOf('function win_project(');
 const end = source.indexOf('function i_alertID_Change()', start);
 const makeRecord = fundId => ({
