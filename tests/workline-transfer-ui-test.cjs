@@ -29,3 +29,19 @@ preview.handler();const unassignedRequest=requests[3];assert.equal(unassignedReq
 unassignedRequest.success({responseText:JSON.stringify({success:true,token:'unassigned',data:{employees:[],prs:[{id:55}]}})});unassignedRequest.callback();
 save.handler();confirms[2][2]('yes');assert.equal(requests[4].params.mode,'unassigned');assert.equal(requests[4].params.source,3);
 console.log('PASS: unassigned owner mode uses selected source, requires a fresh preview and carries scope to save');
+
+let historyStore,historyWindow;
+Ext.data.JsonStore=function(config){historyStore=this;Object.assign(this,config);this.load=options=>this.loaded=options;};
+Ext.PagingToolbar=component;
+Ext.Window=function(config){component.call(this,config);historyWindow=this;this.show=()=>{};};
+Ext.getBody=()=>({getViewSize:()=>({width:1400,height:900})});
+const tab=context.createWorklineTransferTab();
+assert.equal(checkbox.checked,true);
+assert.equal(tab.bbar[2].text,'ย้าย PR ที่ยังไม่มีผู้รับผิดชอบ');
+tab.bbar[4].handler();
+assert.equal(historyStore.baseParams.action,'history');
+assert.equal(historyStore.method,'POST');
+assert.deepEqual(historyStore.loaded.params,{start:0,limit:50});
+assert(historyWindow.modal);
+assert(historyWindow.items[0].columns.some(c=>c.dataIndex==='transfer_mode'));
+console.log('PASS: unassigned mode defaults on and history opens with paginated POST request');

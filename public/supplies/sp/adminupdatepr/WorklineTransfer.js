@@ -6,7 +6,7 @@ function createWorklineTransferTab() {
             mode:'local',triggerAction:'all',editable:false,forceSelection:true,width:300,emptyText:'เลือกสายงาน'});
     }
     var source=line('สายงานต้นทาง'),target=line('สายงานปลายทาง');
-    var unassigned=new Ext.form.Checkbox({boxLabel:'ย้ายเฉพาะ PR ที่ยังไม่มีผู้รับผิดชอบ (ไม่ย้ายพนักงาน)',checked:false});
+    var unassigned=new Ext.form.Checkbox({boxLabel:'ย้ายเฉพาะ PR ที่ยังไม่มีผู้รับผิดชอบ (ไม่ย้ายพนักงาน)',checked:true});
     var employees=new Ext.data.JsonStore({fields:['id','c_name','emp_code','i_enable']});
     var prs=new Ext.data.JsonStore({fields:['id','c_code','c_name','employee_name','i_enabled','i_pr_year']});
     var encode=Ext.util.Format.htmlEncode;
@@ -67,7 +67,7 @@ function createWorklineTransferTab() {
         });
     }
     var previewButton=new Ext.Button({text:'ตรวจสอบรายการก่อนย้าย',iconCls:'icon-search',handler:loadPreview});
-    var saveButton=new Ext.Button({text:'ย้ายพนักงานทั้งหมดพร้อม PR',iconCls:'icon-save',disabled:true,handler:save});
+    var saveButton=new Ext.Button({text:'ย้าย PR ที่ยังไม่มีผู้รับผิดชอบ',iconCls:'icon-save',disabled:true,handler:save});
     source.on('select',invalidate);target.on('select',invalidate);
     unassigned.on('check',function(){invalidate();saveButton.setText(unassigned.getValue()?'ย้าย PR ที่ยังไม่มีผู้รับผิดชอบ':'ย้ายพนักงานทั้งหมดพร้อม PR');});
     var employeeGrid=new Ext.grid.GridPanel({title:'พนักงานทั้งหมด',store:employees,autoExpandColumn:'line_employee_name',
@@ -81,11 +81,31 @@ function createWorklineTransferTab() {
             {id:'line_pr_name',header:'ชื่อรายการ',dataIndex:'c_name',renderer:encode},
             {header:'ผู้รับผิดชอบเดิม',dataIndex:'employee_name',width:190,renderer:encode},
             {header:'สถานะ',dataIndex:'i_enabled',width:90,renderer:function(value){return Number(value)===2?'ยกเลิก':'ใช้งาน';}}]});
+    function showTransferHistory() {
+        var history=new Ext.data.JsonStore({url:'adminupdatepr/php/WorklineTransfer.php',method:'POST',
+            baseParams:{action:'history'},root:'data',totalProperty:'total',remoteSort:false,
+            fields:['transferred_at','row_id','pr_code','pr_name','source_name','target_name','actor_name','user_id','transfer_mode'],
+            listeners:{loadexception:function(){Ext.Msg.alert('โหลดประวัติไม่สำเร็จ','ไม่สามารถอ่านประวัติการย้ายงานได้ กรุณาลองใหม่');}}});
+        var grid=new Ext.grid.GridPanel({store:history,autoExpandColumn:'workline_history_name',loadMask:true,
+            viewConfig:{emptyText:'ยังไม่มีประวัติการย้าย PR ระหว่างสายงาน',deferEmptyText:false},
+            columns:[{header:'วันเวลาย้าย',dataIndex:'transferred_at',width:145,renderer:encode},
+                {header:'เลข PR',dataIndex:'pr_code',width:150,renderer:function(value,meta,record){return encode(value||('PR ID '+record.get('row_id')));}},
+                {id:'workline_history_name',header:'ชื่อรายการ',dataIndex:'pr_name',width:220,renderer:encode},
+                {header:'สายงานต้นทาง',dataIndex:'source_name',width:170,renderer:encode},
+                {header:'สายงานปลายทาง',dataIndex:'target_name',width:170,renderer:encode},
+                {header:'รูปแบบการย้าย',dataIndex:'transfer_mode',width:180,renderer:function(value){return value==='unassigned'?'PR ที่ยังไม่มีผู้รับผิดชอบ':value==='all'?'ย้ายทั้งสายงาน':'ไม่ระบุโหมด (ประวัติเดิม)';}},
+                {header:'ผู้ดำเนินการ',dataIndex:'actor_name',width:160,renderer:function(value,meta,record){return encode(value||('User ID '+record.get('user_id')));}}],
+            bbar:new Ext.PagingToolbar({store:history,pageSize:50,displayInfo:true,displayMsg:'รายการ {0} - {1} จาก {2}',emptyMsg:'ไม่มีประวัติ'})});
+        var win=new Ext.Window({title:'ประวัติการย้ายงาน PR ระหว่างสายงาน',modal:true,layout:'fit',
+            width:Math.min(1250,Ext.getBody().getViewSize().width-30),height:Math.min(600,Ext.getBody().getViewSize().height-30),
+            items:[grid],buttons:[{text:'ปิด',handler:function(){win.close();}}]});
+        win.show();history.load({params:{start:0,limit:50}});
+    }
     departments.load();
     return new Ext.Panel({title:'ย้ายทั้งสายงาน',layout:'border',
         items:[{region:'north',height:190,layout:'anchor',border:false,bodyStyle:'padding:12px',items:[unassigned,
             {layout:'column',border:false,items:[{layout:'form',columnWidth:.48,border:false,items:[source]},
                 {layout:'form',columnWidth:.52,border:false,items:[target]}]},summary]},
             {xtype:'tabpanel',region:'center',activeTab:0,items:[employeeGrid,prGrid]}],
-        bbar:[previewButton,'-',saveButton]});
+        bbar:[previewButton,'-',saveButton,'-',{text:'ประวัติการย้ายงาน',iconCls:'icon-search',handler:showTransferHistory}]});
 }

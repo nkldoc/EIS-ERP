@@ -35,7 +35,7 @@ function worklineTransferSave($query, $snapshot, $userId, $costId) {
         foreach ($snapshot[$group] as $row) {
             if ((int)$row['dc_department_id'] === $snapshot['target']) continue;
             $query('UPDATE dbo.['.$table.'] SET dc_department_id=?,dc_user_update_id=?,dc_user_update_cost_id=?,d_update=GETDATE() WHERE ['.$key.']=?', array($snapshot['target'],$userId,$costId,$row['id']));
-            $query('INSERT INTO NMU_ERPLOG..sys_log_change (table_name,row_id,row_field,field_name,old_value,new_value,user_id,date_create,remarks) VALUES(?,?,?,?,?,?,?,GETDATE(),?)',array($table,$row['id'],$key,'dc_department_id',$row['dc_department_id'],$snapshot['target'],$userId,'Workline transfer '.$snapshot['source'].' -> '.$snapshot['target'].'; employee ownership preserved'));
+            $query('INSERT INTO NMU_ERPLOG..sys_log_change (table_name,row_id,row_field,field_name,old_value,new_value,user_id,date_create,remarks) VALUES(?,?,?,?,?,?,?,GETDATE(),?)',array($table,$row['id'],$key,'dc_department_id',$row['dc_department_id'],$snapshot['target'],$userId,'Workline transfer '.$snapshot['source'].' -> '.$snapshot['target'].'; employee ownership preserved; mode='.($snapshot['mode'] ?? 'all')));
             $changed[$group]++;
         }
     }
