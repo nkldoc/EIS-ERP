@@ -1,6 +1,7 @@
 
 <?php
 include("../conf/config.php");
+require_once __DIR__ . '/../lib/eisSso.php'; // token SSO เข้า NMU_EIS (access/login_1.php)
 include("../lib/database/DatabaseServer.php");
 include("../lib/database/apiUtil.php");
 include("../lib/date/i_date.class.php");
