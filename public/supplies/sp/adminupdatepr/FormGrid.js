@@ -1096,7 +1096,7 @@ Ext.onReady(function () {
         //activeTab: 0, //default Tab
         id: "contenterCenter",
         defaults: {autoScroll: true},
-        items: [gridMain, createPrTransferTab(), createWorklineTransferTab(), createEmployeeManagementTab()],
+        items: [gridMain, createPrTransferTab(), createPrMenuTransferTab(), createEmployeeManagementTab()],
     });
     // SET ref Grid&Tab
     Ext.getCmp("tabpanel1").on("cellclick", cellClick, this);
