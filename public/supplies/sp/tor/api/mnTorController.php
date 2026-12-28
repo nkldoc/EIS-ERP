@@ -3408,6 +3408,8 @@ switch ($mode) {
                         , CONVERT(VARCHAR, a.d_period_date, 120) AS d_period_date
                     FROM dbo.sp_tor_hdr_period a
                     INNER JOIN sp_tor_contract b ON b.sp_tor_contract_id = a.sp_tor_contract_id
+                    LEFT JOIN dbo.sp_tor pr ON pr.tor_id = b.sp_tor_id
+                    LEFT JOIN " . DB_CENTER . "dc_cost receivingDepartment ON receivingDepartment.dc_cost_id = pr.dc_cost2_id
                     LEFT JOIN sp_tor_dtl_period c ON a.sp_tor_hdr_period_id = c.sp_tor_hdr_period_id and c.i_enabled = 1
                     WHERE  a.sp_tor_contract_id=? {$con} and a.i_enabled = {$i_enabled}
                     order by a.i_period
