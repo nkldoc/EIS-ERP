@@ -160,10 +160,14 @@ function createPrMenuTransferTab() {
         statuses.loadData([{id:'',label:'ทุกสถานะ'},{id:0,label:'ยังไม่บันทึกสถานะ'}].concat(result.statuses));targetStatuses.loadData(result.statuses);updateClearDepartment();
     },failure:function(){Ext.Msg.alert('ไม่สำเร็จ','โหลดตัวเลือกไม่ได้ กรุณาเปิดหน้าใหม่');}});
     function form(items){return {layout:'form',columnWidth:.5,border:false,labelWidth:105,items:items};}
+    var guideButton=new Ext.Button({text:'คู่มือ PR ย้ายเมนู / ดูประวัติ (PDF)',iconCls:'icon-pdf',
+        cls:'employee-action employee-action-secondary',tooltip:'เปิดคู่มือการใช้งาน PDF ในแท็บใหม่',
+        handler:function(){window.open(Ext.prMenuTransferGuideUrl||'manual/pr-menu-transfer-user-guide-th.pdf','_blank','noopener');}});
     return new Ext.Panel({title:'ย้ายสถานะเมนู PR',layout:'border',
         items:[{region:'north',height:235,layout:'anchor',border:false,bodyStyle:'padding:10px',items:[
             {layout:'column',border:false,items:[form([department,employee]),form([status,query])]},
-            {layout:'column',border:false,items:[form([target]),form([reason])]},clearDepartment,summary]},
+            {layout:'column',border:false,items:[form([target]),form([reason])]},clearDepartment,summary,
+            {xtype:'container',autoHeight:true,style:'padding-top:24px',items:[guideButton]}]},
             {region:'center',layout:'fit',items:[grid]}],
         bbar:[searchButton,'-',saveButton,'-',{text:'ประวัติการทำรายการ',iconCls:'icon-search',handler:showHistory}]});
 }

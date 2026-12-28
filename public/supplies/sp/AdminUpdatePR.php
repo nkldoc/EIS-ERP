@@ -26,6 +26,7 @@ require_once dirname(__DIR__, 3) . '/app/WorkspaceSecurity.php';
         <!-- System ERP :: -->
         <script type="text/javascript">
             Ext.checkingAdminCsrf = <?= json_encode(WorkspaceSecurity::csrfToken()) ?>;
+            Ext.prMenuTransferGuideUrl = <?= json_encode('manual/pr-menu-transfer-user-guide-th.pdf?v=' . filemtime(__DIR__ . '/manual/pr-menu-transfer-user-guide-th.pdf')) ?>;
             Ext.prLifecycleAvailable = <?= (intval($_SESSION['i_type_user'] ?? 0) === 2 || intval($_SESSION['dc_center_user'] ?? 0) === 1) ? 'true' : 'false'; ?>;
             if (!Ext.isEmpty(Ext.session)) {
                 console.log(Ext.session);

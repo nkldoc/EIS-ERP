@@ -10,6 +10,7 @@
 /docs/*.rar
 
 # Runtime data
+/tmp/
 /storage/sessions/
 /storage/logs/
 /storage/
