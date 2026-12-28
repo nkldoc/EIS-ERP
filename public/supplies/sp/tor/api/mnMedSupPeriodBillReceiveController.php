@@ -1289,9 +1289,10 @@ switch ($mode) {
         }
         $newCr = $db->GetDataBySQL(
             "select top 1 dc_creditor_id, c_name, c_tax_number_imp from NMU.dbo.dc_creditor
-              where dc_creditor_id = ? and isnull(i_enable, 1) = 1",
+              where dc_creditor_id = ? and i_enable = 1 and i_delete = 2 and i_key = 1",
             array($newCreditorId)
         );
+        // [ผู้ใช้สั่ง 2569-12-28] ต้องเป็นเจ้าหนี้ที่หน้าเบิกเลือกได้ (i_enable = 1, i_delete = 2, i_key = 1)
         if (empty($newCr) || !is_array($newCr)) {
             $stmt = false;
             $errMsg = "ไม่พบผู้ขายที่เลือกในทะเบียนเจ้าหนี้ กรุณาเลือกจากรายการค้นหา";

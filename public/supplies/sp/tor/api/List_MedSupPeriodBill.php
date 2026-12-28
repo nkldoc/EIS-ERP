@@ -1001,10 +1001,13 @@ if ($type == "medsup_period_bill") {
     $arrParam[] = "%{$q}%";
     // c_has_addr = มีข้อมูลที่อยู่ภาษี (tax_c_name + จังหวัด/ที่อยู่) - ทะเบียนมีรายการชื่อ/เลขภาษีซ้ำกัน บางตัวไม่มีที่อยู่
     // ทำให้ใบขอเบิกไม่แสดงที่อยู่ จึงเรียงตัวที่มีที่อยู่ก่อนและให้หน้าจอติดป้ายบอก
+    // [ผู้ใช้สั่ง 2569-12-28] กรองเหมือนช่อง "จ่ายให้" ของหน้าเบิก (NMU_EIS po type dc_creditor: i_enable = 1, i_delete = 2, i_key = 1)
+    // ผู้ขาย i_key อื่น (เช่น 9) เลือกในสัญญาได้แต่ไปทำใบเบิกไม่ได้
     $sqlMain = "select top 30 dc_creditor_id, c_code, c_name, c_tax_number_imp as c_tax_no
                     , case when isnull(tax_c_name, '') <> '' and (isnull(tax_c_province, '') <> '' or isnull(tax_c_house_no, '') <> '') then 1 else 0 end as c_has_addr
                 from NMU.dbo.dc_creditor
-                where isnull(i_enable,1) = 1 and (c_name like ? or c_tax_number_imp like ?)
+                where i_enable = 1 and i_delete = 2 and i_key = 1
+                    and (c_name like ? or c_tax_number_imp like ?)
                 order by case when isnull(tax_c_name, '') <> '' and (isnull(tax_c_province, '') <> '' or isnull(tax_c_house_no, '') <> '') then 0 else 1 end, c_name";
     $stmt = $db->QueryParam($sqlMain, $arrParam);
     while ($row = $db->Fetch($stmt)) {

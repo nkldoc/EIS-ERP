@@ -487,7 +487,7 @@ function imp_validate($db, $inputRows)
                 $trIds = array();
                 $stTr = $db->QueryParam(
                     "select dc_creditor_id from NMU.dbo.dc_creditor
-                     where isnull(i_enable,1) = 1 and lower(ltrim(rtrim(c_email))) = lower(?)",
+                     where i_enable = 1 and i_delete = 2 and i_key = 1 and lower(ltrim(rtrim(c_email))) = lower(?)",
                     array(trim($transferIn))
                 );
                 while ($stTr && ($rTr = $db->Fetch($stTr))) {
@@ -503,13 +503,13 @@ function imp_validate($db, $inputRows)
             } elseif (preg_match('/^[0-9]{1,9}$/', $transferIn)) {
                 // ตัวเลขไม่เกิน 9 หลัก = เลข id ในทะเบียนเจ้าหนี้ (dc_creditor_transfer_id จาก ERP) - เลขผู้เสียภาษียาว 12-13 หลักจึงไม่ชนกัน
                 $tr = $db->Fetch($db->QueryParam(
-                    "select top 1 dc_creditor_id from NMU.dbo.dc_creditor where isnull(i_enable,1) = 1 and dc_creditor_id = ?",
+                    "select top 1 dc_creditor_id from NMU.dbo.dc_creditor where i_enable = 1 and i_delete = 2 and i_key = 1 and dc_creditor_id = ?",
                     array(intval($transferIn))
                 ));
             } else {
                 $tr = $db->Fetch($db->QueryParam(
                     "select top 1 dc_creditor_id from NMU.dbo.dc_creditor
-                     where isnull(i_enable,1) = 1 and (c_name = ? or c_tax_number_imp = ?)
+                     where i_enable = 1 and i_delete = 2 and i_key = 1 and (c_name = ? or c_tax_number_imp = ?)
                      order by dc_creditor_id desc",
                     array($transferIn, $transferIn)
                 ));
@@ -517,7 +517,7 @@ function imp_validate($db, $inputRows)
             if ($tr) {
                 $groups[$seq]["periods"][$pIdx]["transfer_id"] = intval($tr["dc_creditor_id"]);
             } elseif (empty($trAmbiguous)) {
-                $errs[] = "ไม่พบผู้รับเงิน (โดยมอบให้) \"{$transferIn}\" ในทะเบียนเจ้าหนี้ (ใส่ id, อีเมล, ชื่อให้ตรง หรือเลขผู้เสียภาษี)";
+                $errs[] = "ไม่พบผู้รับเงิน (โดยมอบให้) \"{$transferIn}\" ในทะเบียนเจ้าหนี้ที่ใช้ทำเบิกได้ (ใส่ id, อีเมล, ชื่อให้ตรง หรือเลขผู้เสียภาษี)";
             }
         }
         $p = $groups[$seq]["periods"][$pIdx];
@@ -705,13 +705,15 @@ function imp_validate($db, $inputRows)
 
         // ผู้ขาย: เลขผู้เสียภาษีเดียวมีได้หลายหน่วยงาน (เช่น สภากาชาดไทย) จึงดูชื่อตรงตัวก่อน
         // (รายที่ชื่อตรงต้องมีเลขภาษีตรงกัน หรือยังไม่กรอกเลขภาษี) ไม่เจอค่อยหาจากเลขผู้เสียภาษี แล้วจึงชื่ออย่างเดียว
+        // [ผู้ใช้สั่ง 2569-12-28] จับคู่เฉพาะเจ้าหนี้ที่หน้าเบิกเลือกได้ (i_enable = 1, i_delete = 2, i_key = 1)
+        // ทะเบียนมีชื่อ/เลขภาษีซ้ำเป็น i_key = 9 ซึ่งช่อง "จ่ายให้" ของหน้าเบิกไม่แสดง ทำให้ทำเบิกไม่ได้
         $credKey = $h["tax"] . "|" . $h["vendor"];
         if (!isset($creditorCache[$credKey])) {
             $cred = null;
             if ($h["tax"] !== "" && $h["vendor"] !== "") {
                 $cred = $db->Fetch($db->QueryParam(
                     "select top 1 dc_creditor_id, c_name, c_tax_number_imp from NMU.dbo.dc_creditor
-                     where isnull(i_enable,1) = 1 and c_name = ? and (c_tax_number_imp = ? or isnull(c_tax_number_imp,'') = '')
+                     where i_enable = 1 and i_delete = 2 and i_key = 1 and c_name = ? and (c_tax_number_imp = ? or isnull(c_tax_number_imp,'') = '')
                      order by case when c_tax_number_imp = ? then 0 else 1 end, dc_creditor_id",
                     array($h["vendor"], $h["tax"], $h["tax"])
                 ));
@@ -719,14 +721,14 @@ function imp_validate($db, $inputRows)
             if (!$cred && $h["tax"] !== "") {
                 $cred = $db->Fetch($db->QueryParam(
                     "select top 1 dc_creditor_id, c_name, c_tax_number_imp from NMU.dbo.dc_creditor
-                     where isnull(i_enable,1) = 1 and c_tax_number_imp = ?",
+                     where i_enable = 1 and i_delete = 2 and i_key = 1 and c_tax_number_imp = ?",
                     array($h["tax"])
                 ));
             }
             if (!$cred && $h["vendor"] !== "") {
                 $cred = $db->Fetch($db->QueryParam(
                     "select top 1 dc_creditor_id, c_name, c_tax_number_imp from NMU.dbo.dc_creditor
-                     where isnull(i_enable,1) = 1 and c_name = ?",
+                     where i_enable = 1 and i_delete = 2 and i_key = 1 and c_name = ?",
                     array($h["vendor"])
                 ));
             }
@@ -734,7 +736,7 @@ function imp_validate($db, $inputRows)
         }
         $cred = $creditorCache[$credKey];
         if (!$cred) {
-            $cErrs[] = "ไม่พบผู้ขายในทะเบียน (เลขผู้เสียภาษี \"{$h["tax"]}\" / ชื่อ \"{$h["vendor"]}\")";
+            $cErrs[] = "ไม่พบผู้ขายในทะเบียนเจ้าหนี้ที่ใช้ทำเบิกได้ (เลขผู้เสียภาษี \"{$h["tax"]}\" / ชื่อ \"{$h["vendor"]}\")";
         } elseif ($h["vendor"] !== "" && imp_str($cred["c_name"]) !== $h["vendor"]) {
             $cWarns[] = "ชื่อผู้ขายในทะเบียนคือ \"" . imp_str($cred["c_name"]) . "\"";
         }
