@@ -1,6 +1,7 @@
 
 <?php
 include("../conf/config.php");
+require_once __DIR__ . '/../lib/eisSso.php'; // token SSO เข้า NMU_EIS (access/login_1.php)
 if (!isset($_SESSION['user_id'])) {
     echo "<script>window.top.location.href =\"../access/signin.php\"</script>";
     exit;
