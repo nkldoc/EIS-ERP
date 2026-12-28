@@ -435,7 +435,10 @@
       if (tr.dataset.sub === key) tr.style.display = open ? "" : "none";
     });
   }, true);
-  const itemAmt = (it) => (it.amount == null ? "ยังไม่จองเงิน" : num(it.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  // PR ที่ถูกยกเลิก: แสดง "ยกเลิก" สีแดง และหมายเหตุวันที่/ผู้ยกเลิกต่อท้ายชื่อรายการ
+  const itemAmt = (it) => (it.cancelled ? '<span style="color:#c62828;font-weight:bold">ยกเลิก</span>' : it.amount == null ? "ยังไม่จองเงิน" : num(it.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const cancelNote = (it) => (it.cancelled ? " (" + (it.cancel_note || "ยกเลิก PR") + ")" : "");
+  const itemName = (it) => esc(it.name) + (it.cancelled ? ` <span style="color:#c62828">${esc(cancelNote(it))}</span>` : "");
   const SUB_TD = "background:#f7f9fc;color:#52627a;font-size:12px";
 
   /* แผน 06 ที่แยกหลายแหล่งเงิน: รวมแถวของแหล่งที่อยู่ในรายการ (ตามตัวกรอง) เป็น 1 แผน 1 แถว
@@ -519,8 +522,8 @@
         td(esc(dateOrWait(r)), "text-align:center") + td(esc(r.sheet_remark || "-")) + td(esc(prCell(r))) + "</tr>";
       (r.pr_items || []).forEach((it) => {
         const c = "color:#52627a;background:#f7f9fc";
-        html += "<tr>" + td("", c) + td("↳", c + ";text-align:right") + td(esc(it.name), c) + td("", c) + td("", c) + td(itemFund(it), c) + td("", c) +
-          (it.amount == null ? td("ยังไม่จองเงิน", c) : numTd(it.amount)) + td("", c) + td(esc(it.date || "-"), c + ";text-align:center") + td("", c) + td(esc(it.pr), c) + "</tr>";
+        html += "<tr>" + td("", c) + td("↳", c + ";text-align:right") + td(esc(it.name + cancelNote(it)), c) + td("", c) + td("", c) + td(itemFund(it), c) + td("", c) +
+          (it.cancelled ? td("ยกเลิก", c + ";color:#c62828;font-weight:bold") : it.amount == null ? td("ยังไม่จองเงิน", c) : numTd(it.amount)) + td("", c) + td(esc(it.date || "-"), c + ";text-align:center") + td("", c) + td(esc(it.pr), c) + "</tr>";
       });
     });
     html += '<tr style="font-weight:bold;background:#e9f0fb">' + td("รวม", "text-align:center") + td("") + td("") + td("") + td("") + td("") +
@@ -561,7 +564,7 @@
     EXPORT = { title: "รายการแผน " + ST_NAME[SEL_ST], rows: list };
     const fm = (n) => (n == null ? "-" : num(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     const subRows = (r) => (r.pr_items || []).map((it) =>
-      `<tr ${subAttr(r)}><td style="${SUB_TD}"></td><td style="${SUB_TD};text-align:right">↳</td><td style="${SUB_TD}">${esc(it.name)}</td><td style="${SUB_TD}"></td><td style="${SUB_TD}">${itemFund(it)}</td>` +
+      `<tr ${subAttr(r)}><td style="${SUB_TD}"></td><td style="${SUB_TD};text-align:right">↳</td><td style="${SUB_TD}">${itemName(it)}</td><td style="${SUB_TD}"></td><td style="${SUB_TD}">${itemFund(it)}</td>` +
       `<td style="${SUB_TD}"></td><td class="n" style="${SUB_TD}">${itemAmt(it)}</td><td style="${SUB_TD}"></td><td style="${SUB_TD};white-space:nowrap">${esc(it.date || "-")}</td><td style="${SUB_TD}"></td><td style="${SUB_TD}">${esc(it.pr)}</td></tr>`
     ).join("") + (hasItems(r) && Number(r.status) === 3 && num(r.remain) > 0.005
       ? `<tr ${subAttr(r)}><td style="${SUB_TD}"></td><td style="${SUB_TD};text-align:right">↳</td><td style="${SUB_TD};font-weight:bold;color:#b26a00">คงเหลือรอดำเนินการ (ยังไม่ได้จอง)</td><td style="${SUB_TD}"></td><td style="${SUB_TD}"></td>` +
@@ -814,7 +817,7 @@
       const extra = Number(r.fund_split) > 1 ? ` <span style="color:#d32f2f;font-size:11px;white-space:nowrap">(อีกแหล่ง: ${esc([...new Set(otherFunds(r))].join(", "))})</span>` : "";
       const click = CAT_SEL ? ` data-plan="${esc(r.plan_code)}" title="คลิกเพื่อดูสถานะจัดซื้อ"` : "";
       const subs = (r.pr_items || []).map((it) =>
-        `<tr${click} ${subAttr(r)}><td style="${SUB_TD}"></td><td style="${SUB_TD};text-align:right">↳</td><td style="${SUB_TD}">${esc(it.name)}</td><td style="${SUB_TD}"></td><td style="${SUB_TD}"></td><td style="${SUB_TD}">${itemFund(it)}</td>` +
+        `<tr${click} ${subAttr(r)}><td style="${SUB_TD}"></td><td style="${SUB_TD};text-align:right">↳</td><td style="${SUB_TD}">${itemName(it)}</td><td style="${SUB_TD}"></td><td style="${SUB_TD}"></td><td style="${SUB_TD}">${itemFund(it)}</td>` +
         `<td style="${SUB_TD}"></td><td class="n" style="${SUB_TD}">${itemAmt(it)}</td><td style="${SUB_TD}"></td><td style="${SUB_TD}">${esc(it.pr)}</td></tr>`
       ).join("");
       return `<tr${click}><td>${no}</td><td style="white-space:nowrap">${esc(r.plan_code)}</td><td>${esc(r.plan_name)}</td><td>${esc(r.group_name)}</td>${stBadge(r.status)}<td>${esc(r.fund_name || "-")}${extra}</td>` +

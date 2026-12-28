@@ -615,12 +615,38 @@ GROUP BY LTRIM(RTRIM(t.c_code))", array());
 		}
 	}
 	$prName = array();
+	$prCancel = array();   // เลข PR ที่ถูกยกเลิก (ไม่มีใบที่ใช้งานอยู่) => หมายเหตุวันที่/ผู้ยกเลิก
 	if ($needPr) {
 		// เลข PR ผ่าน regex แล้ว (ตัวอักษร PR + ตัวเลข) จึงต่อเป็นรายการ IN ได้
+		// [ผู้ใช้สั่ง 2569-12-28] ดึงใบที่ยกเลิกด้วย (i_enabled = 2) เพื่อแสดงแถวย่อยว่า "ยกเลิก" สีแดง
 		$in = "'" . implode("','", array_keys($needPr)) . "'";
-		$stmtN = $db->QueryParam("SELECT LTRIM(RTRIM(c_code)) AS c_code, c_name FROM NMU_ERP..sp_tor WHERE i_enabled = 1 AND c_code IN ({$in})", array());
+		$stmtN = $db->QueryParam("SELECT LTRIM(RTRIM(t.c_code)) AS c_code, t.c_name, t.i_enabled
+				, CONVERT(varchar(10), t.d_update, 120) AS d_update
+				, (SELECT TOP 1 u.c_full_name FROM NMU_ERP..dc_user u WHERE u.dc_user_id = t.dc_user_update_id) AS update_name
+			FROM NMU_ERP..sp_tor t WHERE t.c_code IN ({$in})
+			ORDER BY CASE WHEN t.i_enabled = 1 THEN 0 ELSE 1 END, t.tor_id DESC", array());
+		$activePr = array();
 		while ($stmtN && ($n = $db->Fetch($stmtN))) {
-			$prName[$n["c_code"]] = $n["c_name"];
+			$code = $n["c_code"];
+			if (intval($n["i_enabled"]) === 1) {
+				$activePr[$code] = 1;
+				if (!isset($prName[$code])) {
+					$prName[$code] = $n["c_name"];
+				}
+			} elseif (!isset($activePr[$code]) && !isset($prCancel[$code])) {
+				$note = "ยกเลิก PR";
+				if (!empty($n["d_update"])) {
+					$t = strtotime($n["d_update"]);
+					$note .= " เมื่อ " . date("d/m/", $t) . (intval(date("Y", $t)) + 543);
+				}
+				if (!empty($n["update_name"])) {
+					$note .= " โดย " . $n["update_name"];
+				}
+				$prCancel[$code] = $note;
+				if (!isset($prName[$code])) {
+					$prName[$code] = $n["c_name"];
+				}
+			}
 		}
 	}
 	foreach ($multiPr as $i => $prs) {
@@ -641,6 +667,8 @@ GROUP BY LTRIM(RTRIM(t.c_code))", array());
 				"name"   => $subNames[$r["plan_code"]][$p] ?? ($prName[$p] ?? "-"),
 				"amount" => $amt,
 				"date"   => $date,
+				"cancelled"   => isset($prCancel[$p]) ? 1 : 0,
+				"cancel_note" => $prCancel[$p] ?? null,
 			);
 		}
 		$rows[$i]["pr_items"] = $items;
