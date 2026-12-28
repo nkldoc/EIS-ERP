@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
+require_once __DIR__.'/PRMenuReturnHistory.php';
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -349,6 +350,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl") {
@@ -682,6 +684,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "List_alert_admin") {
@@ -1002,6 +1005,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "pr_withdraw") {
@@ -1351,6 +1355,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl1") {
@@ -1838,6 +1843,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl_Allocate_money") {
@@ -2222,6 +2228,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "dc_creditor_period") {
@@ -2339,6 +2346,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "Edir_tor_type") {
@@ -2702,6 +2710,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl2") {
@@ -3056,6 +3065,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl3") {
@@ -3391,6 +3401,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "sp_tor_dempartment") {
@@ -3675,6 +3686,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl_bg") {
@@ -4067,6 +4079,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 }

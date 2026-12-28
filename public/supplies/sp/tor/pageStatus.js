@@ -27,4 +27,5 @@
       Ext.getCmp("tabpanel1").on('beforeedit', function () {
           return false;
       });
+      if (Ext.prMenuReturnHighlight) Ext.prMenuReturnHighlight.attach(Ext.getCmp("tabpanel1"));
   });
