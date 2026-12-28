@@ -57,3 +57,15 @@ assert.equal(Ext.projectPeriodBudgetMessage(contract),true,'The screenshot balan
 assert(!displayed.includes('4179050'),'Completed annual payment is not reported as an overrun');
 amount='0.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
 console.log('PASS: partial annual disbursement is excluded, preserving unpaid portion and edit allowance');
+// Current-year child contract: no reservation yet, capacity comes from its contract.
+rows.splice(0,rows.length,
+  {id:46,no:1,f_total_amt:'567000.00',period_funding_used:'567000.00'},
+  {no:9998,period_limit:'9387000.00'});
+id=46;mode='save';amount='567000.00';
+assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
+assert(displayed.includes('9387000'),'Editing can use the full current-year child contract amount');
+amount='9387000.00';assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
+amount='9387000.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+id=0;amount='8820000.00';assert.equal(Ext.projectPeriodBudgetMessage(contract),true);
+amount='8820000.01';assert.notEqual(Ext.projectPeriodBudgetMessage(contract),true);
+console.log('PASS: 9,387,000 annual contract ceiling, edit allowance and remaining capacity');

@@ -58,6 +58,7 @@ function projectPeriodFundingLimit($db, $contractId, $system, $locking = false) 
     $stmt = $db->QueryParam("SELECT
         CONVERT(varchar(40),CAST(c.f_total_amt AS decimal(28,2))) AS contract_amt,
         CONVERT(varchar(40),CAST(CASE WHEN ISNULL(c.parent_id,0)=0 THEN c.f_total_amt
+            WHEN c.i_booking_bg=1 THEN c.f_total_amt
             WHEN c.i_booking_bg=2
             THEN CASE WHEN ov.reservation_count>0 THEN ov.amount ELSE docs.amount END
             WHEN c.i_booking_bg=3 THEN annual.amount + CASE WHEN ov.reservation_count>0 THEN ov.amount ELSE docs.amount END
