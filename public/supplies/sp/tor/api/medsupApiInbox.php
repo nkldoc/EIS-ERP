@@ -132,7 +132,9 @@ function medsupApiInboxEmailExpression()
 function medsupApiInboxFetch($mysql, $owner, $mode, $request)
 {
         $emailExpression = medsupApiInboxEmailExpression();
-        $statusJoin = " LEFT JOIN sp_erp_api_import_status s ON s.request_id=q.request_id AND s.owner_email=$emailExpression ";
+        // Legacy ownerless rows are saved under '' by the admin status action.
+        // Match that same partition on reads; SQL NULL never equals an empty string.
+        $statusJoin = " LEFT JOIN sp_erp_api_import_status s ON s.request_id=q.request_id AND s.owner_email=COALESCE($emailExpression,'') ";
         $admin = !empty($owner['is_admin']);
         $imported = medsupApiInboxImportedExpression($owner);
         // Use the saved route, not a URL provided by the browser. Both deployed prefixes are supported.
