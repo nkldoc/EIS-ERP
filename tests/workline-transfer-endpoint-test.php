@@ -41,6 +41,9 @@ function sqlsrv_query($conn,$sql,$params=array()){
         if (strpos($sql,'COUNT(*)')!==false) $rows=array(array('total'=>1));
         else {
             if ($params!==array(0,50)) throw new RuntimeException('History pagination is not bound');
+            foreach (array('t.i_pr_year AS pr_year','l.old_value AS source_workline_id','l.new_value AS target_workline_id','cur.c_name AS current_workline_name','owner.c_name AS current_owner_name','l.remarks,CASE','varchar(23)') as $fragment) {
+                if (strpos($sql,$fragment)===false) throw new RuntimeException('Missing history detail: '.$fragment);
+            }
             $rows=array(array('row_id'=>41,'transfer_mode'=>'unassigned'));
         }
     }

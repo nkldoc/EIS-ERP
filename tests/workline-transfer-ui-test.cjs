@@ -44,4 +44,12 @@ assert.equal(historyStore.method,'POST');
 assert.deepEqual(historyStore.loaded.params,{start:0,limit:50});
 assert(historyWindow.modal);
 assert(historyWindow.items[0].columns.some(c=>c.dataIndex==='transfer_mode'));
+for(const field of ['row_id','pr_year','current_workline_name','current_owner_name','remarks']) {
+    assert(historyStore.fields.includes(field));
+    assert(historyWindow.items[0].columns.some(c=>c.dataIndex===field));
+}
+const sourceColumn=historyWindow.items[0].columns.find(c=>c.dataIndex==='source_name');
+assert.equal(sourceColumn.renderer('Purchasing 3',null,{get:()=>4}),'Purchasing 3 [4]');
+const currentColumn=historyWindow.items[0].columns.find(c=>c.dataIndex==='current_workline_name');
+assert.equal(currentColumn.renderer('Head',null,{get:()=>1}),'Head [1]');
 console.log('PASS: unassigned mode defaults on and history opens with paginated POST request');
