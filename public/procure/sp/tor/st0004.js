@@ -3097,7 +3097,7 @@ DeleteTor_dtl = function (record) {
                                                     typeAhead: false,
                                                     emptyText: "กรุณาเลือก",
                                                     validator: function (val) {
-                                                        if (hasSelectedTorType(val)) {
+                                                        if ([null, "", undefined, 0].includes(this.val)) {
                                                             return true;
                                                         } else {
                                                             return "กรุณาเลือกวิธีดำเนินงาน";

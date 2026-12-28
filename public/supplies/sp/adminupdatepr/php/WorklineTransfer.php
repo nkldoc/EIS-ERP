@@ -26,7 +26,15 @@ try {
     if (!$permission) throw new InvalidArgumentException('ไม่มีสิทธิ์จัดการสายงาน');
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new InvalidArgumentException('คำสั่งไม่ถูกต้อง');
     $action=$_POST['action'] ?? '';
-    if (!in_array($action,array('preview','save'),true)) throw new InvalidArgumentException('คำสั่งไม่ถูกต้อง');
+    if (!in_array($action,array('preview','save','history'),true)) throw new InvalidArgumentException('คำสั่งไม่ถูกต้อง');
+    if ($action==='history') {
+        $start=max(0,(int)($_POST['start'] ?? 0));
+        $limit=min(100,max(1,(int)($_POST['limit'] ?? 50)));
+        $from=" FROM NMU_ERPLOG..sys_log_change l LEFT JOIN dbo.sp_tor t ON t.tor_id=l.row_id LEFT JOIN dbo.sp_department src ON CONVERT(varchar(30),src.dc_department_id)=l.old_value LEFT JOIN dbo.sp_department dst ON CONVERT(varchar(30),dst.dc_department_id)=l.new_value LEFT JOIN dbo.dc_user u ON u.dc_user_id=l.user_id WHERE l.table_name='sp_tor' AND l.field_name='dc_department_id' AND l.remarks LIKE 'Workline transfer %'";
+        $count=$rows('SELECT COUNT(*) AS total'.$from);
+        $data=$rows("SELECT CONVERT(varchar(19),l.date_create,120) AS transferred_at,l.row_id,t.c_code AS pr_code,t.c_name AS pr_name,COALESCE(src.c_name,l.old_value) AS source_name,COALESCE(dst.c_name,l.new_value) AS target_name,u.c_full_name AS actor_name,l.user_id,CASE WHEN l.remarks LIKE '%; mode=unassigned' THEN 'unassigned' WHEN l.remarks LIKE '%; mode=all' THEN 'all' ELSE 'unknown' END AS transfer_mode".$from.' ORDER BY l.date_create DESC,l.row_id DESC,l.old_value,l.new_value OFFSET ? ROWS FETCH NEXT ? ROWS ONLY',array($start,$limit));
+        worklineTransferReply(array('success'=>true,'total'=>(int)$count[0]['total'],'data'=>$data));
+    }
     list($source,$target)=worklineTransferInput($_POST);
     $mode=worklineTransferMode($_POST);
     if ($action==='save') {

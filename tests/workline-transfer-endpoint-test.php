@@ -1,7 +1,7 @@
 <?php
 // Runs the real endpoint with an isolated SQL driver; never connects to a DB.
 if (!isset($argv[1])) {
-    foreach (array('preview','save','stale','token','audit_failure','permission','get','mode_tamper','unassigned') as $case) {
+    foreach (array('preview','save','stale','token','audit_failure','permission','get','mode_tamper','unassigned','history') as $case) {
         $pipes=array();
         $command=escapeshellarg(PHP_BINARY).' -n '.escapeshellarg(__FILE__).' '.escapeshellarg($case);
         $process=proc_open($command,array(1=>array('pipe','w'),2=>array('pipe','w')),$pipes,null,null,array('bypass_shell'=>true));
@@ -9,8 +9,9 @@ if (!isset($argv[1])) {
         fclose($pipes[1]);fclose($pipes[2]);$code=proc_close($process);
         $parts=explode("\nSTATE:",$output);$reply=json_decode($parts[0],true);$state=json_decode($parts[1] ?? '',true);
         if ($code!==0 || !$reply || !$state) throw new RuntimeException($case.': '.$output.$errors);
-        $success=in_array($case,array('preview','save','unassigned'),true);
+        $success=in_array($case,array('preview','save','unassigned','history'),true);
         if ($reply['success']!==$success) throw new RuntimeException($case.': unexpected response');
+        if ($case==='history' && ($state['begins']!==0 || $state['writes']!==0 || $reply['total']!==1 || $reply['data'][0]['row_id']!==41)) throw new RuntimeException('History must be paginated and read-only');
         if ($case==='save' && ($state['commits']!==1 || $state['audits']!==2)) throw new RuntimeException('Save must audit employee and PR atomically');
         if ($case==='audit_failure' && ($state['rollbacks']!==1 || $state['commits']!==0)) throw new RuntimeException('Audit failure must rollback all changes');
         if (in_array($case,array('token','permission','get'),true) && $state['begins']!==0) throw new RuntimeException('Invalid request reached a transaction');
@@ -35,6 +36,14 @@ function sqlsrv_fetch_array($stmt,$mode){return array_shift($stmt->rows);}
 function sqlsrv_query($conn,$sql,$params=array()){
     global $case,$state;
     if (strpos($sql,'UPDATE ')===0){$state['writes']++;$rows=array();}
+    elseif (strpos($sql,'FROM NMU_ERPLOG..sys_log_change l')!==false) {
+        if (strpos($sql,"l.table_name='sp_tor'")===false || strpos($sql,"l.field_name='dc_department_id'")===false) throw new RuntimeException('History must only read PR workline changes');
+        if (strpos($sql,'COUNT(*)')!==false) $rows=array(array('total'=>1));
+        else {
+            if ($params!==array(0,50)) throw new RuntimeException('History pagination is not bound');
+            $rows=array(array('row_id'=>41,'transfer_mode'=>'unassigned'));
+        }
+    }
     elseif (strpos($sql,'INSERT ')===0){if($case==='audit_failure')return false;$state['audits']++;$rows=array();}
     elseif (strpos($sql,'FROM dbo.dc_user')!==false)$rows=$case==='permission'?array():array(array('dc_user_id'=>99));
     elseif (strpos($sql,'FROM dbo.sp_department')!==false)$rows=array(array('id'=>2),array('id'=>3));
@@ -45,6 +54,7 @@ function sqlsrv_query($conn,$sql,$params=array()){
 $_SESSION=array('user_id'=>99,'dc_cost_id'=>5);
 $_SERVER['REQUEST_METHOD']=$case==='get'?'GET':'POST';
 $_POST=array('action'=>$case==='preview'?'preview':'save','source'=>2,'target'=>3,'token'=>'valid');
+if ($case==='history') $_POST=array('action'=>'history');
 $mode=$case==='unassigned'?'unassigned':'all';$sourceId=2;
 $_POST['mode']=$case==='mode_tamper'?'unassigned':$mode;$_POST['source']=$sourceId;
 $snapshot=worklineTransferSnapshot(function($sql,$params){$s=sqlsrv_query('fake',$sql,$params);return $s->rows;},$sourceId,3,$mode);
