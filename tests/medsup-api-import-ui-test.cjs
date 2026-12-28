@@ -52,7 +52,7 @@ assert.throws(() => Ext.medSupApiImportRows([{...payload.data[0], c_arrive_amt: 
 assert(source.includes('params: {mode: "PREVIEW", rows: Ext.encode(rows)}'));
 // Exercise the actual popup callbacks: load persisted requests, choose one, then preview without saving.
 const requests = [], controls = [], rendered = [], prompts = [];
-let selectedActive = 1;
+let selectedActive = 1, selected = false;
 function Control(config = {}) {
     Object.assign(this, config);
     controls.push(this);
@@ -63,13 +63,14 @@ function Control(config = {}) {
     this.getValue = () => this.checked === undefined ? this.value : this.checked;
     this.show = () => {this.rendered = true;};
     this.destroy = () => {this.destroyed = true;};
-    this.getSelectionModel = () => ({getSelected: () => ({get: key => key === 'is_active' ? selectedActive : key === 'can_manage_status' ? 1 : 'a'.repeat(32)})});
+    this.getSelectionModel = () => this.sm;
+    this.getSelected = () => selected ? {get: key => key === 'is_active' ? selectedActive : key === 'can_manage_status' ? 1 : key === 'is_imported' ? 0 : 'a'.repeat(32)} : null;
     this.loadData = rows => {this.rows = rows;};
     this.removeAll = () => {this.rows = [];};
 }
 Object.assign(Ext, {MEDSUP_IMPORT_URL: 'tor/api/mnMedSupContractImport.php',
     data: {JsonStore: Control, ArrayStore: Control}, form: {Checkbox: Control, ComboBox: Control}, Toolbar: {TextItem: Control}, Button: Control,
-    grid: {GridPanel: Control, RowSelectionModel: Control}, Window: Control,
+    grid: {GridPanel: Control, CheckboxSelectionModel: Control}, Window: Control,
     Ajax: {request: config => requests.push(config)}, decode: JSON.parse,
     util: {Format: {htmlEncode: String}}, Msg: {alert: (...args) => {throw new Error(args.join(' '));}, prompt: (...args) => prompts.push(args)}});
 Object.assign(context, {win: {}, nameFld: {setValue: name => rendered.push(name)},
@@ -80,6 +81,13 @@ vm.runInContext('chooseApiRequest()', context);
 assert.equal(requests[0].params.mode, 'API_LIST');
 assert.equal(requests[0].params.status_filter, '1', 'Active filter is the default');
 requests[0].callback({}, true, {responseText: JSON.stringify({success: true, total: 1, data: [{request_id: 'a'.repeat(32)}]})});
+const firstGrid = controls.find(c => c.columns);
+const firstStatus = controls.find(c => c.text === 'ปรับสถานะ');
+assert.equal(firstGrid.columns[0], firstGrid.sm, 'Visible checkbox column uses the grid selection model');
+assert.equal(firstGrid.sm.singleSelect, true, 'Only one request can be changed at a time');
+assert.equal(firstStatus.disabled, true, 'No selection cannot change status');
+selected = true;
+firstGrid.sm.listeners.selectionchange();
 controls.find(c => c.text === 'เลือกรายการ API').handler();
 assert.equal(requests[1].params.mode, 'API_ROWS');
 requests[1].callback({}, true, {responseText: JSON.stringify({success: true, request_id: 'a'.repeat(32), data: payload.data})});
@@ -91,6 +99,14 @@ assert.equal(requests.length, 2, 'Selecting must not save or confirm the queue')
 selectedActive = 0;
 vm.runInContext('chooseApiRequest()', context);
 requests[2].callback({}, true, {responseText: JSON.stringify({success: true, total: 1, csrf_token: 'csrf', data: []})});
+const inactiveGrid = controls.filter(c => c.columns).pop();
+const inactiveStatus = controls.filter(c => c.text === 'ปรับสถานะ').pop();
+assert.equal(inactiveStatus.disabled, false, 'Selected cancelled row with CSRF can be restored');
+selected = false;
+inactiveGrid.sm.listeners.selectionchange();
+assert.equal(inactiveStatus.disabled, true, 'Unchecking the request disables status changes');
+selected = true;
+inactiveGrid.sm.listeners.selectionchange();
 const chooseInactive = controls.filter(c => c.text === 'เลือกรายการ API').pop();
 assert.equal(chooseInactive.disabled, true);
 chooseInactive.handler();
@@ -118,6 +134,16 @@ filterCombo.value = '0';
 filterCheck.listeners.check(filterCheck, true);
 assert.equal(requests[6].params.status_filter, '0');
 assert.equal(filterCombo.disabled, false);
+selectedActive = 1;
+requests[6].callback({}, true, {responseText: JSON.stringify({success: true, total: 1, csrf_token: 'csrf', data: []})});
+assert.equal(inactiveStatus.disabled, false, 'Selected pending request with CSRF can be cancelled');
+inactiveStatus.handler();
+assert(prompts[1][0].includes('ยกเลิก'));
+prompts[1][2]('ok', 'Duplicate receipt');
+assert.equal(requests[7].params.mode, 'API_STATUS');
+assert.equal(requests[7].params.is_active, 0);
+assert.equal(requests[7].params.expected_is_active, 1);
+assert.equal(requests[7].params.reason, 'Duplicate receipt');
 const statusColumn = controls.filter(c => c.columns).pop().columns.find(c => c.dataIndex === 'is_active');
 assert(statusColumn.renderer(1, {}, {get: () => 1}).includes('color:#15803d'));
 assert(statusColumn.renderer(1, {}, {get: () => 1}).includes('นำเข้าแล้ว'));

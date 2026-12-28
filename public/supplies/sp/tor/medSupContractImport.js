@@ -1140,12 +1140,13 @@ function winMedSupImportNew(options) {
                 }
             });
         }});
+        var selectionModel = new Ext.grid.CheckboxSelectionModel({singleSelect: true,
+            listeners: {selectionchange: syncSelection}});
         var grid = new Ext.grid.GridPanel({store: store, border: false,
-            tbar: [filterEnabled, ' ', statusFilter],
+            tbar: [filterEnabled, ' ', statusFilter, '-', 'เลือกรายการด้านหน้าก่อนกดปรับสถานะหรือเลือกนำเข้า'],
             viewConfig: {emptyText: 'ไม่มีรายการ API irV1 ที่รอรับ', deferEmptyText: false},
-            sm: new Ext.grid.RowSelectionModel({singleSelect: true,
-                listeners: {selectionchange: syncSelection}}),
-            columns: [
+            sm: selectionModel,
+            columns: [selectionModel,
                 {header: 'Request ID', dataIndex: 'request_id', width: 260, renderer: Ext.util.Format.htmlEncode},
                 {header: 'เวลารับ (Bangkok)', dataIndex: 'received_at', width: 165, renderer: Ext.medSupApiBangkokTime},
                 {header: 'สถานะ', dataIndex: 'is_active', width: 100, renderer: function (value, meta, record) {
