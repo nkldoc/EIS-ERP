@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SuppliesExpenseNames.php';
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
 
@@ -50,6 +51,7 @@ if ($type == 'dc_cost') {
     $stmt = $db->Query($sql);
     if ($stmt) {
         while ($row = $db->Fetch($stmt)) {
+            $row = SuppliesExpenseNames::row($db, $row, $_REQUEST);
             ${$root}[] = array(
                 "id" => $row['id'],
                 "name" => $row['c_code'] . " : " . $row['c_name']

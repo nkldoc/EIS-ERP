@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SuppliesExpenseNames.php';
 include("../../lib/database/DatabaseServer.php");
 include("../../lib/database/apiUtil.php");
 
@@ -24,6 +25,7 @@ if ($_REQUEST["type"] == "bg_expense") {
 		}
 
 		while ($row = $db->Fetch($stmt)) {
+			$row = SuppliesExpenseNames::row($db, $row, $_REQUEST);
 			$temp = array(
 				"id"		=> "{$row["bg_expense_id"]}",
 				"c_name"	=> $row["c_code"] . " : " . $row["c_name"]

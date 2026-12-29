@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 5) . '/app/SuppliesExpenseNames.php';
 require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
 
 include("../../conf/config.php");
@@ -685,6 +686,7 @@ if ($_REQUEST['type'] == 'storeSpEmp') {
         }
 
         while ($row = $db->Fetch($stmt)) {
+            $row = SuppliesExpenseNames::row($db, $row, $_REQUEST);
             $temp = array(
                 "id" => "{$row["po_expense_id"]}",
                 "c_name" => $row["c_code"] . " : " . $row["c_name"],

@@ -8,6 +8,7 @@ $scriptVersion = static function ($relativePath) {
 <script type="text/javascript" src="../js/jquery.js<?= $scriptVersion('../js/jquery.js'); ?>"></script>
 <script type="text/javascript" src="../js/ext-3.4.0/adapter/jquery/ext-jquery-adapter.js<?= $scriptVersion('../js/ext-3.4.0/adapter/jquery/ext-jquery-adapter.js'); ?>"></script>
 <script type="text/javascript" src="../js/ext-3.4.0/ext-all-debug.js<?= $scriptVersion('../js/ext-3.4.0/ext-all-debug.js'); ?>"></script>
+<script type="text/javascript" src="../js/expense-list-year.js<?= $scriptVersion('../js/expense-list-year.js'); ?>"></script>
 <script type="text/javascript" src="../js/Date/calendarOverride.js<?= $scriptVersion('../js/Date/calendarOverride.js'); ?>"></script>
 <script type="text/javascript" src="../js/config.js<?= $scriptVersion('../js/config.js'); ?>"></script>
 <script type="text/javascript" src="../js/InfoMainGrid.js<?= $scriptVersion('../js/InfoMainGrid.js'); ?>"></script>

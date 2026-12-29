@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 4) . '/app/SuppliesExpenseNames.php';
 require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 
  include("../../conf/config.php");
@@ -298,6 +299,7 @@ $con	= null;
 		}
 
 		while ($row = $db->Fetch($stmt)) {
+			$row = SuppliesExpenseNames::row($db, $row, $_REQUEST);
 			$temp = array(
 				"id"					=> "{$row["po_expense_id"]}",
 				"c_name"				=> $row["c_code"] . " : " . $row["c_name"],
