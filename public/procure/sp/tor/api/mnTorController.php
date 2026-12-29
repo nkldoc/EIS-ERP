@@ -1716,6 +1716,12 @@ switch ($mode) {
                                            inner join sp_tor_hdr_period b on b.sp_tor_contract_id=a.sp_tor_contract_id and b.i_is_last=1
                                            where a.sp_tor_contract_id=?", array($id));
 
+            // สัญญาที่ไม่ได้กำหนดงวดสุดท้ายจะไม่มีข้อมูลจาก INNER JOIN
+            // ไม่ต้องสร้างคิวแจ้งเตือน แต่ให้กระบวนการเปลี่ยนสถานะสัญญาทำงานต่อได้
+            if (!is_array($rs) || empty($rs)) {
+                return true;
+            }
+
             $sqlInsert = "insert into [dbo].[sp_alert_queque] (ref_id ,c_name,c_detail,i_is_start,due_date,i_before,user_id,sp_emp_id,i_is_status)
                           values ({$id},'{$rs["c_doc_ref"]}','{$rs["c_code"]} {$rs["c_name"]}',0,'{$rs["d_due_date"]}','{$rs["i_alert"]}',{$_SESSION["user_id"]},{$_SESSION["sp_emp_id"]},null)";
 
