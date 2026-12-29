@@ -35,6 +35,9 @@
 - งานที่มีสถานะส่งแก้ไขเดิมพร้อมกับประวัติย้ายเมนู ยังคงรหัสสีแดงและข้อความ “แก้ไข” พร้อมป้ายต้นทางสีม่วง
 - `tor/api/PRMenuReturnHistory.php` เพิ่มข้อมูลเฉพาะ PR ในผลค้นหาหลังกรองสิทธิ์และแบ่งหน้าแล้ว ไม่เปลี่ยนจำนวนรายการหรือ Excel export หากอ่าน audit ไม่ได้ จะแสดงรายการเดิมและบันทึก server log
 - `tor/prMenuReturnHighlight.js` รักษา renderer เดิมของแต่ละเมนูสำหรับรายการที่ไม่มีป้ายย้าย
+- `List_TorStep.php` โหลด helper ประวัติเมื่อจำเป็นผ่าน `listTorStepMenuHistory()` หากไฟล์หาย อ่านไม่ได้ หรือเกิด `Throwable` จะคืนรายการปกติ ไม่ให้ส่วนสีทำให้ API ล่ม
+- ข้อผิดพลาดของประวัติเขียนลง `storage/logs/pr-menu-return-history.log` เมื่อ directory เขียนได้ โดยไม่เขียนลง FastCGI stderr ซึ่ง IIS อาจตีความเป็น HTTP 500
+- การอ่าน audit แปลง `old_value` / `new_value` เป็น `nvarchar` ก่อนเปรียบเทียบและเรียงลำดับ เพื่อรองรับชนิดข้อมูลข้อความเก่า
 
 ## ตรวจสอบแบบ offline
 
@@ -44,6 +47,7 @@ php -n tests/pr-menu-transfer-endpoint-test.php
 node tests/pr-menu-transfer-ui-test.cjs
 php -n tests/pr-menu-return-highlight-test.php
 node tests/pr-menu-return-highlight-ui-test.cjs
+php -n tests/pr-menu-return-fallback-test.php
 ```
 
 Endpoint tests ใช้ SQL driver จำลอง ไม่เชื่อมต่อฐานข้อมูล การยืนยันการแสดงผลกับ IIS/Ext JS และ SQL Server จริงต้องทำในสภาพแวดล้อมที่เข้าถึงได้

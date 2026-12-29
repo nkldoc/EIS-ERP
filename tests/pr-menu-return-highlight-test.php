@@ -11,7 +11,7 @@ $entries=array(
 function sqlsrv_query($conn,$sql,$params,$options){
     global $queries,$fail,$entries;
     $queries[]=array($sql,$params);
-    foreach(array("l.field_name='tor_status_id'","ISNULL(l.old_value,'')<>ISNULL(l.new_value,'')",'ORDER BY l.date_create DESC','moved.new_value=CONVERT(varchar(30),t.tor_status_id)',"moved.remarks LIKE 'PR menu transfer %'","moved.remarks LIKE 'Admin status correction %'",'t.d_tor_status_date<=moved.date_create') as $fragment){
+    foreach(array("l.field_name='tor_status_id'","ISNULL(CONVERT(nvarchar(4000),l.old_value),'')<>ISNULL(CONVERT(nvarchar(4000),l.new_value),'')",'ORDER BY l.date_create DESC','l.row_id=CONVERT(varchar(30),t.tor_id)','moved.new_value=CONVERT(varchar(30),t.tor_status_id)',"moved.remarks LIKE 'PR menu transfer %'","moved.remarks LIKE 'Admin status correction %'",'t.d_tor_status_date<=moved.date_create') as $fragment){
         if(strpos($sql,$fragment)===false)throw new RuntimeException('Missing guard '.$fragment);
     }
     if($options['QueryTimeout']!==10)throw new RuntimeException('Optional history must have a bounded timeout');
@@ -20,6 +20,7 @@ function sqlsrv_query($conn,$sql,$params,$options){
 }
 function sqlsrv_fetch_array($s,$mode){return array_shift($s->rows);}
 function sqlsrv_free_stmt($s){}
+function sqlsrv_errors(){return array(array('SQLSTATE'=>'42000','code'=>402,'message'=>'simulated audit type error'));}
 function highlightCheck($condition,$message){if(!$condition)throw new RuntimeException($message);}
 $db=(object)array('conn'=>'fake');
 $data=array(
@@ -44,6 +45,6 @@ $many=array();for($i=1;$i<=1001;$i++)$many[]=array('id'=>$i,'c_code'=>'PR'.$i,'c
 $before=count($queries);prMenuReturnDecorate($db,$many);
 highlightCheck(count($queries)===$before+2 && count($queries[$before][1])===1000 && count($queries[$before+1][1])===1,'Large visible results must stay within SQL parameter limits');
 $api=file_get_contents(__DIR__.'/../public/supplies/sp/tor/api/List_TorStep.php');
-highlightCheck(substr_count($api,'prMenuReturnDecorate($db, ${$root})')===12,'All shared PR list branches must add metadata after permission filtering');
+highlightCheck(substr_count($api,'listTorStepMenuHistory($db, ${$root})')===12,'All shared PR list branches must use optional metadata after permission filtering');
 highlightCheck(substr_count($api,"if (\$mode !== 'EXPORT_EXCEL')")===12,'Excel export must remain unchanged');
 echo "PASS: visible-only transfer provenance, destination and timestamp guards, safe tooltip, red corrections, normal rows, batching and audit outage fallback\n";

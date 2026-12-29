@@ -1,6 +1,24 @@
 <?php
 require_once dirname(__DIR__, 5) . '/app/SqlSafe.php'; // C6 sqlInt/sqlStr/sqlNum/sqlIdent
-require_once __DIR__.'/PRMenuReturnHistory.php';
+// Optional display metadata must never prevent the main PR list from loading.
+function listTorStepMenuHistory($db,$data) {
+    if (!is_array($data) || !$data) return $data;
+    try {
+        if (!function_exists('prMenuReturnDecorate')) {
+            $helper=__DIR__.'/PRMenuReturnHistory.php';
+            if (!is_file($helper) || !is_readable($helper)) throw new RuntimeException('PRMenuReturnHistory.php missing or unreadable');
+            require_once $helper;
+        }
+        return function_exists('prMenuReturnDecorate') ? prMenuReturnDecorate($db,$data) : $data;
+    } catch (Throwable $error) {
+        // FastCGI can turn stderr into HTTP 500; write optional-feature errors to a file.
+        $logDir=dirname(__DIR__,5).'/storage/logs';
+        if (is_dir($logDir) && is_writable($logDir)) {
+            @error_log(date('c').' PR menu history: '.get_class($error).': '.$error->getMessage().PHP_EOL,3,$logDir.'/pr-menu-return-history.log');
+        }
+        return $data;
+    }
+}
 
 include("../../../conf/config.php");
 include("../../../lib/database/DatabaseServer.php");
@@ -350,7 +368,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl") {
@@ -684,7 +702,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "List_alert_admin") {
@@ -1005,7 +1023,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "pr_withdraw") {
@@ -1355,7 +1373,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl1") {
@@ -1843,7 +1861,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl_Allocate_money") {
@@ -2228,7 +2246,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "dc_creditor_period") {
@@ -2346,7 +2364,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "Edir_tor_type") {
@@ -2710,7 +2728,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl2") {
@@ -3065,7 +3083,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl3") {
@@ -3401,7 +3419,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "sp_tor_dempartment") {
@@ -3686,7 +3704,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 } else if ($type == "po_working_dtl_bg") {
@@ -4079,7 +4097,7 @@ if ($type == "ownnerPr") {
 
     $sqlCount = "select count(*) as totalCount from ({$sqlTempTable}) a";
     $totalCount = $db->GetDataBySQL($sqlCount, $arrCountParam);
-    if ($mode !== 'EXPORT_EXCEL') ${$root} = prMenuReturnDecorate($db, ${$root});
+    if ($mode !== 'EXPORT_EXCEL') ${$root} = listTorStepMenuHistory($db, ${$root});
     echo json_encode(array("debug" => true, "totalCount" => $totalCount, $root => ${$root}));
     exit();
 }

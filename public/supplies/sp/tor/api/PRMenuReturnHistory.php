@@ -35,11 +35,12 @@ function prMenuReturnDecorate($db,$data) {
             src.c_code AS source_code,src.c_name AS source_name,dst.c_code AS target_code,dst.c_name AS target_name,
             u.c_full_name AS actor_name
             FROM dbo.sp_tor t
-            CROSS APPLY (SELECT TOP 1 l.old_value,l.new_value,l.date_create,l.remarks,l.user_id
+            CROSS APPLY (SELECT TOP 1 CONVERT(nvarchar(4000),l.old_value) AS old_value,
+                CONVERT(nvarchar(4000),l.new_value) AS new_value,l.date_create,l.remarks,l.user_id
                 FROM NMU_ERPLOG..sys_log_change l
-                WHERE l.table_name='sp_tor' AND l.row_id=t.tor_id AND l.field_name='tor_status_id'
-                  AND ISNULL(l.old_value,'')<>ISNULL(l.new_value,'')
-                ORDER BY l.date_create DESC,l.old_value,l.new_value) moved
+                WHERE l.table_name='sp_tor' AND l.row_id=CONVERT(varchar(30),t.tor_id) AND l.field_name='tor_status_id'
+                  AND ISNULL(CONVERT(nvarchar(4000),l.old_value),'')<>ISNULL(CONVERT(nvarchar(4000),l.new_value),'')
+                ORDER BY l.date_create DESC,CONVERT(nvarchar(4000),l.old_value),CONVERT(nvarchar(4000),l.new_value)) moved
             LEFT JOIN dbo.sp_status_hdr src ON CONVERT(varchar(30),src.sp_status_hdr_id)=moved.old_value
             LEFT JOIN dbo.sp_status_hdr dst ON dst.sp_status_hdr_id=t.tor_status_id
             LEFT JOIN dbo.dc_user u ON u.dc_user_id=moved.user_id
@@ -49,7 +50,13 @@ function prMenuReturnDecorate($db,$data) {
               AND (t.d_tor_status_date IS NULL OR t.d_tor_status_date<=moved.date_create)";
         // History is optional presentation data. A log DB outage must not break the work list.
         $stmt=@sqlsrv_query($db->conn,$sql,$chunk,array('QueryTimeout'=>10));
-        if ($stmt===false) {error_log('PR menu transfer highlight: cannot read audit history');return $data;}
+        if ($stmt===false) {
+            $logDir=dirname(__DIR__,5).'/storage/logs';
+            if (is_dir($logDir) && is_writable($logDir)) {
+                @error_log(date('c').' PR menu history SQL: '.json_encode(sqlsrv_errors()).PHP_EOL,3,$logDir.'/pr-menu-return-history.log');
+            }
+            return $data;
+        }
         while ($entry=sqlsrv_fetch_array($stmt,SQLSRV_FETCH_ASSOC)) $history[(int)$entry['id']]=$entry;
         sqlsrv_free_stmt($stmt);
     }
