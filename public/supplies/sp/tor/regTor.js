@@ -108,6 +108,34 @@ function syncPrNoneFix() {
   if (!continuing) checkbox.setValue(false);
   checkbox.setDisabled(!continuing);
 }
+// Use the same fiscal-year expense lookup as the continuing-contract form.
+Ext.loadPrExpenseYear = function () {
+  var yearField = Ext.getCmp("i_yearID"), expense = Ext.getCmp("po_expense_id_ID");
+  if (!yearField || !expense) return;
+  var year = Number(yearField.getValue()), selected = expense.getValue();
+  if (year >= 2400) year -= 543;
+  if (!year) return;
+  var request = expense.prExpenseRequest = (expense.prExpenseRequest || 0) + 1;
+  expense.disable();
+  Ext.Ajax.request({
+    url: "api/All_PoWorkingImpHdr.php",
+    timeout: 15000,
+    params: {type: "project_expense_year", i_year: year, selected_id: selected || "", selected_only: "0"},
+    callback: function (options, success, response) {
+      if (expense.isDestroyed || expense.prExpenseRequest !== request) return;
+      var result;
+      try { result = Ext.decode(response.responseText); } catch (error) {}
+      expense.enable();
+      if (!success || !result || result.success === false || !Ext.isArray(result.data)) {
+        Ext.Msg.alert("แจ้งเตือน", "โหลดรายการย่อยตามปีงบประมาณไม่สำเร็จ กรุณาเลือกปีอีกครั้ง");
+        return;
+      }
+      expense.getStore().loadData(result);
+      expense.clearValue();
+      if (selected && expense.getStore().findExact("id", String(selected)) >= 0) expense.setValue(selected);
+    },
+  });
+};
 winADD = function (butt) {
   var tabs = new Ext.FormPanel({
     labelWidth: 175,
@@ -1195,6 +1223,7 @@ Ext.AppUx = function (app, menu) {
       Ext.i_is_more = 0;
       var winApp = AppPoStore(statusx);
       winApp.show();
+      Ext.loadPrExpenseYear();
       Ext.getCmp("winChequeID").hideTabStripItem(1);
     } else if (statusx === "edit") {
       // PR ถูกถอยรายการกลับมาให้แก้ไข -> โชว์หมายเหตุก่อน แล้วค่อยเปิดฟอร์ม
@@ -1221,6 +1250,7 @@ Ext.AppUx = function (app, menu) {
       var winApp = AppPoStore(statusx);
       Ext.getCmp("winChequeID").items.items[0].getForm().loadRecord(Ext.selectRow);
       winApp.show();
+      Ext.loadPrExpenseYear();
       syncBgYearType(Ext.selectRow.get("i_yyyy"), Ext.selectRow.get("i_type_year"), Ext.selectRow.get("mm_start"));
       syncPrNoneFix();
       // ส่งรายการแล้วจะอัพเดทไม่ได้
@@ -1457,25 +1487,13 @@ Ext.AppUx = function (app, menu) {
           Ext.getCmp("mm_startID").setValue(Ext.getCmp("mm_startID").getValue());
           // เปลี่ยนปีงบประมาณเอง ถือเป็นการเลือกใหม่ ไม่ใช้ค่าที่เคยบันทึกไว้
           syncBgYearType(Ext.getCmp("i_yearID").getValue());
+          Ext.loadPrExpenseYear();
         },
       },
     });
-    // console.log(Ext.selectRow)
-    if (Ext.selectRow != null) {
-      let po_expense_id = Ext.selectRow.data.po_expense_id;
-      let id_1 = getStoreItems(Ext.po_expense_expire, po_expense_id, "id");
-      let id_2 = getStoreItems(Ext.po_expense, po_expense_id, "id");
-      if (id_1 != id_2) {
-        expense_expire = Ext.po_expense;
-      } else {
-        expense_expire = Ext.po_expense_expire;
-      }
-    } else {
-      expense_expire = Ext.po_expense_expire;
-    }
     var comboExpense = new Ext.form.ComboBox({
       mode: "local",
-      store: expense_expire,
+      store: new Ext.data.JsonStore({root: "data", idProperty: "id", fields: ["id", "c_name"], data: {data: []}}),
       valueField: "id",
       displayField: "c_name",
       anchor: "70%",
