@@ -17,7 +17,7 @@ function medsupApiInboxOwner($suppliesDb, $userId)
     return null;
 }
 
-// Derive import state from committed ERP receipts, including historical imports.
+// A matching old receipt alone does not prove that this Request was imported.
 function medsupApiInboxImportedIds($mysql, $db, $owner)
 {
     $hasReferences = $db->GetDataBySQL("SELECT CASE WHEN
@@ -27,7 +27,7 @@ function medsupApiInboxImportedIds($mysql, $db, $owner)
         THEN 1 ELSE 0 END", array());
     if (!$hasReferences) return array();
     $email = medsupApiInboxEmailExpression();
-    $sql = "SELECT q.id,q.payload FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id
+    $sql = "SELECT q.id,q.request_id,q.payload FROM sp_erp_confirmation q JOIN sp_api_incoming_log l ON l.request_id=q.request_id
         WHERE q.confirmed_at IS NULL AND l.status_code=200 AND l.method='POST'
         AND l.uri IN ('/api-eis/procure/incoming/irV1','/procure/incoming/irV1')";
     $params = array();
@@ -35,6 +35,8 @@ function medsupApiInboxImportedIds($mysql, $db, $owner)
     $stmt=$mysql->prepare($sql); $stmt->execute($params);
     $ids=array();
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $requestId = (string)($row['request_id'] ?? '');
+        if (!preg_match('/^[a-f0-9]{32}$/D', $requestId)) continue;
         $item=json_decode($row['payload'],true);
         if (!is_array($item)) continue;
         $values=array();
@@ -43,11 +45,14 @@ function medsupApiInboxImportedIds($mysql, $db, $owner)
             $values[]=is_scalar($value) ? trim((string)$value) : '';
         }
         if (in_array('', $values, true)) continue;
+        $values[] = 'irV1-' . $requestId . '.json';
         $found=$db->GetDataBySQL("SELECT TOP 1 r.sp_tor_period_bill_receive_id
             FROM NMU_ERP.dbo.sp_tor_period_bill_receive r
             JOIN NMU_ERP.dbo.sp_tor_period_bill b ON b.sp_tor_period_bill_id=r.sp_tor_period_bill_id
+            JOIN NMU_ERP.dbo.sp_tor_period_bill_import i ON i.sp_tor_period_bill_import_id=b.sp_tor_period_bill_import_id
             WHERE r.i_enabled=1 AND b.i_enabled=1 AND b.c_ref_pr_id=? AND b.c_ref_po_id=?
-            AND r.c_ref_chk_id=? AND r.c_erp_stock_code=? AND r.c_receive_code=?",$values);
+            AND r.c_ref_chk_id=? AND r.c_erp_stock_code=? AND r.c_receive_code=?
+            AND i.i_enabled=1 AND i.c_file_name=?",$values);
         if ($found) $ids[]=intval($row['id']);
     }
     return $ids;

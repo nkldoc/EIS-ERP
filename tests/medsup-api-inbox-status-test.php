@@ -71,3 +71,15 @@ try {medsupApiInboxChangeStatus($db,$admin,$adminInput,1); throw new LogicExcept
 catch (InvalidArgumentException $e) {}
 verify(!$db->transaction && count($db->audit)===2, 'Admin still requires pending selected queue');
 echo "PASS: admin selected-owner disable/restore, actor audit, missing partition and non-admin scope guards\n";
+
+// Legacy payloads without email remain manageable by an authorized admin.
+$db=new StatusDb(); $db->targetEmail=''; $db->actorId=1; $db->actorName='Admin';
+$ownerlessInput=array_merge($input,array('responsible_email'=>''));
+verify(medsupApiInboxChangeStatus($db,$admin,$ownerlessInput,1)['success'], 'Admin cancels ownerless request');
+verify($db->active===0 && $db->audit[0][1]==='', 'Ownerless cancellation and audit use the empty partition');
+verify(medsupApiInboxChangeStatus($db,$admin,array_merge($enable,array('responsible_email'=>'')),1)['success'], 'Admin restores ownerless request');
+verify($db->active===1 && count($db->audit)===2, 'Ownerless restore is audited');
+try {medsupApiInboxChangeStatus($db,$owner,$ownerlessInput,7); throw new LogicException('Expected ownerless scope rejection');}
+catch (InvalidArgumentException $e) {}
+verify(count($db->audit)===2 && !$db->transaction, 'Non-admin cannot manage ownerless request');
+echo "PASS: admin ownerless cancel/restore and audit; non-admin scope remains protected\n";
