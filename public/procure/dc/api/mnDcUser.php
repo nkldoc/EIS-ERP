@@ -2,6 +2,7 @@
 require_once dirname(__DIR__, 4) . '/app/SqlSafe.php'; // C6 sqlIdSafe
 include("../../conf/config.php");
 include("../../lib/database/DatabaseServer.php");
+require_once dirname(__DIR__, 4) . '/app/PasswordHash.php';
 include("../../lib/date/i_date.class.php");
 $db = new DatabaseServer();
 
@@ -137,7 +138,7 @@ if($mode==="UPDATEMENU" && $idx>0){
 	$data["dc_emp_id"] = $data["emp_id"];
 	
 	if ($data["c_password"] != "")
-		$data["c_password"] = md5($data["c_password"]);
+		$data["c_password"] = PasswordHash::make($db, $data["c_password"]);
 	
  	$jsonDtl 	= json_decode(@$data["jsonDtl"],true);
 

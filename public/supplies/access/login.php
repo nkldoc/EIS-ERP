@@ -3,6 +3,7 @@
  require_once __DIR__ . '/../conf/presence/SuppliesLogin.php';
  require_once("../conf/config.php");
  require_once("../lib/database/DatabaseServer.php");
+require_once dirname(__DIR__, 3) . '/app/PasswordHash.php';
 
 if (isset($_POST["userf"]) && isset($_POST["passwordf"])) {
      $db = new DatabaseServer();
@@ -37,7 +38,7 @@ if (isset($_POST["userf"]) && isset($_POST["passwordf"])) {
             where a.i_enable = ? and a.i_delete = ? and a.c_user_name = ? and a.c_password = ?";
 
 
-     $stmt = $db->QueryParam($sql, array(STATUS_ENABLE, DELETE_FALSE, $_POST["userf"], md5($_POST["passwordf"])));
+     $stmt = $db->QueryParam($sql, array(STATUS_ENABLE, DELETE_FALSE, $_POST["userf"], PasswordHash::lookup($db, "dbo.dc_user", "c_user_name", $_POST["userf"], $_POST["passwordf"])));
 
      $re = array("reval" => 1, "success" => "Error", "msg" => "Login False");
      while ($data = $db->Fetch($stmt)) { 
